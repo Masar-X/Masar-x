@@ -1,12 +1,12 @@
 # Spec 055: Brand-string sweep — tenant-dynamic prompts in ZANE (web + ai-chat edge)
 
-> Status: Owner-directed execution 2026-11-21 (ANU-X roadmap doc [03](https://github.com/Masar-X/Masar-x) — `sandbox/masarx-anux-plan/03-brand-string-sweep.md`; injection principle + edge carrier decisions locked 2026-11-21 in `00-checklist.md`).
+> Status: Owner-directed execution 2026-11-21 (MASNU-X roadmap doc [03](https://github.com/Masar-X/Masar-x) — `sandbox/masarx-masnu-plan/03-brand-string-sweep.md`; injection principle + edge carrier decisions locked 2026-11-21 in `00-checklist.md`).
 > Numbering: derived from disk — `specs/` ends at `053-desktop-visual-parity`; 054 is claimed by merged PR #269 (spec 054), 051 by open PR #254. Next free number = 055.
 > Companion: doc 03 marks the non-prompt sweep as a lightweight grep-sweep batch (no separate spec) — it rides in this spec's §2.4 disposition table.
 
 ## 1. Context & problem statement
 
-The multi-tenant roadmap (specs 052 → 054) parameterizes the marketing surfaces, but **ZANE's own voice is still hardcoded to "Masar X"**. On a future ANU-X deployment a student opens the assistant and ZANE introduces itself as a Masar X platform assistant — exactly the drift doc 03 exists to prevent:
+The multi-tenant roadmap (specs 052 → 054) parameterizes the marketing surfaces, but **ZANE's own voice is still hardcoded to "Masar X"**. On a future MASNU-X deployment a student opens the assistant and ZANE introduces itself as a Masar X platform assistant — exactly the drift doc 03 exists to prevent:
 
 | File | Line | Hardcoded string |
 |---|---|---|
@@ -15,11 +15,11 @@ The multi-tenant roadmap (specs 052 → 054) parameterizes the marketing surface
 | `apps/web/src/lib/ai/assistant.ts` | 254 | `` `أنت مساعد طلابي داخل منصة مسار X.` `` (student-agent Arabic prompt) |
 
 **Locked decisions (owner, 2026-11-21):**
-- Injection principle: pass the active brand name dynamically so ZANE identifies as the active tenant (ANU-X vs Masar-X).
+- Injection principle: pass the active brand name dynamically so ZANE identifies as the active tenant (MASNU-X vs Masar-X).
 - Edge carrier: dynamic payload injection with a server-side allowlist (never trust client free text). Option (a) of doc 03.
 - Prompt strings use a **dedicated prompt-specific key** (doc 03 recommendation) so prompt strings and marketing strings can drift independently.
 
-**Constraint inherited from doc 02:** the `anu-x` preset slug does not exist yet (doc 02's rename is a separate track; BIS naming still open). This spec therefore builds the **id-agnostic mechanism** — names always resolve through `faculty.json` / the edge allowlist map — so when doc 02 lands `anu-x`, the prompts update without touching this code.
+**Constraint inherited from doc 02:** the `masnu-x` preset slug does not exist yet (doc 02's rename is a separate track; BIS naming still open). This spec therefore builds the **id-agnostic mechanism** — names always resolve through `faculty.json` / the edge allowlist map — so when doc 02 lands `masnu-x`, the prompts update without touching this code.
 
 ## 2. Architecture & design
 
@@ -29,7 +29,7 @@ The multi-tenant roadmap (specs 052 → 054) parameterizes the marketing surface
   - ar: `"FCAI ASNU X"`, `"BIS X"` (Latin names read correctly inside Arabic prompts: «داخل منصة FCAI ASNU X»)
   - en: `"FCAI ASNU X"`, `"BIS X"`
   - Core fallbacks (no preset active) are **not** JSON keys — they stay hardcoded in the prompt builders (`"مسار X"` / `"Masar X"`) so core behavior is self-contained.
-  - When doc 02 lands, it writes `promptPlatformName: "ANU-X"` / `"انيو اكس"` for the new preset — one JSON entry, zero code change here.
+  - When doc 02 lands, it writes `promptPlatformName: "MASNU-X"` / `"ماسنو اكس"` for the new preset — one JSON entry, zero code change here.
 - The namespace is already registered (spec 052: `MESSAGE_NAMESPACES`, i18n registry, request loaders); adding keys inside existing preset objects does not change the namespace contract. ar/en shape parity is enforced by the existing spec-040 parity test.
 
 ### 2.2 Web prompt-brand resolver (`apps/web/src/lib/ai/prompt-brand.ts`)
@@ -98,7 +98,7 @@ getFacultyPromptBrand(locale?: string): string | undefined
 **Web unit (vitest)**
 - `prompt-brand.test.ts`: no env → `undefined`; preset env → expected name; unknown env → `undefined`; `ar`/`en` locale pick; stubbed via `NEXT_PUBLIC_FACULTY`.
 - `buildStudentAgentSystemPrompt`: core default → byte-equal to the current literal (snapshot of the first sentence); preset brand → substitution only in the first sentence; rules body unchanged.
-- `buildSystemPrompt`: `('student_agent')` default → contains `Masar X` (existing assertions preserved); `('student_agent', 'ANU-X')` → contains `ANU-X` platform assistant; other modes ignore the parameter.
+- `buildSystemPrompt`: `('student_agent')` default → contains `Masar X` (existing assertions preserved); `('student_agent', 'MASNU-X')` → contains `MASNU-X` platform assistant; other modes ignore the parameter.
 - Proxy route test: env set → forwarded body carries `context.facultyId = <preset>`; client-supplied `facultyId` is overridden; env unset → forwarded body has no `facultyId`.
 - Edge helper tests live in the Deno harness (below); web-side no duplication.
 

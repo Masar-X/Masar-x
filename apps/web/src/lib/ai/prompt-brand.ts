@@ -1,7 +1,7 @@
 /**
  * Locale-resolved access to the tenant's ZANE prompt platform name.
  *
- * Spec 055: ZANE must identify as the *active* tenant (ANU-X vs Masar X),
+ * Spec 055: ZANE must identify as the *active* tenant (MASNU-X vs Masar X),
  * so prompt builders resolve the platform brand from the `faculty` preset
  * (`promptPlatformName` key — a dedicated prompt-specific string that can
  * drift independently of the marketing `displayName`). Same discipline as
