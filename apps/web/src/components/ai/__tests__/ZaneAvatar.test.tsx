@@ -106,6 +106,19 @@ describe("ZaneAvatar (spec 048)", () => {
     }
   });
 
+  it("suppresses native PiP/media overlays and pointer interaction (spec 061)", () => {
+    const { container } = render(<ZaneAvatar status="idle" />);
+    for (const el of videos(container)) {
+      expect(
+        el.disablePictureInPicture === true || el.hasAttribute("disablepictureinpicture"),
+      ).toBe(true);
+      expect(el.hasAttribute("disableremoteplayback") || (el as HTMLVideoElement & { disableRemotePlayback?: boolean }).disableRemotePlayback === true).toBe(true);
+      expect(el.getAttribute("controlslist")).toBe("nodownload noplaybackrate");
+      expect(el.className).toContain("pointer-events-none");
+      expect(el.className).toContain("select-none");
+    }
+  });
+
   it("reduced motion never starts playback (poster/first frame stays)", () => {
     vi.mocked(useReducedMotion).mockReturnValue(true);
     const { container } = render(<ZaneAvatar status="idle" />);

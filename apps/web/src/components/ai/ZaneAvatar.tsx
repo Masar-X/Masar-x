@@ -94,10 +94,13 @@ export function ZaneAvatar({
           muted
           loop
           playsInline
+          disablePictureInPicture
+          disableRemotePlayback
+          controlsList="nodownload noplaybackrate"
           preload="auto"
           aria-hidden={s !== status}
           style={{ opacity: s === status ? 1 : 0 }}
-          className="absolute inset-0 h-full w-full object-cover transition-opacity duration-200"
+          className="pointer-events-none select-none absolute inset-0 h-full w-full object-cover transition-opacity duration-200"
         />
       ))}
     </div>
