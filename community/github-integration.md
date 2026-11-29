@@ -1,18 +1,28 @@
 # GitHub Integration
 
-The official [GitHub Discord app](https://github.com/integrations/github) mirrors repository activity into the server. It needs no hosting, no bot token of ours, and no code in this repo — setup is a one-time Discord-side configuration.
+Repository activity is mirrored into the server through **webhooks**: each feed channel carries a Discord webhook, and the repository posts to it with `/github` appended — Discord's webhook endpoint then renders the payload as rich embeds (pull requests, reviews, CI verdicts, issues, releases). No bot account, no OAuth, no hosting.
 
-## Setup
+## Wiring (as deployed)
 
-1. **Install** — Server Settings → Integrations → GitHub App → Install & Authorize, and select the `Masar-X/Masar-x` repository (use an account with read access).
-2. **Subscribe channels** — as a maintainer, run the following in each channel:
+Three "GitHub" webhooks exist in the server — `#pull-requests`, `#issues`, and `#announcements`. On the repository (`Masar-X/Masar-x` → Settings → Webhooks) each is registered with its scoped event set:
 
-   - `#pull-requests`: `/github subscribe Masar-X/Masar-x pulls, checks`
-   - `#issues`: `/github subscribe Masar-X/Masar-x issues`
-   - `#announcements`: `/github subscribe Masar-X/Masar-x releases`
+| Repo webhook | Discord channel | Events |
+| ---------- | ---------- | ---------- |
+| PR/CI feed | `#pull-requests` | `pull_request`, `pull_request_review`, `check_suite`, `check_run` |
+| Issue feed | `#issues` | `issues` |
+| Release feed | `#announcements` | `release` |
 
-3. **Trim the defaults** — a fresh subscribe starts with a broad default feature set; run `/github unsubscribe Masar-X/Masar-x` in the channel first, then re-run the command with only the features listed above.
-4. **Restrict posting** — channel permission overwrites allow only the GitHub app and staff in the feed channels, so ordinary members can't post into them.
+The webhook URLs are posting credentials — they are visible only to repository admins in the webhook settings and are never committed anywhere.
+
+## Recreating it
+
+`scripts/community/setup-discord.mjs` creates the Discord-side webhooks (idempotent; the URLs are written to the gitignored `.tmp/discord-webhooks.json`). The repository side is registered through the GitHub API:
+
+```bash
+gh api repos/Masar-X/Masar-x/hooks -X POST --input <payload>
+```
+
+with `config.url = <discord-webhook-url>/github`, `content_type: json`, and the scoped `events` list from the table above.
 
 ## What stays on GitHub
 

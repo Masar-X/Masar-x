@@ -10,8 +10,8 @@ Blueprint for the Masar X Discord server, doubling as the checklist for creating
 | `#introductions` | Community | Say hello — who you are, what you're working on | Everyone |
 | `#general` | Community | Open community chat | Everyone |
 | `#dev-help` | Development | Development questions and answers — threads encouraged | Everyone |
-| `#pull-requests` | Development | GitHub app feed: pull request and CI events | GitHub app + staff |
-| `#issues` | Development | GitHub app feed: issue events | GitHub app + staff |
+| `#pull-requests` | Development | GitHub webhook feed: pull request and CI events | Webhook + staff |
+| `#issues` | Development | GitHub webhook feed: issue events | Webhook + staff |
 | `#design` | Development | Branding, UI, and visual feedback | Everyone |
 
 ## Roles
@@ -32,7 +32,7 @@ Grant `@Contributor` after a first merged PR (verify against `CONTRIBUTORS.md`);
 3. Create the roles in order: `@Maintainer`, `@Contributor`, `@Member` (`@Owner` is implicit).
 4. Set channel permission overwrites: the bot-feed channels accept only the GitHub app and staff.
 5. Add a `#rules` channel (or use `#announcements`) carrying a short summary of the [Code of Conduct](../CODE_OF_CONDUCT.md); link [`moderation.md`](./moderation.md) from it.
-6. Install the official GitHub app and wire the channels — see [`github-integration.md`](./github-integration.md).
+6. Create the "GitHub" webhooks in the feed channels and register them on the repository with scoped events — see [`github-integration.md`](./github-integration.md).
 7. Enable AutoMod (invite blocking, mention-spam limit, alert routing) — see [`moderation.md`](./moderation.md).
 8. Set the server description and verification level (medium or higher).
 9. Create a permanent invite (no expiry) and paste it into [`README.md`](./README.md) — that file is the single source of truth for the invite.

@@ -4,9 +4,9 @@ The Masar X community lives on Discord — one server where the owner, maintaine
 
 ## Join
 
-**Invite link: TBD**
+**Invite: [discord.gg/cPYaJazWeB](https://discord.gg/cPYaJazWeB)** — permanent link, published only here.
 
-The server is being set up — this file is the one place the invite will be published. Until it is filled in, use the [issue templates](https://github.com/Masar-X/Masar-x/issues/new/choose) for questions, and see [`../.github/SUPPORT.md`](../.github/SUPPORT.md) for the full support channels.
+For questions that don't fit the server, use the [issue templates](https://github.com/Masar-X/Masar-x/issues/new/choose), and see [`../.github/SUPPORT.md`](../.github/SUPPORT.md) for the full support channels.
 
 ## What lives in this folder
 
