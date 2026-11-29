@@ -8,6 +8,10 @@ Installers, portable builds, and update manifests for each tagged version are pu
 
 ## [Unreleased]
 
+### Changed
+
+- Branding: the `masnu-x` faculty preset replaces the `fcai-asnu` placeholder — MASNU-X / ماسنو اكس naming across `faculty.json`, the shared preset ids, and the ai-chat edge allowlist (#348)
+
 ## [0.7.0] - 2026-11-29
 
 ### Added

@@ -1,11 +1,11 @@
 {
-  "fcai-asnu": {
-    "displayName": "FCAI ASNU X",
-    "shortName": "ASNU X",
-    "seoTitle": "FCAI ASNU X · Masar X — Faculty of Computers & AI (Assiut National University)",
-    "titleSuffix": "FCAI ASNU X",
+  "masnu-x": {
+    "displayName": "MASNU-X",
+    "shortName": "MASNU-X",
+    "seoTitle": "MASNU-X · Masar X — Assiut National University",
+    "titleSuffix": "MASNU-X",
     "poweredBy": "Powered by Masar X",
-    "promptPlatformName": "FCAI ASNU X"
+    "promptPlatformName": "MASNU-X"
   },
   "bis": {
     "displayName": "BIS X",

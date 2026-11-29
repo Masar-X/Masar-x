@@ -336,12 +336,12 @@ describe('spec 055 — faculty prompt brand injection', () => {
   it('POST with an active preset hands the preset prompt brand to streamText', async () => {
     mockAuth(makeUser());
     allowRateLimit();
-    vi.stubEnv('NEXT_PUBLIC_FACULTY', 'fcai-asnu');
+    vi.stubEnv('NEXT_PUBLIC_FACULTY', 'masnu-x');
 
     await POST(post({ prompt: 'p', mode: 'student_agent' }));
     expect(streamTextMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        system: expect.stringContaining('You are the FCAI ASNU X platform assistant.'),
+        system: expect.stringContaining('You are the MASNU-X platform assistant.'),
       }),
     );
   });

@@ -16,8 +16,8 @@ describe('buildStudentAgentSystemPrompt', () => {
   });
 
   it('preset brand substitutes only the first sentence (no core brand anywhere)', () => {
-    const prompt = buildStudentAgentSystemPrompt('FCAI ASNU X', 'ctx', '', 'س');
-    expect(prompt.split('\n')[0]).toBe('أنت مساعد طلابي داخل منصة FCAI ASNU X.');
+    const prompt = buildStudentAgentSystemPrompt('MASNU-X', 'ctx', '', 'س');
+    expect(prompt.split('\n')[0]).toBe('أنت مساعد طلابي داخل منصة MASNU-X.');
     expect(prompt).not.toContain('مسار X');
   });
 
