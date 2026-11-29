@@ -1,7 +1,7 @@
 /**
  * Metro config for the pnpm monorepo.
  *
- * Two adjustments over the Expo SDK 52 default:
+ * Two adjustments over the Expo SDK 53 default:
  *
  *  1. Watch the workspace root so edits to `packages/shared` (masarx-shared)
  *     trigger reloads - the mobile app imports the shared package's TS
@@ -10,13 +10,13 @@
  *  2. Resolve modules from both the app's node_modules and the workspace
  *     root's node_modules (pnpm's virtual-store layout).
  *
- *  3. Enable package `exports` resolution. Metro 0.81 (React Native 0.76.9 /
- *     SDK 52) ships `unstable_enablePackageExports` defaulting to false;
+ *  3. Enable package `exports` resolution. Metro 0.82 (React Native 0.79.6 /
+ *     SDK 53) ships `unstable_enablePackageExports` defaulting to false;
  *     without it, subpath imports like `masarx-shared/supabase` fail to
  *     resolve at bundle time even though tsc (moduleResolution: bundler)
  *     accepts them.
  *
- *  4. Pin single copies of `react` (18.3.1) and `react-native` (0.76.9)
+ *  4. Pin single copies of `react` (19.0.0) and `react-native` (0.79.6)
  *     for the whole Metro graph. This workspace hoists React 19 (web) at
  *     the root while mobile pins React 18; without the pin, files
  *     resolved via the root fallback silently bundle React 19 alongside
@@ -45,7 +45,9 @@ const workspaceRoot = path.resolve(projectRoot, "../..");
 
 const config = getDefaultConfig(projectRoot);
 
-config.watchFolders = [workspaceRoot];
+// SDK 53 defaults already watch the monorepo root — union, do not replace
+// (expo-doctor fails when watchFolders misses the default entries).
+config.watchFolders = Array.from(new Set([...(config.watchFolders ?? []), workspaceRoot]));
 config.resolver.nodeModulesPaths = [
   path.resolve(projectRoot, "node_modules"),
   path.resolve(workspaceRoot, "node_modules"),
@@ -63,7 +65,7 @@ config.resolver.unstable_enablePackageExports = true;
 // subtrees — verified by `exports.version = "19.2.4"` surviving in the
 // bundle). The `resolveRequest` override below is the enforcement that
 // sticks: every `react` / `react/*` import resolves through Node against
-// the mobile React 18.3.1 copy.
+// the mobile React 19.0.0 copy.
 const reactPkgDir = path.dirname(
   require.resolve("react/package.json", { paths: [projectRoot] }),
 );
