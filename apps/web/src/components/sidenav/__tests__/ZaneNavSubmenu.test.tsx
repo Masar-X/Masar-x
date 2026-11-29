@@ -19,9 +19,11 @@ vi.mock("@/components/DynamicLogo", () => ({
     <span data-testid={`logo-${variant ?? "lockup"}`} />
   ),
 }));
-vi.mock("@/components/ThemeToggle", () => ({ ThemeToggle: () => <div /> }));
-vi.mock("@/components/LanguageToggle", () => ({
-  LanguageToggle: () => <div />,
+vi.mock("@/contexts/ThemeContext", () => ({
+  useTheme: () => ({ theme: "light", toggleTheme: vi.fn() }),
+}));
+vi.mock("@/hooks/useSwitchLocale", () => ({
+  useSwitchLocale: () => vi.fn(),
 }));
 vi.mock("@/components/header/UserMenu", () => ({ UserMenu: () => <div /> }));
 
@@ -383,7 +385,7 @@ describe("SideNav ZANE integration & aria-expanded contract", () => {
     tMobileNav: (k: string) => `mobileNav.${k}`,
   };
 
-  it("exposes strictly ONE button[aria-expanded] on non-assistant routes in both collapsed and expanded states", () => {
+  it("keeps the logo as the aria-expanded toggle in both states beside the settings menu trigger (non-assistant routes)", () => {
     const onLogoActivate = vi.fn();
     const onCollapse = vi.fn();
     const { container, rerender } = render(
@@ -398,9 +400,16 @@ describe("SideNav ZANE integration & aria-expanded contract", () => {
     );
 
     const aside = container.querySelector("aside")!;
-    let toggles = aside.querySelectorAll("button[aria-expanded]");
-    expect(toggles).toHaveLength(1);
-    expect(toggles[0]).toHaveAttribute("aria-expanded", "false");
+    // The logo is THE expand/collapse toggle (e2e addresses it via
+    // data-testid="sidenav-logo-toggle"); the settings gear carries its own
+    // menu-state aria-expanded beside it — two toggles now, both legitimate.
+    const logoCollapsed = aside.querySelector(
+      'button[data-testid="sidenav-logo-toggle"]',
+    )!;
+    expect(logoCollapsed).toHaveAttribute("aria-expanded", "false");
+    const toggles = aside.querySelectorAll("button[aria-expanded]");
+    expect(toggles).toHaveLength(2);
+    expect(toggles[1]).toHaveAttribute("aria-haspopup", "menu");
 
     rerender(
       <ZaneSidebarProvider>
@@ -413,16 +422,17 @@ describe("SideNav ZANE integration & aria-expanded contract", () => {
       </ZaneSidebarProvider>,
     );
 
-    toggles = aside.querySelectorAll("button[aria-expanded]");
-    expect(toggles).toHaveLength(1);
-    expect(toggles[0]).toHaveAttribute("aria-expanded", "true");
-
-    // Collapse button collapses immediately; logo stays wired to onLogoActivate.
-    fireEvent.click(toggles[0]);
+    const logoExpanded = aside.querySelector(
+      'button[data-testid="sidenav-logo-toggle"]',
+    )!;
+    expect(logoExpanded).toHaveAttribute("aria-expanded", "true");
+    // The explicit PanelLeftClose button collapses immediately and carries
+    // no aria-expanded — the logo is the single state source.
+    fireEvent.click(screen.getByRole("button", { name: "nav.collapseSidebar" }));
     expect(onCollapse).toHaveBeenCalledTimes(1);
     expect(onLogoActivate).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByRole("button", { name: "mobileNav.brand" }));
+    fireEvent.click(logoExpanded);
     expect(onLogoActivate).toHaveBeenCalledTimes(1);
   });
 

@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { LanguageToggle } from "../LanguageToggle";
 import { ThemeToggle } from "../ThemeToggle";
 import { DynamicLogo } from "../DynamicLogo";
+import { FacultyBadge } from "@/components/sidenav/FacultyBadge";
 import { NAV_ICONS } from "@/components/sidenav/navIcons";
 import { ZaneNavSubmenu } from "@/components/sidenav/ZaneNavSubmenu";
 import { useZaneSidebar } from "@/contexts/ZaneSidebarContext";
@@ -46,6 +47,8 @@ interface MobileNavProps {
   handleSignOut: () => void;
   tNav: (key: string) => string;
   tMobileNav: (key: string, values?: Record<string, string | number>) => string;
+  /** Active faculty preset's display name (#277) — null/undefined on core. */
+  facultyName?: string | null;
 }
 
 export function MobileNav({
@@ -65,6 +68,7 @@ export function MobileNav({
   handleSignOut,
   tNav,
   tMobileNav,
+  facultyName,
 }: MobileNavProps) {
   const zane = useZaneSidebar();
   const tAssistant = useTranslations("aiAssistant");
@@ -146,6 +150,9 @@ export function MobileNav({
                   <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest">
                     {tMobileNav("platformSubtitle")}
                   </span>
+                  {/* #277 — the faculty chip rides only when a preset is
+                      active; core renders exactly the generic subtitle. */}
+                  <FacultyBadge facultyName={facultyName ?? null} />
                 </div>
               </div>
 

@@ -47,7 +47,7 @@ cp .env.example .env.local
 | `NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET` | Yes | client | Unsigned upload preset |
 | `NEXT_PUBLIC_SITE_URL` | Yes | client | Canonical site URL (OG tags, sitemaps) |
 | `NEXT_PUBLIC_GA_ID` | No | client | Google Analytics ID |
-| `NEXT_PUBLIC_FACULTY` | No | client | Faculty white-label preset (`fcai-asnu`, `bis`) |
+| `NEXT_PUBLIC_FACULTY` | No | client | Faculty white-label preset (`masnu-x`, `bis`) |
 | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | No | server only | Durable rate limiting (flows fail open when unset) |
 | `SENTRY_DSN` | No | server only | Error monitoring (blank = disabled) |
 | `VERCEL_MCP_BYPASS_SECRET` | No | server only | Auth secret for `/api/mcp` |

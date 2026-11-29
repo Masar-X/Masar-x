@@ -35,7 +35,13 @@ const FAQ_TITLE = "الأسئلة الشائعة";
 test.describe("news (shell, anonymous)", () => {
   test("renders the shell, filters interact without crashing", async ({ page }) => {
     await page.goto("/ar/news", { waitUntil: "domcontentloaded" });
-    await page.waitForRequest("**/rest/v1/platform_settings*", { timeout: 45_000 });
+    // Spec 063 cache-first boot: a warm localStorage can serve the settings
+    // hydration without a network round-trip, so this wait is best-effort —
+    // the heading gate below is the real synchronization point (a hung
+    // hydration fails it on its own timeout).
+    await page
+      .waitForRequest("**/rest/v1/platform_settings*", { timeout: 10_000 })
+      .catch(() => {});
 
     await expect(
       page.getByRole("heading", { level: 1, name: NEWS_TITLE }),
@@ -60,7 +66,11 @@ test.describe("faq (static)", () => {
     page,
   }) => {
     await page.goto("/ar/faq", { waitUntil: "domcontentloaded" });
-    await page.waitForRequest("**/rest/v1/platform_settings*", { timeout: 45_000 });
+    // Same best-effort wait as the news test above (spec 063 cache-first
+    // boot can skip the network round-trip); the heading gate below syncs.
+    await page
+      .waitForRequest("**/rest/v1/platform_settings*", { timeout: 10_000 })
+      .catch(() => {});
 
     await expect(
       page.getByRole("heading", { level: 1, name: FAQ_TITLE }),

@@ -5,10 +5,10 @@ import { BookOpen, ChevronDown, Globe, PanelLeftClose } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { DynamicLogo } from "@/components/DynamicLogo";
-import { LanguageToggle } from "@/components/LanguageToggle";
-import { ThemeToggle } from "@/components/ThemeToggle";
 import { UserMenu } from "@/components/header/UserMenu";
 import { useZaneSidebar } from "@/contexts/ZaneSidebarContext";
+import { SettingsMenu } from "./SettingsMenu";
+import { FacultyBadge } from "./FacultyBadge";
 import { NAV_ICONS } from "./navIcons";
 import { ZaneNavSubmenu } from "./ZaneNavSubmenu";
 
@@ -46,6 +46,8 @@ interface SideNavProps {
   onSignOut: () => void;
   tNav: (key: string) => string;
   tMobileNav: (key: string) => string;
+  /** Active faculty preset's display name (#277) — null/undefined on core. */
+  facultyName?: string | null;
 }
 
 /**
@@ -71,6 +73,7 @@ export function SideNav({
   onSignOut,
   tNav,
   tMobileNav,
+  facultyName,
 }: SideNavProps) {
   const zane = useZaneSidebar();
   const tAssistant = useTranslations("aiAssistant");
@@ -98,11 +101,11 @@ export function SideNav({
         expanded ? "w-60" : "w-16"
       }`}
     >
-      {/* Collapsed: mark logo carries aria-expanded={false}. Expanded: lockup
-          logo keeps the 5-click secret gate (no aria-expanded) and the
-          explicit collapse button carries aria-expanded={true} so
-          rail.locator("button[aria-expanded]") resolves to strictly one toggle
-          in both states (e2e/sidenav.spec.ts contract). */}
+      {/* Collapsed: the mark logo is the expand toggle. Expanded: lockup +
+          faculty chip + an explicit PanelLeftClose collapse button — the logo
+          button stays the aria-expanded toggle in BOTH states and is
+          addressed in e2e via data-testid="sidenav-logo-toggle" (the settings
+          gear's own aria-expanded never collides with it). */}
       <div
         className={`flex h-16 shrink-0 items-center border-b border-slate-200/60 dark:border-slate-800/60 ${
           expanded ? "justify-between gap-2 px-3" : "justify-center"
@@ -110,23 +113,30 @@ export function SideNav({
       >
         {expanded ? (
           <>
-            <button
-              type="button"
-              onClick={onLogoActivate}
-              aria-label={tMobileNav("brand")}
-              className="flex h-11 items-center justify-center rounded-xl px-1 hover:bg-slate-100 dark:hover:bg-white/5 focus:outline-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3b82f6]"
-            >
-              <DynamicLogo
-                width={116}
-                height={40}
-                className="object-contain h-9 w-auto"
-                priority
-              />
-            </button>
+            <div className="flex min-w-0 items-center gap-2">
+              <button
+                type="button"
+                onClick={onLogoActivate}
+                data-testid="sidenav-logo-toggle"
+                aria-expanded={true}
+                aria-label={tMobileNav("brand")}
+                className="flex h-11 items-center justify-center rounded-xl px-1 hover:bg-slate-100 dark:hover:bg-white/5 focus:outline-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3b82f6]"
+              >
+                <DynamicLogo
+                  width={116}
+                  height={40}
+                  className="object-contain h-9 w-auto"
+                  priority
+                />
+              </button>
+              {/* #277 — the faculty chip rides only in the expanded rail; the
+                  collapsed 64px rail and core branding render exactly as
+                  before. */}
+              <FacultyBadge facultyName={facultyName ?? null} />
+            </div>
             <button
               type="button"
               onClick={onCollapse ?? onLogoActivate}
-              aria-expanded={true}
               aria-label={tNav("collapseSidebar")}
               title={tNav("collapseSidebar")}
               className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white focus:outline-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3b82f6]"
@@ -141,6 +151,7 @@ export function SideNav({
           <button
             type="button"
             onClick={onLogoActivate}
+            data-testid="sidenav-logo-toggle"
             aria-expanded={false}
             aria-label={tNav("expandSidebar")}
             className="flex h-11 items-center justify-center rounded-xl px-1 hover:bg-slate-100 dark:hover:bg-white/5 focus:outline-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3b82f6]"
@@ -273,14 +284,10 @@ export function SideNav({
 
       {/* Controls pinned to the bottom: theme, language, account. */}
       <div className="flex shrink-0 flex-col items-center gap-1 border-t border-slate-200/60 dark:border-slate-800/60 p-2">
-        <div
-          className={`flex gap-1 ${
-            expanded ? "flex-row items-center self-stretch px-1" : "flex-col items-center"
-          }`}
-        >
-          <ThemeToggle />
-          <LanguageToggle />
-        </div>
+        {/* One settings control: theme + language live in its popover
+            (owner request 2026-11-29); the mobile drawer keeps its labeled
+            rows, where a nested menu would read worse. */}
+        <SettingsMenu />
         <UserMenu
           isMounted={isMounted}
           loading={loading}

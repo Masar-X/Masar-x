@@ -25,7 +25,7 @@ Closes #<issue> <!-- omit if no tracking issue -->
 
 ## Visual Evidence (Before / After)
 
-<!-- For visual/layout/UI PRs: commit real Playwright screenshots (≤500 KB each) under `docs/media/<slug>-before.png` and `<slug>-after.png` and embed them below. Omit or write `N/A (non-UI change)` for non-visual PRs. -->
+<!-- Required by I17 for visual/layout/UI PRs: commit real Playwright screenshots (≤500 KB each) under `docs/media/<slug>-before.png` and `<slug>-after.png` and embed them below. Omit or write `N/A (non-UI change)` for non-visual PRs. -->
 
 | Surface | Before | After |
 | --- | --- | --- |
@@ -38,7 +38,8 @@ Closes #<issue> <!-- omit if no tracking issue -->
 - [ ] `pnpm typecheck`
 - [ ] `pnpm lint`
 - [ ] `pnpm test`
-- [ ] Playwright E2E (`pnpm --filter web test:e2e -- <spec>`)
+- [ ] Playwright E2E (`pnpm --filter web test:e2e -- <spec>`) — required for web UI changes (I17)
+- [ ] Local desktop app rebuilt/reinstalled (or owner notified) — required for desktop-affecting changes (I17)
 - [ ] Manually verified in the running app
 
 ## Follow-ups

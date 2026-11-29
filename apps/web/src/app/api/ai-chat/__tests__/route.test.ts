@@ -243,14 +243,14 @@ describe('forwarding to the Edge Function', () => {
   });
 
   it('spec 055: injects the server-resolved faculty id into context when a preset is active', async () => {
-    vi.stubEnv('NEXT_PUBLIC_FACULTY', 'fcai-asnu');
+    vi.stubEnv('NEXT_PUBLIC_FACULTY', 'masnu-x');
 
     await route.POST(
       post({ conversationId: 'c1', userMessage: 'hi', context: { language: 'ar', appVersion: '1', deviceClass: 'web' } }),
     );
 
     const body = JSON.parse(fetchMock.mock.calls[0][1].body as string);
-    expect(body.context.facultyId).toBe('fcai-asnu');
+    expect(body.context.facultyId).toBe('masnu-x');
   });
 
   it('spec 055: overwrites any client-supplied facultyId (server-resolved, zero trust)', async () => {

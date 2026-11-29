@@ -116,7 +116,7 @@ CI and release are fully automated via GitHub Actions. Do NOT build installers o
 
 ### `release.yml` — tag-triggered desktop release (ACTIVE)
 
-Trigger: push a tag matching `v*`. Steps: `pnpm install --frozen-lockfile` → `pnpm --filter web build` → `pnpm --filter desktop run build:all` (electron-builder creates the release and uploads `.exe` + `latest.yml` in one step). Desktop specifics: Electron pinned exact (44.4.5 since spec 014), no native modules to rebuild, installers **unsigned** until the owner's cert lands (`docs/desktop-readiness.md` §2), and the NSIS installer registers the `masarx://` URL protocol used by the shell's Google-login deep link (`docs/desktop-readiness.md` §1).
+Trigger: push a tag matching `v*`. Steps: `pnpm install --frozen-lockfile` → `pnpm --filter web build` → `pnpm --filter desktop run build:all` (electron-builder creates the release and uploads `.exe` + `latest.yml` in one step). Desktop specifics: Electron pinned exact (44.9.1 since spec 064; the 44.4.5 pin dated to spec 014), no native modules to rebuild, installers **unsigned** until the owner's cert lands (`docs/desktop-readiness.md` §2), and the NSIS installer registers the `masarx://` URL protocol used by the shell's Google-login deep link (`docs/desktop-readiness.md` §1).
 
 To release: bump `package.json` + `apps/desktop/package.json`, commit, then:
 

@@ -97,7 +97,7 @@ export const AI_CHAT_CORE_PLATFORM = 'Masar X';
 
 /** Allowlisted faculty preset ids → the platform name ZANE says. */
 export const AI_CHAT_FACULTY_PLATFORMS: Record<string, string> = {
-  'fcai-asnu': 'FCAI ASNU X',
+  'masnu-x': 'MASNU-X',
   bis: 'BIS X',
 };
 
