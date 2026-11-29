@@ -219,10 +219,14 @@ DROP POLICY IF EXISTS reviews_select_all ON public.reviews;             -- dupli
 
 DROP TRIGGER IF EXISTS set_profiles_updated_at ON public.profiles;
 
--- ===== 6) rate_limits: single-upsert + retention (RLS-3/4) =====
--- Three statements (delete + select + upsert) become one upsert: the window
--- resets through the CASE when the stored row is stale. Allowed-request set
--- is identical (requests 1..p_max_requests pass; the next one is refused).
+-- ===== 6) rate_limits: single-statement rewrite + retention (RLS-3/4) =====
+-- Three statements (delete + select + upsert) become one statement whose
+-- data-modifying CTEs preserve the old function's contract exactly —
+-- pinned by supabase/tests/rpc-verify.sql Section 2: requests 1..max pass,
+-- a blocked request does NOT increment the counter (it freezes at max), a
+-- stale window resets to 1, endpoints are independent. The allow decision
+-- reads the PRE-state (FOR UPDATE row lock — also closes the read-modify-
+-- write race the old select/upsert pair had).
 
 CREATE OR REPLACE FUNCTION public.check_rate_limit(p_identifier text, p_endpoint text, p_max_requests integer DEFAULT 10, p_window_minutes integer DEFAULT 1)
  RETURNS boolean
@@ -230,24 +234,44 @@ CREATE OR REPLACE FUNCTION public.check_rate_limit(p_identifier text, p_endpoint
  SECURITY DEFINER
  SET search_path TO ''
 AS $function$
-declare v_window_cutoff timestamptz; v_count integer;
+declare v_window_cutoff timestamptz; v_allowed boolean;
 begin
   v_window_cutoff := now() - make_interval(mins => p_window_minutes);
-  with upserted as (
+  with pre as (
+    select request_count, window_start
+      from public.rate_limits
+     where identifier = p_identifier and endpoint = p_endpoint
+       for update
+  ),
+  ins as (
     insert into public.rate_limits (identifier, endpoint, request_count, window_start, updated_at)
-    values (p_identifier, p_endpoint, 1, now(), now())
-    on conflict (identifier, endpoint) do update
-      set request_count = case when public.rate_limits.window_start >= v_window_cutoff
-                               then public.rate_limits.request_count + 1
-                               else 1 end,
-          window_start = case when public.rate_limits.window_start >= v_window_cutoff
-                              then public.rate_limits.window_start
-                              else now() end,
-          updated_at = now()
-    returning request_count
+    select p_identifier, p_endpoint, 1, now(), now()
+     where not exists (select 1 from pre)
+    on conflict (identifier, endpoint) do nothing
+  ),
+  upd as (
+    update public.rate_limits rl
+       set request_count = case when pre.window_start < v_window_cutoff then 1
+                                when pre.request_count >= p_max_requests then pre.request_count
+                                else pre.request_count + 1 end,
+           window_start = case when pre.window_start < v_window_cutoff then now()
+                               else pre.window_start end,
+           updated_at = now()
+      from pre
+     where rl.identifier = p_identifier and rl.endpoint = p_endpoint
   )
-  select request_count into v_count from upserted;
-  return v_count <= p_max_requests;
+  select case
+           when pre.window_start < v_window_cutoff then true
+           when pre.request_count >= p_max_requests then false
+           else pre.request_count + 1 <= p_max_requests
+         end
+    from pre
+  into v_allowed;
+  if v_allowed is null then
+    -- no prior row: the insert above created a fresh window at count 1
+    return true;
+  end if;
+  return v_allowed;
 end;
 $function$
 ;
