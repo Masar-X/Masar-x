@@ -1,10 +1,13 @@
-import { type RefObject } from "react";
+import { useEffect, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "framer-motion";
+import { useTranslations } from "next-intl";
 import { LanguageToggle } from "../LanguageToggle";
 import { ThemeToggle } from "../ThemeToggle";
 import { DynamicLogo } from "../DynamicLogo";
 import { NAV_ICONS } from "@/components/sidenav/navIcons";
+import { ZaneNavSubmenu } from "@/components/sidenav/ZaneNavSubmenu";
+import { useZaneSidebar } from "@/contexts/ZaneSidebarContext";
 import {
   BookOpen,
   Globe,
@@ -14,6 +17,7 @@ import {
   LogIn,
   UserPlus,
   X,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
@@ -62,6 +66,16 @@ export function MobileNav({
   tNav,
   tMobileNav,
 }: MobileNavProps) {
+  const zane = useZaneSidebar();
+  const tAssistant = useTranslations("aiAssistant");
+  const [zaneChatsOpen, setZaneChatsOpen] = useState(true);
+
+  useEffect(() => {
+    if (zane.isAssistantActive) {
+      setZaneChatsOpen(true);
+    }
+  }, [zane.isAssistantActive]);
+
   const isRTL = dir === "rtl";
   const ArrowIcon = isRTL ? ChevronLeft : ChevronRight;
 
@@ -187,6 +201,77 @@ export function MobileNav({
                   {primaryNavItems.map((item) => {
                     const active = item.isActive();
                     const IconComponent = NAV_ICONS[item.key] || BookOpen;
+                    const isAssistantItem = item.key === "assistant";
+                    const showZaneSubmenu =
+                      isAssistantItem && zane.isAssistantActive;
+
+                    if (showZaneSubmenu) {
+                      return (
+                        <motion.div
+                          key={item.key}
+                          variants={itemVariants}
+                          className="flex flex-col"
+                        >
+                          <div className="flex items-center gap-1">
+                            <button
+                              onClick={() => handleNavigate(item.page)}
+                              className={`group relative flex min-w-0 flex-1 items-center justify-between px-3.5 py-3 rounded-2xl text-sm font-extrabold transition-all duration-200 ${
+                                active
+                                  ? "text-slate-900 dark:text-white bg-slate-100 dark:bg-white/10 border-s-4 border-brand-blue dark:border-cyan-400"
+                                  : "text-slate-600 dark:text-[#a1a1aa] hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-white/5"
+                              } active:scale-[0.98]`}
+                              type="button"
+                            >
+                              <div className="flex items-center gap-3 min-w-0">
+                                <div
+                                  className={`relative w-9 h-9 shrink-0 rounded-xl flex items-center justify-center transition-colors ${
+                                    active
+                                      ? "bg-brand-blue/10 text-brand-blue dark:text-cyan-400"
+                                      : "bg-slate-100 dark:bg-slate-900 text-slate-500 dark:text-slate-400 group-hover:text-cyan-500 dark:group-hover:text-cyan-400 group-hover:bg-cyan-500/10"
+                                  }`}
+                                >
+                                  <IconComponent className="w-4 h-4" />
+                                  <span
+                                    data-testid="zane-mobile-status-dot"
+                                    className={`absolute -top-0.5 -end-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-white dark:ring-slate-950 ${
+                                      zane.status === "working"
+                                        ? "bg-cyan-400 animate-pulse"
+                                        : "bg-emerald-500"
+                                    }`}
+                                    aria-hidden="true"
+                                  />
+                                </div>
+                                <span className="truncate">{item.label}</span>
+                              </div>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => setZaneChatsOpen((prev) => !prev)}
+                              aria-expanded={zaneChatsOpen}
+                              aria-label={tAssistant("toggleZaneChats")}
+                              title={tAssistant("toggleZaneChats")}
+                              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/5 dark:hover:text-white focus:outline-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3b82f6]"
+                            >
+                              <ChevronDown
+                                className={`h-4 w-4 transition-transform duration-200 ${
+                                  zaneChatsOpen ? "rotate-180" : ""
+                                }`}
+                                aria-hidden="true"
+                              />
+                            </button>
+                          </div>
+
+                          {zaneChatsOpen && (
+                            <div className="mt-1.5 ms-4 border-s-2 border-cyan-500/30 ps-3 pe-1 py-1 dark:border-cyan-400/25">
+                              <ZaneNavSubmenu
+                                onAfterSelect={() => setIsMobileMenuOpen(false)}
+                              />
+                            </div>
+                          )}
+                        </motion.div>
+                      );
+                    }
 
                     return (
                       <motion.button
