@@ -9,9 +9,9 @@
     "nameArabic": "BIS X"
   },
   "supabase": {
-    "ref": null,
-    "url": null,
-    "region": "eu-central-1",
+    "ref": "nvuguxcnhtziwsyrbsjp",
+    "url": "https://nvuguxcnhtziwsyrbsjp.supabase.co",
+    "region": "eu-central-2",
     "mcpServer": "supabase-bis-x"
   },
   "vercel": {
