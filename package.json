@@ -29,7 +29,9 @@
     "tasks:test": "node --test scripts/tasks.test.mjs"
   },
   "devDependencies": {
-    "fallow": "3.43.2"
+    "fallow": "3.43.2",
+    "react": "19.2.4",
+    "react-dom": "19.2.4"
   },
   "dependencies": {
     "pg": "^8.18.0"
