@@ -6,6 +6,7 @@ import { DynamicLogo } from "@/components/DynamicLogo";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { UserMenu } from "@/components/header/UserMenu";
+import { FacultyBadge } from "./FacultyBadge";
 import { NAV_ICONS } from "./navIcons";
 
 interface NavItem {
@@ -40,6 +41,8 @@ interface SideNavProps {
   onSignOut: () => void;
   tNav: (key: string) => string;
   tMobileNav: (key: string) => string;
+  /** Active faculty preset's display name (#277) — null/undefined on core. */
+  facultyName?: string | null;
 }
 
 /**
@@ -64,6 +67,7 @@ export function SideNav({
   onSignOut,
   tNav,
   tMobileNav,
+  facultyName,
 }: SideNavProps) {
   const itemButtonClass = (active: boolean) =>
     `group flex shrink-0 items-center gap-3 rounded-xl text-sm font-bold transition-colors focus:outline-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3b82f6] ${
@@ -82,7 +86,11 @@ export function SideNav({
       }`}
     >
       {/* The logo itself is the expand/collapse toggle (no burger icon). */}
-      <div className="flex h-16 shrink-0 items-center justify-center border-b border-slate-200/60 dark:border-slate-800/60">
+      <div
+        className={`flex h-16 shrink-0 items-center border-b border-slate-200/60 dark:border-slate-800/60 ${
+          expanded && facultyName ? "justify-center gap-2 px-1" : "justify-center"
+        }`}
+      >
         <button
           type="button"
           onClick={onLogoActivate}
@@ -107,6 +115,9 @@ export function SideNav({
             />
           )}
         </button>
+        {/* #277 — the faculty chip rides only in the expanded rail; the
+            collapsed 64px rail and core branding render exactly as before. */}
+        {expanded && <FacultyBadge facultyName={facultyName ?? null} />}
       </div>
 
       <nav

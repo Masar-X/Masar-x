@@ -93,6 +93,7 @@ interface SideNavProps {
   onLogoActivate: () => void;
   onNavigate: (page: string, id?: string) => void;
   onSignOut: () => void;
+  facultyName?: string | null;
 }
 interface GateProps {
   isMatrixActive: boolean;
@@ -311,5 +312,24 @@ describe("AppNav", () => {
     });
     expect(states.routerPush).toHaveBeenCalledWith("/news");
     expect((states.mobileProps.current as MobileProps).isMobileMenuOpen).toBe(false);
+  });
+
+  // #277 — the badge name resolves once in AppNav (the Footer pattern) and
+  // rides to both navs; core branding must pass null (nothing rendered).
+  it("passes facultyName null on core branding to both navs", () => {
+    render(<AppNav />);
+    expect(sideNav().facultyName).toBeNull();
+  });
+
+  it("passes the active preset's display name when NEXT_PUBLIC_FACULTY is set", async () => {
+    vi.stubEnv("NEXT_PUBLIC_FACULTY", "masnu-x");
+    render(<AppNav />);
+    expect(sideNav().facultyName).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "mobileNav.openMenuAriaLabel" }));
+    await waitFor(() => expect(states.mobileProps.current).not.toBeNull());
+    expect(
+      (states.mobileProps.current as MobileProps & { facultyName?: string | null })
+        .facultyName,
+    ).toBeTruthy();
   });
 });

@@ -6,6 +6,7 @@ import dynamic from "next/dynamic";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
 import { useLocale, useTranslations } from "next-intl";
+import { resolveFacultyPresetIdFromEnv } from "masarx-shared";
 import { logger } from "@/lib/logger";
 
 import { useAuth } from "@/contexts/AuthContext";
@@ -38,8 +39,13 @@ export const AppNav = memo(function AppNav() {
   const tNav = useTranslations("nav");
   const tHeader = useTranslations("header");
   const tMobileNav = useTranslations("mobileNav");
+  const tFaculty = useTranslations("faculty");
   const locale = useLocale();
   const dir = locale === "ar" ? "rtl" : "ltr";
+  // #277 — the faculty badge resolves once here (the Footer pattern) and
+  // rides down to the docked rail and the mobile drawer; core gets null.
+  const facultyId = resolveFacultyPresetIdFromEnv();
+  const facultyName = facultyId ? tFaculty(`${facultyId}.displayName`) : null;
   const { user, profile: authProfile, loading, isAdmin, signOut } = useAuth();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [mobileNavEverOpened, setMobileNavEverOpened] = useState(false);
@@ -399,6 +405,7 @@ export const AppNav = memo(function AppNav() {
         onSignOut={handleSignOut}
         tNav={tNav}
         tMobileNav={tMobileNav}
+        facultyName={facultyName}
       />
 
       {/* Mobile: slim top bar, logo-only (tapping it opens the drawer). */}
@@ -450,6 +457,7 @@ export const AppNav = memo(function AppNav() {
           handleSignOut={handleSignOut}
           tNav={tNav}
           tMobileNav={tMobileNav}
+          facultyName={facultyName}
         />
       ) : null}
     </Fragment>
