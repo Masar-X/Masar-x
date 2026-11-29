@@ -101,7 +101,7 @@
 
 - **Trigger:** `pnpm --filter desktop exec electron-builder install-app-deps` fails with `Cannot compute electron version from installed node modules`.
 - **Why:** `electron-builder install-app-deps` needs an exact version (no `^`, no `~`).
-- **Fix:** Use `"electron": "44.4.5"` (exact) in `apps/desktop/package.json`.
+- **Fix:** Use `"electron": "44.9.1"` (exact) in `apps/desktop/package.json`.
 
 ## 12. Vercel: `cache purge` + `redeploy` for pnpm path-format mismatches
 

@@ -8,36 +8,32 @@ Installers, portable builds, and update manifests for each tagged version are pu
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-11-29
+
 ### Added
 
 - Web: `/materials` exam library — 17 real exams with 242 verified questions seeded to production from a static manifest (#179), plus 13 approved Drive materials published (#191)
 - Web: `/schedules` weekly cohort timetables (years 1–4) and `/subjects` level tabs (#180)
 - Subject anchoring: `subject_id` FK columns with name-normalized backfill and sync triggers across subject lectures, summaries, and quizzes (#189)
+- Mobile: news screen and announcements channel (spec 020 C2)
+- Mobile: summary detail with reviews (spec 020 C4)
 
 ### Changed
 
 - Tailwind upgraded v3 → v4 (4.3.3), cutting compiled CSS by ~37% (#65)
 - Quiz grading is now server-authoritative: the `finish_quiz_attempt` RPC re-grades attempts with a `quiz_attempts` score-guard trigger (#161)
 - Database migrations consolidated into a timestamped baseline chain; the legacy numbered chain (001–019) is archived under `supabase/migrations-archive/` (#164)
-- Performance: P0 fixes (#175, #176) and the three optimization waves — Wave 1A (#177), Wave 1B news seed, lecture scoping, and client auth dedupe (#178), Wave 1C chat interaction and quizzes render (#186)
+- Performance: P0 fixes (#175, #176) and the three optimization waves — Wave 1A (#177), Wave 1B news seed, lecture scoping, and client auth dedupe (#178), Wave 1C chat interaction and quizzes render (#186) — plus the WS1/WS2/WS5/WS7 waves of the 2026-11-02 audit (#368, #399–#401)
 - Quiz content fixes: pre-wrapped code options, pending badge, OOP approval flow (#185)
 - Content-table audit added `updated_at` timestamps and audit coverage (#187)
 - License: MIT → AGPL-3.0 for code; educational content and brand assets are All Rights Reserved via `NOTICE.md` (#192)
+- Desktop: Electron upgraded 44.4.5 → 44.9.1 (exact pin) — clears four advisories: cross-origin `pointerLock` permission misattribution (GHSA-x562-297c-g43g) and the compromised eMudhra intermediate-certificate mitigation (GHSA-jr5w-w6x2-84p9) (#286)
+- Desktop: first tagged stable release since v0.5.9 — `/releases/latest` and the `/downloads` page serve real 0.7.0 builds again (the 0.6.1 release prepared in #229 was never tagged) (#286)
+- Mobile: dark mode support across all screens (spec 020 C3)
 
 ### Removed
 
 - Real-exam seed SQL migrations withdrawn from the repository history (copyright withdrawal — spec 043); production quiz data unchanged
-
-## [0.7.0] - 2026-09-26
-
-### Added
-
-- Mobile: news screen and announcements channel (spec 020 C2)
-- Mobile: summary detail with reviews (spec 020 C4)
-
-### Changed
-
-- Mobile: dark mode support across all screens (spec 020 C3)
 
 ## [0.6.1] - 2026-11-17
 
