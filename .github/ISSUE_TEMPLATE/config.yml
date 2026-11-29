@@ -6,3 +6,6 @@ contact_links:
   - name: Installer downloads and release questions
     url: https://github.com/Masar-X/Masar-x/releases
     about: Download installers and portable builds. This source repository does not host release artifacts.
+  - name: Community Discord
+    url: https://discord.gg/cPYaJazWeB
+    about: Questions, help, and development discussion with the Masar X community.
