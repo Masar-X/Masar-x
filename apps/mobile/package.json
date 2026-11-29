@@ -17,26 +17,35 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
-    "@expo/vector-icons": "^14.0.0",
-    "@react-native-async-storage/async-storage": "1.24.0",
-    "@react-native-community/netinfo": "11.3.1",
+    "@expo/vector-icons": "^14.1.0",
+    "@react-native-async-storage/async-storage": "2.1.2",
+    "@react-native-community/netinfo": "11.4.1",
     "@react-navigation/bottom-tabs": "^6.6.1",
     "@react-navigation/native": "^6.1.18",
     "@react-navigation/native-stack": "^6.11.0",
     "@sentry/react-native": "^6",
-    "expo": "~51.0.28",
-    "expo-av": "~14.0.7",
-    "expo-constants": "~16.0.2",
-    "expo-dev-client": "~4.0.29",
-    "expo-localization": "~15.0.3",
-    "expo-secure-store": "~13.0.2",
-    "expo-status-bar": "~1.12.1",
+    "expo": "^53.0.0",
+    "expo-av": "~15.1.7",
+    "expo-constants": "~17.1.8",
+    "expo-dev-client": "~5.2.4",
+    "expo-localization": "~16.1.6",
+    "expo-secure-store": "~14.2.4",
+    "expo-status-bar": "~2.2.3",
     "masarx-shared": "workspace:*",
-    "react": "18.2.0",
-    "react-native": "0.74.5",
-    "react-native-safe-area-context": "~4.14.1",
-    "react-native-screens": "~3.37.0",
-    "react-native-webview": "13.8.6"
+    "react": "19.0.0",
+    "react-native": "0.79.6",
+    "react-native-safe-area-context": "~5.4.0",
+    "react-native-screens": "~4.11.1",
+    "react-native-webview": "13.13.5"
+  },
+  "expo": {
+    "install": {
+      "exclude": [
+        "@sentry/react-native",
+        "typescript",
+        "@types/react"
+      ]
+    }
   },
   "devDependencies": {
     "@resvg/resvg-js": "^2.6.2",

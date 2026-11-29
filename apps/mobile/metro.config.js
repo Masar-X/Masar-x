@@ -1,7 +1,7 @@
 /**
  * Metro config for the pnpm monorepo.
  *
- * Two adjustments over the Expo SDK 51 default:
+ * Two adjustments over the Expo SDK 53 default:
  *
  *  1. Watch the workspace root so edits to `packages/shared` (masarx-shared)
  *     trigger reloads - the mobile app imports the shared package's TS
@@ -10,13 +10,13 @@
  *  2. Resolve modules from both the app's node_modules and the workspace
  *     root's node_modules (pnpm's virtual-store layout).
  *
- *  3. Enable package `exports` resolution. Metro 0.80 (React Native 0.74 /
- *     SDK 51) ships `unstable_enablePackageExports` defaulting to false;
+ *  3. Enable package `exports` resolution. Metro 0.82 (React Native 0.79.6 /
+ *     SDK 53) ships `unstable_enablePackageExports` defaulting to false;
  *     without it, subpath imports like `masarx-shared/supabase` fail to
  *     resolve at bundle time even though tsc (moduleResolution: bundler)
  *     accepts them.
  *
- *  4. Pin single copies of `react` (18.2.0) and `react-native` (0.74.5)
+ *  4. Pin single copies of `react` (19.0.0) and `react-native` (0.79.6)
  *     for the whole Metro graph. This workspace hoists React 19 (web) at
  *     the root while mobile pins React 18; without the pin, files
  *     resolved via the root fallback silently bundle React 19 alongside
@@ -45,7 +45,9 @@ const workspaceRoot = path.resolve(projectRoot, "../..");
 
 const config = getDefaultConfig(projectRoot);
 
-config.watchFolders = [workspaceRoot];
+// SDK 53 defaults already watch the monorepo root — union, do not replace
+// (expo-doctor fails when watchFolders misses the default entries).
+config.watchFolders = Array.from(new Set([...(config.watchFolders ?? []), workspaceRoot]));
 config.resolver.nodeModulesPaths = [
   path.resolve(projectRoot, "node_modules"),
   path.resolve(workspaceRoot, "node_modules"),
@@ -54,20 +56,25 @@ config.resolver.unstable_enablePackageExports = true;
 
 // Single-copy pin for react / react-native (see docblock §4).
 // realpathSync canonicalizes pnpm symlinks so Metro keys one module ID.
+// The copies are located by Node resolution FROM THIS APP (pnpm's layout
+// moves the direct deps between the app dir and the root across SDK
+// upgrades — a hardcoded path broke at the SDK 52 hop).
 //
 // NOTE: `extraNodeModules` alone proved insufficient (Metro 0.80's
 // exports-aware resolution path still bundled the root React 19 for some
 // subtrees — verified by `exports.version = "19.2.4"` surviving in the
 // bundle). The `resolveRequest` override below is the enforcement that
 // sticks: every `react` / `react/*` import resolves through Node against
-// the mobile React 18.2.0 copy.
+// the mobile React 19.0.0 copy.
+const reactPkgDir = path.dirname(
+  require.resolve("react/package.json", { paths: [projectRoot] }),
+);
+const rnPkgDir = path.dirname(
+  require.resolve("react-native/package.json", { paths: [projectRoot] }),
+);
 config.resolver.extraNodeModules = {
-  react: require("fs").realpathSync(
-    path.resolve(projectRoot, "node_modules/react"),
-  ),
-  "react-native": require("fs").realpathSync(
-    path.resolve(workspaceRoot, "node_modules/react-native"),
-  ),
+  react: require("fs").realpathSync(reactPkgDir),
+  "react-native": require("fs").realpathSync(rnPkgDir),
 };
 
 const prevResolveRequest = config.resolver.resolveRequest;

@@ -7,23 +7,31 @@
  * original spec 034 placement in apps/web (moved here so mobile consumes
  * the same validated data).
  *
- * Data shape (verified against the live sheet, 2026-11-13):
- *   row 0      — banner / block labels (university banner may embed a block
- *                label after "أرقام الفصول")
- *   row 1      — section numbers ("1".."8") per block
- *   rows 2..   — data rows: [اليوم, الوقت, …section cells] repeated per
- *                department block; the day cell is only filled on the first
- *                row of each day (forward-fill).
+ * Data shape — two editions the parser must both read:
+ *
+ * 2025-26 (gviz CSV): row 0 = banner / block labels (a banner may embed a
+ *   block label after "أرقام الفصول"), row 1 = section numbers, rows 2.. =
+ *   [اليوم, الوقت, …section cells] per block, the day cell filled only on
+ *   the first row of each day, one distinct time label per slot.
+ *
+ * 2026-27 نهائي print (xlsx, merge-resolved at extraction): rows 0-2 = a
+ *   3-row banner (empty in the exported grid), row 3 = the header (اليوم /
+ *   الوقت + one program label per block), row 4 = section numbers, then six
+ *   12-row day groups. The day name and ONE time label ("08 - 09") sit only
+ *   on the group's first row; sessions below are merged cells spanning rows
+ *   and section columns; the day column of blocks 2..n carries no day names
+ *   and trailing rows are empty padding. Junk row-index numbers from the
+ *   compilation are kept verbatim (fidelity doctrine).
  *
  * Parsing doctrine (inherited from spec 034): structure only — cell TEXT is
  * never split into semantic fields. `cellParts` merely normalizes
  * whitespace/newlines for presentation; the union of (block, section, row)
  * lookups reproduces every non-empty body cell (unit-tested).
  */
-import f1 from "./data/timetable-2025-26-f1.json";
-import f2 from "./data/timetable-2025-26-f2.json";
-import f3 from "./data/timetable-2025-26-f3.json";
-import f4 from "./data/timetable-2025-26-f4.json";
+import f1 from "./data/timetable-2026-27-f1.json";
+import f2 from "./data/timetable-2026-27-f2.json";
+import f3 from "./data/timetable-2026-27-f3.json";
+import f4 from "./data/timetable-2026-27-f4.json";
 import { ScheduleSetSchema, type ScheduleSheet } from "../types/schemas";
 
 export type { ScheduleSheet, ScheduleSet } from "../types/schemas";
@@ -90,17 +98,17 @@ export function headerRowIndex(sheet: ScheduleSheet): number {
 
 function isTimeColumn(sheet: ScheduleSheet, col: number, dataStart: number): boolean {
   let seen = 0;
-  const values = new Set<string>();
   for (let r = dataStart; r < sheet.rows.length; r++) {
     const cell = (sheet.rows[r][col] ?? "").trim();
     if (!cell) continue;
     if (!TIME_SLOT_RE.test(cell)) return false;
-    values.add(cell);
     seen++;
   }
-  // A real time column carries the full day grid (≥6 distinct slots);
-  // guards against a section column that happens to hold dash numerics.
-  return seen >= 6 && values.size >= 6;
+  // A real time column carries a slot label per day group. The 2025-26
+  // grid repeats six distinct slots; the 2026-27 نهائي print repeats ONE
+  // label ("08 - 09") per day group — so the distinct count no longer
+  // discriminates, but junk row-index numerics never match the slot shape.
+  return seen >= 3;
 }
 
 /**
@@ -178,21 +186,43 @@ export function extractBlockLabel(
 }
 
 /**
- * Group a block's data rows by forward-filled day column. Rows before the
- * first day name are skipped (none in the real data).
+ * Day groups from one day column: a NEW group starts only at a recognizable
+ * weekday name (the 2026-27 print scatters junk row-index numbers through
+ * the day columns — they must not split groups), and fully-empty rows are
+ * skipped (trailing export padding).
  */
-export function splitDays(sheet: ScheduleSheet, block: ScheduleBlock): ScheduleDayGroup[] {
+function dayGroupsFor(sheet: ScheduleSheet, dayCol: number): ScheduleDayGroup[] {
   const groups: ScheduleDayGroup[] = [];
   let current: ScheduleDayGroup | null = null;
   for (let r = headerRowIndex(sheet) + 2; r < sheet.rows.length; r++) {
-    const day = (sheet.rows[r][block.dayCol] ?? "").trim();
-    if (day) {
-      current = { day, rowIndexes: [] };
+    const row = sheet.rows[r] ?? [];
+    if (!row.some((cell) => (cell ?? "").trim())) continue;
+    const day = (row[dayCol] ?? "").trim();
+    if (day && weekdayKeyOf(day) !== null) {
+      current = { day, rowIndexes: [r] };
       groups.push(current);
+      continue;
     }
     if (current) current.rowIndexes.push(r);
   }
   return groups;
+}
+
+/**
+ * Group a block's data rows by forward-filled day column. The 2026-27 print
+ * carries day names only in the FIRST block's day column — when the block's
+ * own column yields nothing, the day ranges of the first block that has them
+ * are borrowed (the day groups are row-aligned across all blocks).
+ */
+export function splitDays(sheet: ScheduleSheet, block: ScheduleBlock): ScheduleDayGroup[] {
+  const own = dayGroupsFor(sheet, block.dayCol);
+  if (own.length > 0) return own;
+  for (const other of detectBlocks(sheet)) {
+    if (other.dayCol === block.dayCol) continue;
+    const borrowed = dayGroupsFor(sheet, other.dayCol);
+    if (borrowed.length > 0) return borrowed;
+  }
+  return [];
 }
 
 export interface ScheduleCellParts {
