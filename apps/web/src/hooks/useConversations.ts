@@ -5,6 +5,7 @@ import type { SlimAuthUser } from "@/lib/slimAuthUser";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import type { AiAssistantMode } from "@/lib/ai-assistant";
+import { CONVERSATION_TITLE_MAX } from "@/lib/chat-conversations";
 import { CHAT_PAGE_SIZE, hasMoreAfterLoad } from "@/lib/chat-pagination";
 import type { Conversation } from "@/types/database";
 import { logger } from "@/lib/logger";
@@ -101,5 +102,23 @@ export function useConversations(
     await fetchPage(0);
   }, [fetchPage]);
 
-  return { conversations, loading, hasMore, loadMore, refresh };
+  // Spec 061: immediate optimistic/local updates so unified sidebar controls
+  // reflect renames and deletes without flicker alongside refresh().
+  const renameLocal = useCallback((id: string, title: string) => {
+    const clamped = title.trim().slice(0, CONVERSATION_TITLE_MAX).trimEnd();
+    if (!clamped) return;
+    setConversations((prev) =>
+      prev.map((conv) => (conv.id === id ? { ...conv, title: clamped } : conv)),
+    );
+  }, []);
+
+  const removeLocal = useCallback((id: string) => {
+    setConversations((prev) => {
+      const next = prev.filter((conv) => conv.id !== id);
+      loadedCountRef.current = next.length;
+      return next;
+    });
+  }, []);
+
+  return { conversations, loading, hasMore, loadMore, refresh, renameLocal, removeLocal };
 }

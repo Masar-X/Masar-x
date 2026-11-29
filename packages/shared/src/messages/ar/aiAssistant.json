@@ -126,5 +126,14 @@
   "deleteConversationConfirm": "هل تريد حذف هذه المحادثة؟ سيتم حذف رسائلها نهائيًا.",
   "noConversations": "لا توجد محادثات بعد. ابدأ محادثة جديدة.",
   "signInToSeeHistory": "سجّل الدخول لعرض سجل محادثاتك.",
-  "loadingConversations": "جارٍ تحميل المحادثات…"
+  "loadingConversations": "جارٍ تحميل المحادثات…",
+  "renameConversation": "إعادة تسمية",
+  "renamePlaceholder": "عنوان المحادثة…",
+  "renameSave": "حفظ",
+  "renameCancel": "إلغاء",
+  "conversationOptions": "خيارات المحادثة",
+  "showZaneAvatar": "إظهار شخصية زين",
+  "hideZaneAvatar": "إخفاء شخصية زين",
+  "toggleZaneChats": "إظهار أو إخفاء محادثات زين",
+  "renameFailed": "تعذّرت إعادة تسمية المحادثة."
 }

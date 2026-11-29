@@ -5,6 +5,7 @@
 // instead of imported here — the T-009 ratchet fails lint for any new
 // browser-client importer.
 import type { SupabaseClient } from "masarx-shared/supabase";
+import { CONVERSATION_TITLE_MAX } from "@/lib/chat-conversations";
 import { CHAT_HISTORY_CAP, CHAT_PAGE_SIZE } from "@/lib/chat-pagination";
 import { logger } from "@/lib/logger";
 import type { ChatMessage, SupabaseChatMessage } from "./types";
@@ -147,6 +148,31 @@ export const deleteConversationById = async (
     .eq("user_id", userId)
     .eq("id", id);
   if (error) logger.warn("conversations delete failed", { error });
+};
+
+// Spec 061: persist an explicit user rename scoped by (user_id, id).
+// Empty/whitespace titles are rejected locally with zero DB writes, and
+// longer titles are clamped to CONVERSATION_TITLE_MAX (60).
+export const renameConversationById = async (
+  supabase: SupabaseClient,
+  userId: string,
+  id: string,
+  title: string,
+): Promise<{ ok: boolean; title?: string }> => {
+  const trimmed = title.trim();
+  if (!trimmed) return { ok: false };
+  const clamped = trimmed.slice(0, CONVERSATION_TITLE_MAX).trimEnd();
+  if (!clamped) return { ok: false };
+  const { error } = await supabase
+    .from("conversations")
+    .update({ title: clamped })
+    .eq("user_id", userId)
+    .eq("id", id);
+  if (error) {
+    logger.warn("conversations rename failed", { error });
+    return { ok: false };
+  }
+  return { ok: true, title: clamped };
 };
 
 // A creation still in flight at clearChat time will produce a conversation

@@ -148,4 +148,46 @@ describe("useConversations", () => {
 
     expect(chain.calls.length).toBe(callsBefore);
   });
+
+  it("renameLocal updates only the matching conversation title immediately with zero queries", async () => {
+    chain.respondWith(
+      { data: convRows(2, 0), error: null },
+      { table: "conversations", method: "range" },
+    );
+    const { result } = renderHook(() => useConversations(authUser, MODE_A));
+    await waitFor(() => expect(result.current.conversations).toHaveLength(2));
+    const callsBefore = chain.calls.length;
+
+    act(() => {
+      result.current.renameLocal("c1", `  ${"B".repeat(70)}  `);
+    });
+
+    expect(result.current.conversations[0].title).toBe("B".repeat(60));
+    expect(result.current.conversations[1].title).toBe("t-c0");
+    expect(chain.calls.length).toBe(callsBefore);
+
+    // Blank titles are ignored.
+    act(() => {
+      result.current.renameLocal("c1", "   ");
+    });
+    expect(result.current.conversations[0].title).toBe("B".repeat(60));
+  });
+
+  it("removeLocal removes only the matching conversation immediately with zero queries", async () => {
+    chain.respondWith(
+      { data: convRows(2, 0), error: null },
+      { table: "conversations", method: "range" },
+    );
+    const { result } = renderHook(() => useConversations(authUser, MODE_A));
+    await waitFor(() => expect(result.current.conversations).toHaveLength(2));
+    const callsBefore = chain.calls.length;
+
+    act(() => {
+      result.current.removeLocal("c1");
+    });
+
+    expect(result.current.conversations).toHaveLength(1);
+    expect(result.current.conversations[0].id).toBe("c0");
+    expect(chain.calls.length).toBe(callsBefore);
+  });
 });

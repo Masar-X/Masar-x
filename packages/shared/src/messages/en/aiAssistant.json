@@ -126,5 +126,14 @@
   "deleteConversationConfirm": "Delete this conversation? Its messages will be permanently removed.",
   "noConversations": "No conversations yet. Start a new chat to begin.",
   "signInToSeeHistory": "Sign in to see your chat history.",
-  "loadingConversations": "Loading conversations…"
+  "loadingConversations": "Loading conversations…",
+  "renameConversation": "Rename",
+  "renamePlaceholder": "Conversation title…",
+  "renameSave": "Save",
+  "renameCancel": "Cancel",
+  "conversationOptions": "Conversation options",
+  "showZaneAvatar": "Show ZANE avatar",
+  "hideZaneAvatar": "Hide ZANE avatar",
+  "toggleZaneChats": "Toggle ZANE chats",
+  "renameFailed": "Could not rename conversation."
 }

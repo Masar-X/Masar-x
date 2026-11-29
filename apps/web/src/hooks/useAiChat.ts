@@ -8,7 +8,7 @@ import { supabase } from "@/lib/supabase";
 import type { AiAssistantMode } from "@/lib/ai-assistant";
 import { useUserAcademic } from "@/hooks/useUserAcademic";
 import { CHAT_STORAGE_KEY_PREFIX, loadSavedMode, persistLastMode, readGuestMessages, saveGuestMessages } from "@/hooks/ai-chat/guest-storage";
-import { cleanupPendingConversation, deleteConversationById, deleteConversationRow } from "@/hooks/ai-chat/conversations";
+import { cleanupPendingConversation, deleteConversationById, deleteConversationRow, renameConversationById } from "@/hooks/ai-chat/conversations";
 import { loadOlderMessages, resetTranscriptForNewThread, restoreLatestTranscript, switchToConversation } from "@/hooks/ai-chat/transcript-sync";
 import { runSendMessage } from "@/hooks/ai-chat/send-message";
 import { usePuterSignInStatus } from "@/hooks/ai-chat/puter-status";
@@ -248,6 +248,16 @@ export function useAiChat(
     await deleteConversationById(supabase, user.id, id);
   }, [user?.id, setCurrentConversation]);
 
+  // Spec 061: explicit user rename scoped to the signed-in owner.
+  const renameConversation = useCallback(
+    async (id: string, title: string): Promise<boolean> => {
+      if (!user?.id) return false;
+      const { ok } = await renameConversationById(supabase, user.id, id, title);
+      return ok;
+    },
+    [user?.id],
+  );
+
   // Spec 051: start a fresh transcript WITHOUT destroying the current
   // conversation — clearChat minus the deletes; zero writes.
   const startNewConversation = useCallback(() => {
@@ -297,5 +307,7 @@ export function useAiChat(
     deleteConversation,
     // Spec 051: fresh transcript for the side menu's new-chat action
     startNewConversation,
+    // Spec 061: explicit conversation title rename
+    renameConversation,
   };
 }

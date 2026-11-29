@@ -1050,3 +1050,66 @@ describe("spec 050 — sendMessage prompt-cap backstop (issue #242)", () => {
     expect(generateResponseMock.mock.calls[0][0]).toBe("hi");
   });
 });
+
+describe("renameConversation (spec 061)", () => {
+  it("trims, clamps to CONVERSATION_TITLE_MAX, updates scoped by user_id and id, and returns true", async () => {
+    const { result } = renderChat(authUser);
+    await waitFor(() => expect(result.current.isReady).toBe(true));
+    chain.calls.length = 0;
+
+    const longTitle = `   ${"A".repeat(75)}   `;
+    let ok = false;
+    await act(async () => {
+      ok = await result.current.renameConversation("c-1", longTitle);
+    });
+
+    expect(ok).toBe(true);
+    const updateCall = chain.calls.find(
+      (c) => c.table === "conversations" && c.method === "update",
+    );
+    expect(updateCall).toBeDefined();
+    expect(updateCall!.args[0]).toEqual({ title: "A".repeat(60) });
+    const eqs = chain.calls
+      .filter((c) => c.table === "conversations" && c.method === "eq")
+      .map((c) => c.args);
+    expect(eqs).toContainEqual(["user_id", "u-1"]);
+    expect(eqs).toContainEqual(["id", "c-1"]);
+  });
+
+  it("returns false with zero DB writes when title is blank or user is a guest", async () => {
+    const { result: authResult } = renderChat(authUser);
+    await waitFor(() => expect(authResult.current.isReady).toBe(true));
+    chain.calls.length = 0;
+
+    let blankOk = true;
+    await act(async () => {
+      blankOk = await authResult.current.renameConversation("c-1", "   \t\n  ");
+    });
+    expect(blankOk).toBe(false);
+    expect(chain.calls.filter((c) => c.method === "update")).toHaveLength(0);
+
+    const { result: guestResult } = renderChat(guestUser);
+    let guestOk = true;
+    await act(async () => {
+      guestOk = await guestResult.current.renameConversation("c-1", "Valid title");
+    });
+    expect(guestOk).toBe(false);
+    expect(chain.calls.filter((c) => c.method === "update")).toHaveLength(0);
+  });
+
+  it("returns false when Supabase returns an error", async () => {
+    const { result } = renderChat(authUser);
+    await waitFor(() => expect(result.current.isReady).toBe(true));
+    chain.calls.length = 0;
+    chain.respondWith(
+      { data: null, error: { message: "rls denied" } },
+      { table: "conversations", method: "eq" },
+    );
+
+    let ok = true;
+    await act(async () => {
+      ok = await result.current.renameConversation("c-1", "Renamed chat");
+    });
+    expect(ok).toBe(false);
+  });
+});

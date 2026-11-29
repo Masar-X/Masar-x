@@ -4,13 +4,13 @@
 
 - [x] T001 Bootstrap worktree `feat/061-zane-unified-sidebar` from `origin/main` and install dependencies
 - [x] T002 Author `specs/061-zane-unified-sidebar/spec.md` and `tasks.md`
-- [ ] T003 Suppress native `<video>` PiP / media overlays in `ZaneAvatar.tsx` and update `ZaneAvatar.test.tsx`
-- [ ] T004 Add 9 bilingual i18n keys to `packages/shared/src/messages/{en,ar}/aiAssistant.json`
-- [ ] T005 Add `renameConversationById` in `apps/web/src/hooks/ai-chat/conversations.ts`
-- [ ] T006 Expose `renameConversation` in `apps/web/src/hooks/useAiChat.ts`
-- [ ] T007 Add `renameLocal` and `removeLocal` helpers in `apps/web/src/hooks/useConversations.ts`
-- [ ] T008 Create `apps/web/src/contexts/ZaneSidebarContext.tsx` (zero `@/lib/supabase` imports, ref-backed stable callbacks)
-- [ ] T009 Add/update unit tests (`useAiChat.test.tsx`, `useConversations.test.tsx`, `ZaneSidebarContext.test.tsx`) and verify targeted web tests + `pnpm --filter masarx-shared test`
+- [x] T003 Suppress native `<video>` PiP / media overlays in `ZaneAvatar.tsx` and update `ZaneAvatar.test.tsx`
+- [x] T004 Add 9 bilingual i18n keys to `packages/shared/src/messages/{en,ar}/aiAssistant.json`
+- [x] T005 Add `renameConversationById` in `apps/web/src/hooks/ai-chat/conversations.ts`
+- [x] T006 Expose `renameConversation` in `apps/web/src/hooks/useAiChat.ts`
+- [x] T007 Add `renameLocal` and `removeLocal` helpers in `apps/web/src/hooks/useConversations.ts`
+- [x] T008 Create `apps/web/src/contexts/ZaneSidebarContext.tsx` (zero `@/lib/supabase` imports, ref-backed stable callbacks)
+- [x] T009 Add/update unit tests (`useAiChat.test.tsx`, `useConversations.test.tsx`, `ZaneSidebarContext.test.tsx`) and verify targeted web tests + `pnpm --filter masarx-shared test`
 
 ## Phase 2: Desktop Unified Sidebar (`@sidebar-ui`)
 
