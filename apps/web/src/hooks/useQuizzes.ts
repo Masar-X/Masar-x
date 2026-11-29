@@ -75,7 +75,10 @@ export function useQuizzes(options: UseQuizzesOptions = {}) {
         }
     }, []);
 
-    const deleteQuiz = async (id: string) => {
+    // Spec 063 (audit RENDER-6): stable handler identities so the memo()ed
+    // admin QuizzesTab can bail out of re-renders. t/tCommon are stable per
+    // locale (next-intl), fetchQuizzes is memoized above.
+    const deleteQuiz = useCallback(async (id: string) => {
         try {
             // confirmToast (not window.confirm) since spec 041: the native
             // dialog is not translatable and breaks the app's styling.
@@ -102,9 +105,9 @@ export function useQuizzes(options: UseQuizzesOptions = {}) {
         } catch {
             toast.error(t("deleteFeedback.error"));
         }
-    };
+    }, [t, tCommon]);
 
-    const updateStatus = async (id: string, status: "approved" | "rejected") => {
+    const updateStatus = useCallback(async (id: string, status: "approved" | "rejected") => {
         try {
             const { error } = await supabase
                 .from("quizzes")
@@ -115,13 +118,13 @@ export function useQuizzes(options: UseQuizzesOptions = {}) {
 
             // Invalidate cache first
             queryCache.delete("admin_quizzes_v2");
-            
+
             // Refetch quizzes to get fresh data from database
             await fetchQuizzes(true);
         } catch {
             toast.error(t("saveFeedback.error"));
         }
-    };
+    }, [fetchQuizzes, t]);
 
     useEffect(() => {
         if (!enabled) return;
