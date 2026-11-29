@@ -15,6 +15,7 @@ const { chain, states } = await vi.hoisted(async () => {
     chain: createSupabaseMock({ data: null, error: null }),
     states: {
       pathname: "/" as string,
+      isDesktop: false,
       user: { id: "u-1", app_metadata: {} } as { id: string; app_metadata: Record<string, unknown> } | null,
       authProfile: {} as Record<string, unknown>,
       authLoading: false,
@@ -69,6 +70,9 @@ vi.mock("../SideNav", async () => {
     },
   };
 });
+vi.mock("@/lib/desktop/useIsDesktopRuntime", () => ({
+  useIsDesktopRuntime: () => states.isDesktop,
+}));
 vi.mock("@/navigation", () => ({
   useRouter: () => ({ push: (...args: unknown[]) => states.routerPush(...args) }),
   usePathname: () => states.pathname,
@@ -93,6 +97,7 @@ interface SideNavProps {
   onLogoActivate: () => void;
   onNavigate: (page: string, id?: string) => void;
   onSignOut: () => void;
+  items: { key: string }[];
 }
 interface GateProps {
   isMatrixActive: boolean;
@@ -131,6 +136,7 @@ beforeEach(() => {
   states.sideNavProps.current = null;
   states.mobileProps.current = null;
   states.gateProps.current = null;
+  states.isDesktop = false;
   chain.resetResponses();
   chain.calls.length = 0;
   localStorage.clear();
@@ -311,5 +317,27 @@ describe("AppNav", () => {
     });
     expect(states.routerPush).toHaveBeenCalledWith("/news");
     expect((states.mobileProps.current as MobileProps).isMobileMenuOpen).toBe(false);
+  });
+
+  it("hides the Downloads item inside the desktop runtime (rail + drawer)", async () => {
+    states.isDesktop = true;
+    render(<AppNav />);
+    const railKeys = sideNav().items.map((i) => i.key);
+    expect(railKeys).not.toContain("downloads");
+    expect(railKeys).toContain("assistant");
+
+    fireEvent.click(screen.getByRole("button", { name: "mobileNav.openMenuAriaLabel" }));
+    await waitFor(() => expect(states.mobileProps.current).not.toBeNull());
+    const drawerKeys = (
+      (states.mobileProps.current as { primaryNavItems: { key: string }[] })
+        .primaryNavItems
+    ).map((i) => i.key);
+    expect(drawerKeys).not.toContain("downloads");
+  });
+
+  it("keeps the Downloads item on the web (browser) runtime", () => {
+    render(<AppNav />);
+    const railKeys = sideNav().items.map((i) => i.key);
+    expect(railKeys).toContain("downloads");
   });
 });
