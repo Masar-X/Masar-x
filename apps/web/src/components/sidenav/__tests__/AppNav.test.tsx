@@ -91,6 +91,7 @@ interface SideNavProps {
   trwVisible: boolean;
   currentPage: string;
   onLogoActivate: () => void;
+  onCollapse?: () => void;
   onNavigate: (page: string, id?: string) => void;
   onSignOut: () => void;
 }
@@ -311,5 +312,46 @@ describe("AppNav", () => {
     });
     expect(states.routerPush).toHaveBeenCalledWith("/news");
     expect((states.mobileProps.current as MobileProps).isMobileMenuOpen).toBe(false);
+  });
+
+  it("renders the mobile top header banner on / and omits the floating logo button", () => {
+    states.pathname = "/";
+    render(<AppNav />);
+    expect(screen.getByRole("banner")).toBeInTheDocument();
+    expect(screen.queryByTestId("mobile-floating-logo-btn")).toBeNull();
+  });
+
+  it("renders the compact floating glass logo button without a banner on /ai-assistant", async () => {
+    states.pathname = "/ai-assistant";
+    render(<AppNav />);
+    expect(screen.queryByRole("banner")).toBeNull();
+    const floatingBtn = screen.getByTestId("mobile-floating-logo-btn");
+    expect(floatingBtn).toBeInTheDocument();
+    expect(floatingBtn.className).toContain("lg:hidden");
+    expect(floatingBtn.className).toContain("h-11");
+    expect(floatingBtn.className).toContain("w-11");
+    expect(floatingBtn.className).toContain("rounded-2xl");
+    expect(floatingBtn.className).toContain("backdrop-blur-md");
+    expect(floatingBtn).toHaveAttribute("aria-haspopup", "dialog");
+    expect(floatingBtn).toHaveAttribute("aria-controls", "mobile-nav-drawer");
+    expect(floatingBtn).toHaveAttribute("aria-expanded", "false");
+
+    fireEvent.click(floatingBtn);
+    await waitFor(() => expect(states.mobileProps.current).not.toBeNull());
+    expect((states.mobileProps.current as MobileProps).isMobileMenuOpen).toBe(true);
+    expect(floatingBtn).toHaveAttribute("aria-expanded", "true");
+  });
+
+  it("collapses immediately via SideNav onCollapse without waiting for the logo debounce", () => {
+    vi.useFakeTimers();
+    localStorage.setItem(SIDENAV_EXPANDED_KEY, "1");
+    render(<AppNav />);
+    expect(sideNav().expanded).toBe(true);
+    act(() => {
+      sideNav().onCollapse?.();
+    });
+    expect(sideNav().expanded).toBe(false);
+    expect(localStorage.getItem(SIDENAV_EXPANDED_KEY)).toBe("0");
+    expect(document.documentElement.style.getPropertyValue("--sidenav-w")).toBe("4rem");
   });
 });

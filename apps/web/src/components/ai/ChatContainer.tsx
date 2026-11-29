@@ -115,10 +115,18 @@ export const ChatContainer = memo(function ChatContainer({
 
   return (
     <div className="relative flex min-h-0 w-full flex-1 flex-col">
-      {/* Spec 048: the single status avatar — docked head block on lg+,
-          floating top-center overlay on narrow viewports (Muse-style). */}
+      {/* Spec 048 / 061: mobile-only compact draggable status avatar + subtle
+          top fade mask so scrolled messages soften behind the floating logo
+          and ZANE avatar. */}
       {messages.length > 0 && (
-        <ZaneStatusAvatar status={isLoading ? "working" : "idle"} />
+        <>
+          <div
+            aria-hidden="true"
+            data-testid="chat-top-fade-mask"
+            className="pointer-events-none absolute inset-x-0 top-0 z-10 h-16 bg-linear-to-b from-slate-50 via-slate-50/75 to-transparent dark:from-brand-navy dark:via-brand-navy/75 dark:to-transparent lg:hidden"
+          />
+          <ZaneStatusAvatar status={isLoading ? "working" : "idle"} />
+        </>
       )}
       {/* Spec 012: no CSS scroll-smooth on the scroller — it makes the browser
           animate programmatic scrollTop writes (incl. scrollbar drags), so the
@@ -135,9 +143,10 @@ export const ChatContainer = memo(function ChatContainer({
             : "overflow-y-auto overflow-x-hidden chat-scrollbar-hidden pb-6 sm:pb-12"
         }`}
       >
-      {/* Spec 048: top padding only while the floating narrow-viewport avatar
-          is shown, so the first message clears it and scrolls underneath. */}
-      <div dir={isRTL ? "rtl" : "ltr"} className={`flex min-h-full w-full max-w-4xl mx-auto flex-col${messages.length > 0 ? " max-lg:pt-40" : ""}`}>
+      {/* Spec 048 / 061: compact top padding while the mobile floating avatar
+          is shown (48px avatar + top offset), so the first message clears it
+          and scrolls softly underneath the fade mask. */}
+      <div dir={isRTL ? "rtl" : "ltr"} className={`flex min-h-full w-full max-w-4xl mx-auto flex-col${messages.length > 0 ? " max-lg:pt-20" : ""}`}>
       {messages.length === 0 ? (
         <motion.div
           initial="hidden"

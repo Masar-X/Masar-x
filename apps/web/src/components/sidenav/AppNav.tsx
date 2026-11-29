@@ -295,6 +295,9 @@ export const AppNav = memo(function AppNav() {
       ? "home"
       : normalizedPathname?.substring(1) || "home";
 
+  const isAssistantPage =
+    currentPage === "ai-assistant" || currentPage.startsWith("ai-assistant/");
+
   const handleSignOut = async () => {
     try {
       await signOut();
@@ -387,6 +390,7 @@ export const AppNav = memo(function AppNav() {
         isMounted={isMounted}
         expanded={sidenavExpanded}
         onLogoActivate={() => registerLogoClick(toggleSidenav)}
+        onCollapse={toggleSidenav}
         items={primaryNavItems}
         trwVisible={isTRWVisible}
         currentPage={currentPage}
@@ -401,14 +405,15 @@ export const AppNav = memo(function AppNav() {
         tMobileNav={tMobileNav}
       />
 
-      {/* Mobile: slim top bar, logo-only (tapping it opens the drawer). */}
-      <header
-        dir={dir}
-        className="lg:hidden fixed top-0 inset-x-0 z-header flex h-14 items-center border-b border-slate-200/80 dark:border-slate-800/80 bg-white/80 dark:bg-slate-950/80 px-3 pt-[env(safe-area-inset-top)] backdrop-blur-md"
-      >
+      {/* Mobile: on /ai-assistant, swap the full-width top bar for a compact
+          floating glass logo button so chat owns the full viewport height
+          (spec 061). All other routes keep the slim top banner unchanged. */}
+      {isAssistantPage ? (
         <button
           ref={mobileMenuButtonRef}
           type="button"
+          dir={dir}
+          data-testid="mobile-floating-logo-btn"
           aria-label={
             isMobileMenuOpen
               ? tMobileNav("closeMenuAriaLabel")
@@ -420,17 +425,47 @@ export const AppNav = memo(function AppNav() {
           onClick={() =>
             registerLogoClick(() => setIsMobileMenuOpen(true), true)
           }
-          className="flex h-10 w-10 items-center justify-center rounded-xl hover:bg-slate-100 dark:hover:bg-white/5 transition-colors focus:outline-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3b82f6]"
+          className="lg:hidden fixed top-[calc(0.75rem+env(safe-area-inset-top))] start-3 z-header flex h-11 w-11 items-center justify-center rounded-2xl bg-white/80 dark:bg-slate-900/75 backdrop-blur-md ring-1 ring-slate-200/90 dark:ring-white/15 shadow-lg active:scale-95 transition-transform focus:outline-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3b82f6]"
         >
           <DynamicLogo
             variant="mark"
-            width={32}
-            height={32}
-            className="object-contain w-8 h-8"
+            width={28}
+            height={28}
+            className="object-contain w-7 h-7"
             priority
           />
         </button>
-      </header>
+      ) : (
+        <header
+          dir={dir}
+          className="lg:hidden fixed top-0 inset-x-0 z-header flex h-14 items-center border-b border-slate-200/80 dark:border-slate-800/80 bg-white/80 dark:bg-slate-950/80 px-3 pt-[env(safe-area-inset-top)] backdrop-blur-md"
+        >
+          <button
+            ref={mobileMenuButtonRef}
+            type="button"
+            aria-label={
+              isMobileMenuOpen
+                ? tMobileNav("closeMenuAriaLabel")
+                : tMobileNav("openMenuAriaLabel")
+            }
+            aria-haspopup="dialog"
+            aria-expanded={isMobileMenuOpen}
+            aria-controls="mobile-nav-drawer"
+            onClick={() =>
+              registerLogoClick(() => setIsMobileMenuOpen(true), true)
+            }
+            className="flex h-10 w-10 items-center justify-center rounded-xl hover:bg-slate-100 dark:hover:bg-white/5 transition-colors focus:outline-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3b82f6]"
+          >
+            <DynamicLogo
+              variant="mark"
+              width={32}
+              height={32}
+              className="object-contain w-8 h-8"
+              priority
+            />
+          </button>
+        </header>
+      )}
 
       {mobileNavEverOpened ? (
         <MobileNav

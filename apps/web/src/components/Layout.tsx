@@ -9,6 +9,7 @@ import { PWAInstallPrompt } from "./PWAInstallPrompt";
 import { NotificationPrompt } from "./NotificationManager";
 import { AcademicOnboardingGate } from "./AcademicOnboardingGate";
 import { useIsDesktopRuntime } from "@/lib/desktop/useIsDesktopRuntime";
+import { ZaneSidebarProvider } from "@/contexts/ZaneSidebarContext";
 
 interface LayoutProps {
   children: ReactNode;
@@ -92,7 +93,7 @@ export function Layout({ children, repoStars }: LayoutProps) {
   // The rail width is shared through --sidenav-w (set by AppNav), so the
   // content push animates in lockstep with the rail; below lg a slim
   // fixed top bar (56px) takes its place.
-  return (
+  const shell = (
     <div
       className={
         isDesktop
@@ -100,7 +101,7 @@ export function Layout({ children, repoStars }: LayoutProps) {
           : isAdminRoute
             ? "h-dvh w-full overflow-hidden bg-gray-50 dark:bg-gray-900"
             : isAssistantRoute
-              ? "h-dvh bg-slate-50 dark:bg-brand-navy flex flex-col overflow-hidden pt-[calc(56px+env(safe-area-inset-top))] lg:pt-0 lg:ps-[var(--sidenav-w,4rem)] transition-[padding,background-color] duration-300"
+              ? "h-dvh bg-slate-50 dark:bg-brand-navy flex flex-col overflow-hidden lg:ps-[var(--sidenav-w,4rem)] transition-[padding,background-color] duration-300"
               : "min-h-dvh bg-slate-50 dark:bg-brand-navy flex flex-col pt-[calc(56px+env(safe-area-inset-top))] lg:pt-0 lg:ps-[var(--sidenav-w,4rem)] transition-[padding,background-color] duration-300"
       }
     >
@@ -152,4 +153,9 @@ export function Layout({ children, repoStars }: LayoutProps) {
       )}
     </div>
   );
+
+  // Spec 061: wrap the non-admin shell in ZaneSidebarProvider so AppNav /
+  // SideNav / MobileNav and AiAssistantPage share live conversation state
+  // with zero Supabase overhead outside /ai-assistant.
+  return isAdminRoute ? shell : <ZaneSidebarProvider>{shell}</ZaneSidebarProvider>;
 }
