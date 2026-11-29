@@ -1,0 +1,39 @@
+{
+  "slug": "masnu-x",
+  "displayName": {
+    "ar": "ماسنو اكس",
+    "en": "MASNU-X"
+  },
+  "brand": {
+    "nameLatin": "MASNU-X",
+    "nameArabic": "ماسنو اكس"
+  },
+  "supabase": {
+    "ref": "rmrzedtoghygshfhxqfp",
+    "url": "https://rmrzedtoghygshfhxqfp.supabase.co",
+    "region": "eu-central-1",
+    "mcpServer": "supabase-masnu-x"
+  },
+  "vercel": {
+    "project": null,
+    "siteUrl": null
+  },
+  "officialUniversity": {
+    "name": "جامعة أسيوط الأهلية - كلية الحاسبات وذكاء الاصطناعي (Assiut National University — Faculty of Computers and Artificial Intelligence)",
+    "websiteUrl": null,
+    "studentEmailDomain": null,
+    "checklist": [
+      "owner supplies the official university website URL",
+      "owner supplies the official student email domain (future allowlist gate)",
+      "owner decides whether the official logo may be committed here (assets/official/) — master currently lives out-of-band"
+    ]
+  },
+  "dataSources": [
+    {
+      "kind": "timetable",
+      "edition": "2026-2027 الفصل الدراسي الاول — جدول الطلاب (اول 26-27) - أهلية (مُعلن)",
+      "source": "https://drive.google.com/file/d/14uqRwlWcMWv2bbE6EDokCmkIBmk6NvAX/view",
+      "extracted": "2026-11-29 (xlsx, merge-resolved — see specs/047 + PR #390)"
+    }
+  ]
+}
