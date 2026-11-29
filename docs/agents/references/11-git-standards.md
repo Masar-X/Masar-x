@@ -29,6 +29,7 @@ All commit messages must follow the standard format:
 - **Minimal Diffs:** Never pollute PRs with unrelated workspace files, unnecessary lockfile recreations, or mass formatting changes. Keep changes scoped strictly to the problem.
 - **Branch Synchronization:** Before creating a PR or pushing changes, always fetch and rebase against the latest `upstream/main` (or default target branch) to avoid divergent histories and bloated diff counts.
 - **Verification:** Ensure that you can trace and explain every modified line. Avoid unreviewed bulk changes.
+- **Visual Evidence & Desktop Rebuild (I17):** Any PR changing web UI, layout, or styling must verify touched flows with Playwright E2E and include real Before/After screenshots (committed in `docs/media/`, ≤500 KB each, per [14-docs-media.md](./14-docs-media.md)) embedded in the PR description. Desktop-affecting PRs must also state local desktop rebuild/reinstall status (or confirm with the owner before overwriting their installed desktop app).
 
 ## Agent Isolation & Worktrees (I14 — revised 2026-11-04, owner decision)
 
