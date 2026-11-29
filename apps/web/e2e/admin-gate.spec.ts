@@ -3,12 +3,14 @@ import { expect, test } from "@playwright/test";
 /**
  * Admin dashboard gate (anonymous) — spec 040 Wave 9.
  *
- * The gate is SERVER-side: app/[locale]/admin-dashboard/layout.tsx calls
- * getCachedUser() and redirects("/login") for anonymous visitors (then
- * /unauthorized for non-admin users). An anonymous visitor must therefore
- * land somewhere that is NOT /admin-dashboard, with no application error
- * boundary. The redirect target is /login without a locale prefix, which
- * the proxy locale-rewrites (observed final URL: /ar/login).
+ * The gate is SERVER-side: the proxy (src/lib/supabase/proxy.ts) resolves
+ * admin status metadata-first with an admins-table fallback and redirects
+ * anonymous visitors to /login; the admin-dashboard layout keeps only the
+ * free anonymous redirect (spec 061 dropped its per-render `admins` re-gate).
+ * An anonymous visitor must therefore land somewhere that is NOT
+ * /admin-dashboard, with no application error boundary. The redirect target
+ * is /login without a locale prefix, which the proxy locale-rewrites
+ * (observed final URL: /ar/login).
  */
 
 const ERROR_BOUNDARY = /Application error|Something went wrong|حدث خطأ|حدث شيء ما|عذراً/;
@@ -16,7 +18,7 @@ const ERROR_BOUNDARY = /Application error|Something went wrong|حدث خطأ|ح�
 test("anonymous /ar/admin-dashboard is redirected away without an error boundary", async ({
   page,
 }) => {
-  // Anonymous browser auth mocks (the layout gate itself runs server-side).
+  // Anonymous browser auth mocks (the proxy gate itself runs server-side).
   await page.route("**/auth/v1/user", (route) =>
     route.fulfill({ json: { id: null, email: null, aud: null } }),
   );
