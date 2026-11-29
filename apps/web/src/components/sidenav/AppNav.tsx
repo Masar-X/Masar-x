@@ -6,6 +6,8 @@ import dynamic from "next/dynamic";
 import { toast } from "sonner";
 import { supabase } from "@/lib/supabase";
 import { useLocale, useTranslations } from "next-intl";
+import { useIsDesktopRuntime } from "@/lib/desktop/useIsDesktopRuntime";
+import { resolveFacultyPresetIdFromEnv } from "masarx-shared";
 import { logger } from "@/lib/logger";
 
 import { useAuth } from "@/contexts/AuthContext";
@@ -38,8 +40,13 @@ export const AppNav = memo(function AppNav() {
   const tNav = useTranslations("nav");
   const tHeader = useTranslations("header");
   const tMobileNav = useTranslations("mobileNav");
+  const tFaculty = useTranslations("faculty");
   const locale = useLocale();
   const dir = locale === "ar" ? "rtl" : "ltr";
+  // #277 — the faculty badge resolves once here (the Footer pattern) and
+  // rides down to the docked rail and the mobile drawer; core gets null.
+  const facultyId = resolveFacultyPresetIdFromEnv();
+  const facultyName = facultyId ? tFaculty(`${facultyId}.displayName`) : null;
   const { user, profile: authProfile, loading, isAdmin, signOut } = useAuth();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [mobileNavEverOpened, setMobileNavEverOpened] = useState(false);
@@ -62,6 +69,13 @@ export const AppNav = memo(function AppNav() {
 
   const router = useRouter();
   const pathname = usePathname();
+
+  // Owner request 2026-11-29: the Downloads entry point is meaningless
+  // inside the Electron shell (the app IS the download), so the item is
+  // filtered out below. useIsDesktopRuntime is hydration-safe — it flips
+  // one frame after mount, the same accepted pattern as every other
+  // desktop-gated surface (banner, footer, PWA prompts).
+  const isDesktop = useIsDesktopRuntime();
 
   const mobileMenuButtonRef = useRef<HTMLButtonElement>(null!);
   const mobileBackdropRef = useRef<HTMLDivElement>(null!);
@@ -372,6 +386,10 @@ export const AppNav = memo(function AppNav() {
     },
   ] as const;
 
+  const visibleNavItems = isDesktop
+    ? primaryNavItems.filter((item) => item.key !== "downloads")
+    : primaryNavItems;
+
   return (
     <Fragment>
       <SecretAccessGate
@@ -387,7 +405,7 @@ export const AppNav = memo(function AppNav() {
         isMounted={isMounted}
         expanded={sidenavExpanded}
         onLogoActivate={() => registerLogoClick(toggleSidenav)}
-        items={primaryNavItems}
+        items={visibleNavItems}
         trwVisible={isTRWVisible}
         currentPage={currentPage}
         loading={loading}
@@ -399,6 +417,7 @@ export const AppNav = memo(function AppNav() {
         onSignOut={handleSignOut}
         tNav={tNav}
         tMobileNav={tMobileNav}
+        facultyName={facultyName}
       />
 
       {/* Mobile: slim top bar, logo-only (tapping it opens the drawer). */}
@@ -439,7 +458,7 @@ export const AppNav = memo(function AppNav() {
           isMobileMenuOpen={isMobileMenuOpen}
           setIsMobileMenuOpen={setIsMobileMenuOpen}
           mobileBackdropRef={mobileBackdropRef}
-          primaryNavItems={primaryNavItems}
+          primaryNavItems={visibleNavItems}
           handleNavigate={handleNavigate}
           isTRWVisible={isTRWVisible}
           currentPage={currentPage}
@@ -450,6 +469,7 @@ export const AppNav = memo(function AppNav() {
           handleSignOut={handleSignOut}
           tNav={tNav}
           tMobileNav={tMobileNav}
+          facultyName={facultyName}
         />
       ) : null}
     </Fragment>

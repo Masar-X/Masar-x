@@ -28,6 +28,20 @@ function makeT(ns: string) {
   };
 }
 
+// Real next-intl memoizes the translator per namespace — consumers rely on
+// that for useCallback deps (spec 063 handler-stability tests). The echo
+// mock must match or every render hands back a fresh t and defeats them.
+const tCache = new Map<string, ReturnType<typeof makeT>>();
+
+function memoizedT(ns: string) {
+  let t = tCache.get(ns);
+  if (!t) {
+    t = makeT(ns);
+    tCache.set(ns, t);
+  }
+  return t;
+}
+
 /** vi.mock('next-intl', () => nextIntlMockFactory()) — namespace-echo mock.
  *  Function DECLARATION on purpose: a hoisted vi.mock may reference this
  *  binding before module evaluation finishes, and only a declaration is
@@ -35,7 +49,7 @@ function makeT(ns: string) {
 export function nextIntlMockFactory() {
   return {
     useLocale: () => intlState.locale,
-    useTranslations: makeT,
-    getTranslations: makeT,
+    useTranslations: memoizedT,
+    getTranslations: memoizedT,
   };
 }

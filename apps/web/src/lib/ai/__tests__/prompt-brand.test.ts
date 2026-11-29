@@ -19,10 +19,10 @@ describe('getFacultyPromptBrand', () => {
   });
 
   it('resolves the active preset for both locales', () => {
-    vi.stubEnv('NEXT_PUBLIC_FACULTY', 'fcai-asnu');
-    expect(getFacultyPromptBrand('en')).toBe('FCAI ASNU X');
-    expect(getFacultyPromptBrand('ar')).toBe('FCAI ASNU X');
-    expect(getFacultyPromptBrand()).toBe('FCAI ASNU X'); // ar default, cannedMessagesFor convention
+    vi.stubEnv('NEXT_PUBLIC_FACULTY', 'masnu-x');
+    expect(getFacultyPromptBrand('en')).toBe('MASNU-X');
+    expect(getFacultyPromptBrand('ar')).toBe('ماسنو اكس');
+    expect(getFacultyPromptBrand()).toBe('ماسنو اكس'); // ar default, cannedMessagesFor convention
   });
 
   it('resolves the second preset', () => {

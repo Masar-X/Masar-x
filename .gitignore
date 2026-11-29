@@ -226,6 +226,9 @@ vizvibe.mmd
 !.github/ISSUE_TEMPLATE/
 !.github/ISSUE_TEMPLATE/**
 !.github/PULL_REQUEST_TEMPLATE.md
+# Support file for GitHub's community-standards sidebar (routes help to the
+# Discord server); without the negation the .github/* ignore drops it.
+!.github/SUPPORT.md
 .specify
 .windsurf
 backup

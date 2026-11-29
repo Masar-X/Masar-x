@@ -15,19 +15,19 @@
  */
 
 /** Ids of the faculty presets declared in `faculty.json` (ar + en). */
-export const FACULTY_PRESET_IDS = ["fcai-asnu", "bis"] as const;
+export const FACULTY_PRESET_IDS = ["masnu-x", "bis"] as const;
 
 export type FacultyPresetId = (typeof FACULTY_PRESET_IDS)[number];
 
 /** Shape of one preset's strings inside the `faculty` i18n namespace. */
 export interface FacultyStrings {
-  /** Full public name, e.g. "FCAI ASNU X" (SEO/og/footer brand title). */
+  /** Full public name, e.g. "MASNU-X" (SEO/og/footer brand title). */
   displayName: string;
-  /** Compact name, e.g. "ASNU X" (PWA manifest short_name). */
+  /** Compact name, e.g. "MASNU-X" (PWA manifest short_name). */
   shortName: string;
   /** Default document title for the instance (bilingual per locale). */
   seoTitle: string;
-  /** Title-template suffix, e.g. "%s | FCAI ASNU X". */
+  /** Title-template suffix, e.g. "%s | MASNU-X". */
   titleSuffix: string;
   /** Footer line crediting the master brand, e.g. "Powered by Masar X". */
   poweredBy: string;

@@ -8,9 +8,10 @@ import {
   GraduationCap,
   Home,
   Newspaper,
-  Sparkles,
   type LucideIcon,
 } from "lucide-react";
+
+import { ZaneBotIcon } from "@/components/ai/ZaneBotIcon";
 
 /**
  * Icon per nav item key — shared by the desktop rail (SideNav) and the
@@ -24,7 +25,8 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
   schedules: CalendarDays,
   courses: GraduationCap,
   quizzes: Brain,
-  assistant: Sparkles,
+  // ZANE identity mark — master asset: apps/web/public/zane/zane-bot.svg.
+  assistant: ZaneBotIcon,
   downloads: Download,
   "non-academic": Globe,
 };

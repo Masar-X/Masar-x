@@ -73,7 +73,7 @@ test.describe("sidenav rail (web mode)", () => {
     expect(collapsed?.width).toBe(64);
     expect(collapsed?.y).toBe(0); // no titlebar offset outside the shell
 
-    const logoToggle = rail.locator("button[aria-expanded]");
+    const logoToggle = rail.getByTestId("sidenav-logo-toggle");
     await expect(logoToggle).toHaveAttribute("aria-expanded", "false");
     await logoToggle.click();
     await expect(logoToggle).toHaveAttribute("aria-expanded", "true");
@@ -92,8 +92,8 @@ test.describe("sidenav rail (web mode)", () => {
 
     const rail = page.getByRole("complementary");
     await expect(rail).toBeVisible({ timeout: 15_000 });
-    await rail.locator("button[aria-expanded]").click();
-    await expect(rail.locator("button[aria-expanded]")).toHaveAttribute(
+    await rail.getByTestId("sidenav-logo-toggle").click();
+    await expect(rail.getByTestId("sidenav-logo-toggle")).toHaveAttribute(
       "aria-expanded",
       "true",
     );
@@ -174,8 +174,8 @@ test.describe("sidenav rail (desktop-mode simulation, spec 045)", () => {
 
     // The logo toggle still works inside the shell (debounced + animated,
     // so poll to the settled width).
-    await rail.locator("button[aria-expanded]").click();
-    await expect(rail.locator("button[aria-expanded]")).toHaveAttribute(
+    await rail.getByTestId("sidenav-logo-toggle").click();
+    await expect(rail.getByTestId("sidenav-logo-toggle")).toHaveAttribute(
       "aria-expanded",
       "true",
     );

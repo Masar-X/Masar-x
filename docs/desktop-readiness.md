@@ -2,7 +2,7 @@
 
 **Created:** 2026-09-23 (spec 014) · **Desktop version at writing:** 0.6.0 (pre-tag) · **Pipeline:** tag `v0.6.0` → `release.yml` → GitHub Releases
 
-The desktop app is engineering-ready: Electron 44.4.5 (current line, exact-pinned), no native modules, working `masarx://` deep-link login flow, auto-updater, spec 005 closed. The items below are the **remaining actions only the owner can execute** — each is a click/purchase, not code.
+The desktop app is engineering-ready: Electron 44.9.1 (current line, exact-pinned), no native modules, working `masarx://` deep-link login flow, auto-updater, spec 005 closed. The items below are the **remaining actions only the owner can execute** — each is a click/purchase, not code.
 
 ---
 

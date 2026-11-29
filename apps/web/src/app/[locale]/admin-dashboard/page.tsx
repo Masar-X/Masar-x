@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { useState, useMemo, memo, useEffect, type ComponentProps } from "react";
+import { useState, useMemo, memo, useCallback, useRef, useEffect, type ComponentProps } from "react";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
@@ -38,6 +38,10 @@ type EditingCourse = {
   price?: number | null;
   is_academic?: boolean | null;
 };
+
+type AddNewsSubmitPayload = Parameters<
+  NonNullable<ComponentProps<typeof LazyAddNewsModal>["onAddNews"]>
+>[0];
 
 // WS1 (spec 060, audit ADMIN-1): every tab/modal chunk ships code-split via
 // next/dynamic, mirroring the quizzes/ai-assistant page precedents. ssr:false
@@ -196,6 +200,19 @@ function AdminDashboardContent() {
     appeals: appealsHook.appeals,
   });
 
+  // Spec 063 (audit RENDER-6): the hooks' handlers are stable after the
+  // useNews/useSubjects/useQuizzes/useAppeals fixes, but the hook objects
+  // themselves are per-render — keep the live handlers behind refs (updated
+  // post-render) so the memo()ed tab wrappers see stable props.
+  const newsHookRef = useRef(newsHook);
+  useEffect(() => {
+    newsHookRef.current = newsHook;
+  });
+  const subjectsHookRef = useRef(subjectsHook);
+  useEffect(() => {
+    subjectsHookRef.current = subjectsHook;
+  });
+
   const [showAddCourse, setShowAddCourse] = useState(false);
   const [editingCourse, setEditingCourse] = useState<EditingCourse | null>(
     null,
@@ -224,12 +241,18 @@ function AdminDashboardContent() {
     ],
   );
 
-  const handleCreateCourse = () => {
+  // Spec 063 (audit RENDER-6): stable handler identities — the memo()ed
+  // tab wrappers (LazySubjectsTab/LazyNewsTab/LazyAppealsTab/LazyQuizzesTab)
+  // only bail when every prop they receive is referentially stable. The
+  // hook-side handler props were stabilized in useNews/useQuizzes/useAppeals/
+  // useSubjects in the same change; setGlobalFilters and the hooks' mutation
+  // handlers are stable by construction.
+  const handleCreateCourse = useCallback(() => {
     setEditingCourse(null);
     setShowAddCourse(true);
-  };
+  }, []);
 
-  const handleEditCourse = (course: CoursesTabCourse) => {
+  const handleEditCourse = useCallback((course: CoursesTabCourse) => {
     setEditingCourse({
       id: course.id,
       title: course.title,
@@ -237,46 +260,89 @@ function AdminDashboardContent() {
       price: course.price,
     });
     setShowAddCourse(true);
-  };
+  }, []);
 
-  const handleSaveCourse = () => {
+  const handleSaveCourse = useCallback(() => {
     // Courses tab will refresh automatically via TanStack Query invalidation
     setShowAddCourse(false);
     setEditingCourse(null);
-  };
+  }, []);
 
-  const handleCreateSubject = () => {
+  const handleCreateSubject = useCallback(() => {
     setEditingSubject(null);
     setShowAddSubject(true);
-  };
+  }, []);
 
-  const handleEditSubject = (subject: SubjectsTabSubject) => {
+  const handleEditSubject = useCallback((subject: SubjectsTabSubject) => {
     setEditingSubject(subject as EditingSubject);
     setShowAddSubject(true);
-  };
+  }, []);
 
-  const handleManageLectures = (subject: SubjectsTabSubject) => {
+  const handleManageLectures = useCallback((subject: SubjectsTabSubject) => {
     setSelectedSubjectForLectures(subject.name);
     setShowManageLectures(true);
-  };
+  }, []);
 
-  const handleSaveSubject = async (subjectData: SubjectInsert) => {
-    try {
-      const cleanData: Record<string, unknown> = { ...subjectData };
-      delete cleanData.id;
-      delete cleanData.created_at;
+  const handleSaveSubject = useCallback(
+    async (subjectData: SubjectInsert) => {
+      try {
+        const cleanData: Record<string, unknown> = { ...subjectData };
+        delete cleanData.id;
+        delete cleanData.created_at;
 
-      if (editingSubject) {
-        await subjectsHook.updateSubject(editingSubject.id, cleanData);
-      } else {
-        await subjectsHook.createSubject(cleanData);
+        if (editingSubject) {
+          await subjectsHookRef.current.updateSubject(editingSubject.id, cleanData);
+        } else {
+          await subjectsHookRef.current.createSubject(cleanData);
+        }
+        setShowAddSubject(false);
+        setEditingSubject(null);
+      } catch (error) {
+        throw error;
       }
-      setShowAddSubject(false);
-      setEditingSubject(null);
-    } catch (error) {
-      throw error;
-    }
-  };
+    },
+    [editingSubject],
+  );
+
+  const handleNavigateTab = useCallback((tab: AdminTabId) => setActiveTab(tab), []);
+  const handleSelectTab = useCallback((id: AdminTabId) => setActiveTab(id), []);
+  const handleAddNew = useCallback(() => newsHookRef.current.setShowAddNews(true), []);
+  const handleSubjectsRefresh = useCallback(
+    () => subjectsHookRef.current.fetchSubjects(),
+    [],
+  );
+  const handleAddNewsSubmit = useCallback(
+    (
+      newsData: AddNewsSubmitPayload,
+      fileUrl: string | null,
+      imageUrls: string[] | null,
+      customCategory: string | null,
+    ) =>
+      newsHookRef.current.addNews(
+        {
+          ...newsData,
+          subject: globalFilters.subject || newsData.subject,
+          department: globalFilters.department || newsData.department,
+          year: globalFilters.year || newsData.year,
+        },
+        fileUrl,
+        imageUrls,
+        customCategory,
+      ),
+    [globalFilters.subject, globalFilters.department, globalFilters.year],
+  );
+  const handleCloseCourseModal = useCallback(() => {
+    setShowAddCourse(false);
+    setEditingCourse(null);
+  }, []);
+  const handleCloseSubjectModal = useCallback(() => {
+    setShowAddSubject(false);
+    setEditingSubject(null);
+  }, []);
+  const handleCloseManageLectures = useCallback(() => {
+    setShowManageLectures(false);
+    setSelectedSubjectForLectures("");
+  }, []);
 
   const renderTabContent = () => {
     switch (activeTab) {
@@ -292,8 +358,8 @@ function AdminDashboardContent() {
                 appealsHook.appeals.filter((a) => a.status === "pending")
                   .length
               }
-              onNavigate={(tab) => setActiveTab(tab)}
-              onAddNew={() => newsHook.setShowAddNews(true)}
+              onNavigate={handleNavigateTab}
+              onAddNew={handleAddNew}
               onAddSubject={handleCreateSubject}
             />
             {/* Usage analytics (RPC) composed into the same landing view. */}
@@ -315,7 +381,7 @@ function AdminDashboardContent() {
         return (
           <LazySubjectsTab
             subjects={subjectsHook.subjects}
-            onRefresh={() => subjectsHook.fetchSubjects()}
+            onRefresh={handleSubjectsRefresh}
             onEdit={handleEditSubject}
             onAdd={handleCreateSubject}
             onManageLectures={handleManageLectures}
@@ -373,7 +439,7 @@ function AdminDashboardContent() {
   return (
     <AdminLayout
       activeTab={activeTab as AdminTabId}
-      onSelectTab={(id) => setActiveTab(id)}
+      onSelectTab={handleSelectTab}
       adminRole={adminRole}
       sectionLabel={t(
         activeTab === "page_management"
@@ -382,7 +448,7 @@ function AdminDashboardContent() {
             ? "tabs.coursesEnrollments"
             : `tabs.${activeTab}`,
       )}
-      onAddNew={() => newsHook.setShowAddNews(true)}
+      onAddNew={handleAddNew}
     >
     <div className="space-y-6">
       {activeTab !== "overview" ? (
@@ -410,19 +476,7 @@ function AdminDashboardContent() {
           newNews={newsHook.newNews}
           onSetShowAddNews={newsHook.setShowAddNews}
           onSetNewNews={newsHook.setNewNews}
-          onAddNews={(newsData, fileUrl, imageUrls, customCategory) =>
-            newsHook.addNews(
-              {
-                ...newsData,
-                subject: globalFilters.subject || newsData.subject,
-                department: globalFilters.department || newsData.department,
-                year: globalFilters.year || newsData.year,
-              },
-              fileUrl,
-              imageUrls,
-              customCategory,
-            )
-          }
+          onAddNews={handleAddNewsSubmit}
         />
       ) : null}
 
@@ -430,10 +484,7 @@ function AdminDashboardContent() {
         <LazyAddCourseModal
           showAddCourse={showAddCourse}
           editingCourse={editingCourse}
-          onClose={() => {
-            setShowAddCourse(false);
-            setEditingCourse(null);
-          }}
+          onClose={handleCloseCourseModal}
           onSave={handleSaveCourse}
         />
       ) : null}
@@ -442,10 +493,7 @@ function AdminDashboardContent() {
         <LazyAddSubjectModal
           show={showAddSubject}
           editingSubject={editingSubject}
-          onClose={() => {
-            setShowAddSubject(false);
-            setEditingSubject(null);
-          }}
+          onClose={handleCloseSubjectModal}
           onSave={handleSaveSubject}
         />
       ) : null}
@@ -454,10 +502,7 @@ function AdminDashboardContent() {
         <LazyManageLecturesModal
           show={showManageLectures}
           subjectName={selectedSubjectForLectures}
-          onClose={() => {
-            setShowManageLectures(false);
-            setSelectedSubjectForLectures("");
-          }}
+          onClose={handleCloseManageLectures}
         />
       ) : null}
     </div>

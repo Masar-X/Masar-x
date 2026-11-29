@@ -24,11 +24,11 @@ describe("FooterBrand — faculty sub-brand (spec 052)", () => {
     render(
       <FooterBrand
         t={t}
-        facultyName="FCAI ASNU X"
+        facultyName="MASNU-X"
         facultyPoweredBy="Powered by Masar X"
       />,
     );
-    expect(screen.getByText("FCAI ASNU X")).toBeInTheDocument();
+    expect(screen.getByText("MASNU-X")).toBeInTheDocument();
     expect(screen.queryByText("footer.brandTitle")).not.toBeInTheDocument();
     expect(screen.getByText("footer.brandDescription")).toBeInTheDocument();
     // Spec 054 (FR-5): the powered-by line links to the Masar-X org; the
@@ -43,9 +43,9 @@ describe("FooterBrand — faculty sub-brand (spec 052)", () => {
   });
 
   it("keeps the core title when the powered-by string is missing (defensive)", () => {
-    render(<FooterBrand t={t} facultyName="FCAI ASNU X" facultyPoweredBy={null} />);
+    render(<FooterBrand t={t} facultyName="MASNU-X" facultyPoweredBy={null} />);
     // Name still swaps in — the powered-by line is the only conditional.
-    expect(screen.getByText("FCAI ASNU X")).toBeInTheDocument();
+    expect(screen.getByText("MASNU-X")).toBeInTheDocument();
     expect(screen.queryByText(/Powered by/)).not.toBeInTheDocument();
   });
 });

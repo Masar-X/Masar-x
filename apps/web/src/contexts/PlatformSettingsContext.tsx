@@ -117,23 +117,36 @@ function PlatformSettingsInternalProvider({ children }: { children: ReactNode })
     return 1;
   };
 
-  const [loading, setLoading] = useState(true);
-  const [settings, setSettings] = useState<PlatformSettings>({ default_semester: getInitialSemester() });
+  // Spec 063 (audit RENDER-3): a warm queryCache is surfaced synchronously —
+  // no loading flip, no consumer churn on SPA navigations; the mount fetch
+  // becomes a silent background refresh. A cold boot keeps the loading
+  // spinner semantics (empty cache → loading starts true, settles false
+  // after the first fetch).
+  const cachedSettings = () =>
+    queryCache.get<PlatformSettings>(cacheKeys.settings()) ?? null;
+  const [settings, setSettings] = useState<PlatformSettings>(
+    () => cachedSettings() ?? { default_semester: getInitialSemester() },
+  );
+  const [loading, setLoading] = useState(() => cachedSettings() === null);
   const [error, setError] = useState<Error | null>(null);
 
   const fetchSettings = useCallback(async (skipCache = false) => {
+    const cacheKey = cacheKeys.settings();
+
+    // Spec 063 (audit RENDER-3): cached values surface WITHOUT the loading
+    // flip — a cache-hit refetch mutates nothing (setSettings with the same
+    // reference bails) and the memoized context value keeps its identity.
+    // Only a genuine cache-miss fetch shows the spinner.
+    if (!skipCache) {
+      const cached = queryCache.get<PlatformSettings>(cacheKey);
+      if (cached) {
+        setSettings(cached);
+        return;
+      }
+    }
+
     try {
       setLoading(true);
-      const cacheKey = cacheKeys.settings();
-
-      if (!skipCache) {
-        const cached = queryCache.get<PlatformSettings>(cacheKey);
-        if (cached) {
-          setSettings(cached);
-          setLoading(false);
-          return;
-        }
-      }
 
       const { data, error: fetchError } = await supabase
         .from("platform_settings")

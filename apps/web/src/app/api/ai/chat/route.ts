@@ -116,7 +116,10 @@ export async function POST(request: NextRequest) {
 
     const result = streamText({
       model: modelId,
-      system: buildSystemPrompt(body.mode, getFacultyPromptBrand() ?? 'Masar X'),
+      // This template is English-fixed, so it takes the latin (en)
+      // promptPlatformName — the Arabic name (doc-02) rides only in the
+      // Arabic Puter-path prompt, which resolves the real request locale.
+      system: buildSystemPrompt(body.mode, getFacultyPromptBrand('en') ?? 'Masar X'),
       prompt: body.prompt,
       maxOutputTokens: 1500,
     });

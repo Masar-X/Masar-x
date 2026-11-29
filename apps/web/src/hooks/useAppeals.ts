@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useRef } from "react";
 import { useTranslations } from "next-intl";
 import { supabase } from "../lib/supabase";
 import { Appeal } from "../types/database";
@@ -116,15 +116,26 @@ export function useAppeals() {
     },
   });
 
+  // Spec 063 (audit RENDER-6): stable handler identities for the memo()ed
+  // AppealsTab. v5's mutateAsync identity follows the observer result, so
+  // the callbacks hold it behind a ref (always the live function) and
+  // depend only on the memoized t.
+  const deleteAppealMutateRef = useRef(deleteAppealMutation.mutateAsync);
+  deleteAppealMutateRef.current = deleteAppealMutation.mutateAsync;
+  const updateAppealStatusMutateRef = useRef(
+    updateAppealStatusMutation.mutateAsync,
+  );
+  updateAppealStatusMutateRef.current = updateAppealStatusMutation.mutateAsync;
+
   const deleteAppeal = useCallback(async (id: string) => {
     const confirmed = await confirmToast(t("manage.confirmDelete"), {
       confirmLabel: t("card.delete"),
       cancelLabel: t("cancel"),
     });
     if (confirmed) {
-      await deleteAppealMutation.mutateAsync(id);
+      await deleteAppealMutateRef.current(id);
     }
-  }, [deleteAppealMutation, t]);
+  }, [t]);
 
   const acceptAppeal = useCallback(async (id: string, userId: string, contentTitle: string) => {
     const confirmed = await confirmToast(t("manage.confirmAccept"), {
@@ -132,9 +143,9 @@ export function useAppeals() {
       cancelLabel: t("cancel"),
     });
     if (confirmed) {
-      await updateAppealStatusMutation.mutateAsync({ id, status: "accepted", userId, contentTitle });
+      await updateAppealStatusMutateRef.current({ id, status: "accepted", userId, contentTitle });
     }
-  }, [updateAppealStatusMutation, t]);
+  }, [t]);
 
   const rejectAppeal = useCallback(async (id: string, userId: string, contentTitle: string) => {
     const confirmed = await confirmToast(t("manage.confirmReject"), {
@@ -142,9 +153,9 @@ export function useAppeals() {
       cancelLabel: t("cancel"),
     });
     if (confirmed) {
-      await updateAppealStatusMutation.mutateAsync({ id, status: "rejected", userId, contentTitle });
+      await updateAppealStatusMutateRef.current({ id, status: "rejected", userId, contentTitle });
     }
-  }, [updateAppealStatusMutation, t]);
+  }, [t]);
 
   return {
     appeals,

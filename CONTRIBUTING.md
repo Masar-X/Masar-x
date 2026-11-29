@@ -26,6 +26,8 @@ pnpm lint
 pnpm test
 ```
 
+For questions and discussion that don't fit an issue — design choices, PR coordination, general help — join the community Discord server; the invite link lives in [`community/README.md`](./community/README.md).
+
 ## Repository conventions
 
 - **pnpm workspaces only.** Apps live in `apps/`, shared code in `packages/`. Dependencies between them use the `workspace:*` protocol — never publish or install these from a registry.

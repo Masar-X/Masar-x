@@ -3,7 +3,7 @@ import { supabase } from "../lib/supabase";
 import { News, NewsInsert } from "../types/database";
 import { logger } from "../lib/logger";
 import { toast } from "sonner";
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 type UseNewsOptions = {
@@ -126,6 +126,45 @@ export function useNews(options: UseNewsOptions = {}) {
     },
   });
 
+  // Spec 063 (audit RENDER-6): stable handler identities so memo()ed
+  // consumers (admin NewsTab, AddNewsModal) can bail out of re-renders.
+  // The live mutateAsync functions sit behind refs (v5's identity follows
+  // the observer result), so the callbacks depend on nothing per-render.
+  const addNewsMutateRef = useRef(addNewsMutation.mutateAsync);
+  addNewsMutateRef.current = addNewsMutation.mutateAsync;
+  const toggleNewsStatusMutateRef = useRef(toggleNewsStatusMutation.mutateAsync);
+  toggleNewsStatusMutateRef.current = toggleNewsStatusMutation.mutateAsync;
+  const deleteNewsMutateRef = useRef(deleteNewsMutation.mutateAsync);
+  deleteNewsMutateRef.current = deleteNewsMutation.mutateAsync;
+
+  const handleFetchNews = useCallback(() => fetchNews(), [fetchNews]);
+
+  const addNews = useCallback(
+    (
+      newsData: NewsInsert,
+      fileUrl: string | null,
+      imageUrls: string[] | null,
+      customCategory: string | null
+    ) => addNewsMutateRef.current({
+      ...newsData,
+      file_url: fileUrl,
+      image_urls: imageUrls,
+      custom_category: customCategory,
+    }),
+    [],
+  );
+
+  const toggleNewsStatus = useCallback(
+    (id: string, is_active: boolean) =>
+      toggleNewsStatusMutateRef.current({ id, is_active }),
+    [],
+  );
+
+  const deleteNews = useCallback(
+    (id: string) => deleteNewsMutateRef.current(id),
+    [],
+  );
+
   return {
     news,
     loading,
@@ -133,20 +172,9 @@ export function useNews(options: UseNewsOptions = {}) {
     setShowAddNews,
     newNews,
     setNewNews,
-    fetchNews: () => fetchNews(),
-    addNews: (
-      newsData: NewsInsert,
-      fileUrl: string | null,
-      imageUrls: string[] | null,
-      customCategory: string | null
-    ) => addNewsMutation.mutateAsync({
-      ...newsData,
-      file_url: fileUrl,
-      image_urls: imageUrls,
-      custom_category: customCategory,
-    }),
-    toggleNewsStatus: (id: string, is_active: boolean) =>
-      toggleNewsStatusMutation.mutateAsync({ id, is_active }),
-    deleteNews: (id: string) => deleteNewsMutation.mutateAsync(id),
+    fetchNews: handleFetchNews,
+    addNews,
+    toggleNewsStatus,
+    deleteNews,
   };
 }

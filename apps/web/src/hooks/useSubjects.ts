@@ -1,3 +1,4 @@
+import { useCallback, useRef } from "react";
 import { supabase } from "../lib/supabase";
 import { Subject as DBSubject } from "@/types/database";
 import { useUserAcademic } from "@/hooks/useUserAcademic";
@@ -304,16 +305,53 @@ export function useSubjects(params: UseSubjectsParams = {}) {
     },
   });
 
+  // Spec 063 (audit RENDER-6): stable handler identities so memo()ed
+  // consumers (admin SubjectsTab / subject modals) can bail out of
+  // re-renders. The live mutateAsync functions sit behind refs (v5's
+  // identity follows the observer result).
+  const updateSubjectVisibilityMutateRef = useRef(
+    updateSubjectVisibilityMutation.mutateAsync,
+  );
+  updateSubjectVisibilityMutateRef.current =
+    updateSubjectVisibilityMutation.mutateAsync;
+  const updateSubjectMutateRef = useRef(updateSubjectMutation.mutateAsync);
+  updateSubjectMutateRef.current = updateSubjectMutation.mutateAsync;
+  const createSubjectMutateRef = useRef(createSubjectMutation.mutateAsync);
+  createSubjectMutateRef.current = createSubjectMutation.mutateAsync;
+  const deleteSubjectMutateRef = useRef(deleteSubjectMutation.mutateAsync);
+  deleteSubjectMutateRef.current = deleteSubjectMutation.mutateAsync;
+
+  const handleFetchSubjects = useCallback(() => fetchSubjects(), [fetchSubjects]);
+
+  const updateSubjectVisibility = useCallback(
+    (id: string, showOnHome: boolean) =>
+      updateSubjectVisibilityMutateRef.current({ id, showOnHome }),
+    [],
+  );
+
+  const updateSubject = useCallback(
+    (id: string, data: Partial<Subject>) =>
+      updateSubjectMutateRef.current({ id, data }),
+    [],
+  );
+
+  const createSubject = useCallback(
+    (data: Partial<Subject>) => createSubjectMutateRef.current(data),
+    [],
+  );
+
+  const deleteSubject = useCallback(
+    (id: string) => deleteSubjectMutateRef.current(id),
+    [],
+  );
+
   return {
     subjects,
     loading,
-    fetchSubjects: () => fetchSubjects(),
-    updateSubjectVisibility: (id: string, showOnHome: boolean) =>
-      updateSubjectVisibilityMutation.mutateAsync({ id, showOnHome }),
-    updateSubject: (id: string, data: Partial<Subject>) =>
-      updateSubjectMutation.mutateAsync({ id, data }),
-    createSubject: (data: Partial<Subject>) =>
-      createSubjectMutation.mutateAsync(data),
-    deleteSubject: (id: string) => deleteSubjectMutation.mutateAsync(id),
+    fetchSubjects: handleFetchSubjects,
+    updateSubjectVisibility,
+    updateSubject,
+    createSubject,
+    deleteSubject,
   };
 }

@@ -5,6 +5,7 @@ import { SummariesSection } from "@/components/home/SummariesSection";
 import { VideosSection } from "@/components/home/VideosSection";
 import { QuizzesSection } from "@/components/home/QuizzesSection";
 import { EditSummaryModal } from "@/components/EditSummaryModal";
+import { ZaneBotIcon } from "@/components/ai/ZaneBotIcon";
 import { useSummaries } from "@/hooks/useSummaries";
 import { useSubjects } from "@/hooks/useSubjects";
 import { useAuth } from "@/contexts/AuthContext";
@@ -22,7 +23,6 @@ import { useTranslations } from "next-intl";
 import { useTopVideos } from "@/hooks/useVideoRatings";
 import { queryCache, cacheTTL } from "@/lib/queryCache";
 import {
-  Sparkles,
   History,
   ArrowRight,
   BookOpen,
@@ -190,7 +190,7 @@ export default function HomeClient() {
           <div className="relative z-10 flex flex-col justify-between h-full">
             <div>
               <div className="w-12 h-12 bg-white/20 backdrop-blur-md rounded-2xl flex items-center justify-center mb-5 border border-white/20 group-hover:scale-110 transition-transform">
-                <Sparkles className="w-6 h-6 text-cyan-300" />
+                <ZaneBotIcon className="w-6 h-6 text-cyan-300" />
               </div>
               <h2 className="text-2xl sm:text-3xl font-black mb-2.5 tracking-tight flex items-center gap-1.5 flex-wrap">
                 {locale === "ar" ? (

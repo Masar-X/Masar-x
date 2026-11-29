@@ -10,22 +10,24 @@ import {
   subjectColorIndex,
   timeSlotHour,
   todayDayName,
+  weekdayKeyOf,
 } from "../index";
 
 /**
- * Spec 047 — structural parser over the 4 real cohort sheets. The core
- * invariant: the union of (day, time, section) columns of the detected
- * blocks covers EVERY non-empty cell of every sheet — no cell may become
- * unreachable by the section-matrix view (spec 034 fidelity doctrine).
+ * Spec 047 — structural parser over the 4 real cohort sheets, now the
+ * 2026-27 نهائي print (#283). The core invariant is unchanged: the union of
+ * (day, time, section) columns of the detected blocks covers EVERY non-empty
+ * cell of every sheet — no cell may become unreachable by the section-matrix
+ * view (spec 034 fidelity doctrine).
  */
 
-describe("schedules data (moved to shared, spec 047)", () => {
+describe("schedules data (#283 swap to the 2026-27 نهائي edition)", () => {
   it("exposes the 4 cohort sheets in order", () => {
     expect(scheduleSheets.map((s) => s.id)).toEqual([
-      "timetable-2025-26-f1",
-      "timetable-2025-26-f2",
-      "timetable-2025-26-f3",
-      "timetable-2025-26-f4",
+      "timetable-2026-27-f1",
+      "timetable-2026-27-f2",
+      "timetable-2026-27-f3",
+      "timetable-2026-27-f4",
     ]);
     for (const sheet of scheduleSheets) {
       expect(sheet.rows.length).toBe(sheet.rowCount);
@@ -34,44 +36,44 @@ describe("schedules data (moved to shared, spec 047)", () => {
 });
 
 describe("detectBlocks", () => {
-  it("anchors the header row (f3 spreads its banner over rows 0-2)", () => {
-    expect(headerRowIndex(scheduleSheets[0])).toBe(0);
-    expect(headerRowIndex(scheduleSheets[1])).toBe(0);
-    expect(headerRowIndex(scheduleSheets[2])).toBe(3);
-    expect(headerRowIndex(scheduleSheets[3])).toBe(0);
+  it("anchors the header row (every نهائي sheet spreads its banner over rows 0-2)", () => {
+    for (const sheet of scheduleSheets) expect(headerRowIndex(sheet)).toBe(3);
   });
 
-  it("finds the 3 verified blocks of f1 (day/time/sections)", () => {
+  it("finds f1's 4 verified blocks (day/time/sections)", () => {
     const f1 = scheduleSheets[0];
     const blocks = detectBlocks(f1);
-    expect(blocks).toHaveLength(3);
+    expect(blocks).toHaveLength(4);
     expect(blocks[0]).toMatchObject({ dayCol: 0, timeCol: 1 });
     expect(blocks[0].sectionCols).toEqual([2, 3, 4, 5, 6, 7, 8, 9]);
     expect(blocks[1]).toMatchObject({ dayCol: 10, timeCol: 11 });
-    expect(blocks[1].sectionCols).toEqual([12, 13, 14, 15, 16]);
-    expect(blocks[2]).toMatchObject({ dayCol: 17, timeCol: 18 });
-    expect(blocks[2].sectionCols).toEqual([19, 20, 21, 22]);
+    expect(blocks[1].sectionCols).toEqual([12, 13, 14, 15]);
+    expect(blocks[2]).toMatchObject({ dayCol: 16, timeCol: 17 });
+    expect(blocks[2].sectionCols).toEqual([18, 19, 20, 21, 22, 23]);
+    expect(blocks[3]).toMatchObject({ dayCol: 24, timeCol: 25 });
+    expect(blocks[3].sectionCols).toEqual([26, 27, 28, 29, 30, 31, 32, 33, 34]);
   });
 
-  it("extracts real block labels (banner tails + header cells)", () => {
+  it("extracts real block labels from the header row", () => {
     const f1 = scheduleSheets[0];
     const labels = detectBlocks(f1).map((b) => b.label);
-    expect(labels[0]).toContain("هندسة البرمجيات");
-    expect(labels[1]).toContain("علوم الحاسب");
-    expect(labels[2]).toContain("الذكاء الاصطناعي");
+    expect(labels[0]).toContain("علوم الحاسب");
+    expect(labels[1]).toContain("الذكاء الاصطناعي");
+    expect(labels[2]).toContain("امن سيبراني");
+    expect(labels[3]).toContain("هندسة البرمجيات");
     for (const label of labels) expect(label).not.toContain("جامعة أسيوط");
   });
 
-  it("finds f3's blocks despite its 3-row banner (verified spans)", () => {
+  it("finds f3's 4 blocks including its two software-engineering programs", () => {
     const f3 = scheduleSheets[2];
     const blocks = detectBlocks(f3);
-    expect(blocks).toHaveLength(3);
+    expect(blocks).toHaveLength(4);
     expect(blocks[0]).toMatchObject({ dayCol: 0, timeCol: 1 });
-    expect(blocks[1]).toMatchObject({ dayCol: 8, timeCol: 9 });
-    expect(blocks[2]).toMatchObject({ dayCol: 15, timeCol: 16 });
-    expect(blocks[0].label).toContain("علوم الحاسب");
-    expect(blocks[1].label).toContain("ذكاء اصطناعي");
-    expect(blocks[2].label).toContain("هندسة البرمجيات");
+    expect(blocks[1]).toMatchObject({ dayCol: 10, timeCol: 11 });
+    expect(blocks[2]).toMatchObject({ dayCol: 16, timeCol: 17 });
+    expect(blocks[3]).toMatchObject({ dayCol: 23, timeCol: 24 });
+    expect(blocks[2].label).toContain("هندسة البرمجيات 1");
+    expect(blocks[3].label).toContain("هندسة البرمجيات 2");
   });
 
   it("every block has at least one section column in every sheet", () => {
@@ -108,7 +110,7 @@ describe("detectBlocks", () => {
     }
   });
 
-  it("time columns only contain time slots; day columns only day names", () => {
+  it("time columns only contain time slots; day columns never slot-shaped", () => {
     const timeSlotRe = /^\d{1,2}\s*-\s*\d{1,2}$/;
     for (const sheet of scheduleSheets) {
       const dataStart = headerRowIndex(sheet) + 2;
@@ -130,13 +132,13 @@ describe("detectBlocks", () => {
 });
 
 describe("splitDays", () => {
-  it("forward-fills the day column into 6 day groups for f1 (72 data rows)", () => {
+  it("yields 6 day groups covering 72 rows for f1 (trailing padding skipped)", () => {
     const f1 = scheduleSheets[0];
     const days = splitDays(f1, detectBlocks(f1)[0]);
     expect(days.map((d) => d.day)).toEqual(["السبت", "الاحد", "الاثنين", "الثلاثاء", "الاربعاء", "الخميس"]);
     expect(days.reduce((n, d) => n + d.rowIndexes.length, 0)).toBe(72);
-    // Consecutive, gap-free row ranges.
-    let expected = 2;
+    // Consecutive, gap-free row ranges from the first data row.
+    let expected = headerRowIndex(f1) + 2;
     for (const group of days) {
       for (const r of group.rowIndexes) {
         expect(r).toBe(expected);
@@ -145,13 +147,26 @@ describe("splitDays", () => {
     }
   });
 
-  it("each day group carries the day name only on its first row in the source", () => {
+  it("borrows the day ranges for blocks whose day column has no day names", () => {
+    // The نهائي print carries day names only in the first block's column.
+    const f1 = scheduleSheets[0];
+    const blocks = detectBlocks(f1);
+    for (const block of blocks.slice(1)) {
+      const days = splitDays(f1, block);
+      expect(days.map((d) => d.day)).toEqual(["السبت", "الاحد", "الاثنين", "الثلاثاء", "الاربعاء", "الخميس"]);
+      expect(days.reduce((n, d) => n + d.rowIndexes.length, 0)).toBe(72);
+    }
+  });
+
+  it("a day name appears exactly once per group in the source day column", () => {
+    // Junk row-index numbers share the column but must never split groups.
     const f1 = scheduleSheets[0];
     const days = splitDays(f1, detectBlocks(f1)[0]);
     for (const group of days) {
-      for (let i = 1; i < group.rowIndexes.length; i++) {
-        expect((f1.rows[group.rowIndexes[i]][0] ?? "").trim()).toBe("");
-      }
+      const weekdayRows = group.rowIndexes.filter(
+        (r) => weekdayKeyOf((f1.rows[r][0] ?? "").trim()) !== null,
+      );
+      expect(weekdayRows).toEqual([group.rowIndexes[0]]);
     }
   });
 });

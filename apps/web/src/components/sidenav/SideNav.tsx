@@ -3,9 +3,9 @@
 import { BookOpen, Globe } from "lucide-react";
 
 import { DynamicLogo } from "@/components/DynamicLogo";
-import { LanguageToggle } from "@/components/LanguageToggle";
-import { ThemeToggle } from "@/components/ThemeToggle";
 import { UserMenu } from "@/components/header/UserMenu";
+import { SettingsMenu } from "./SettingsMenu";
+import { FacultyBadge } from "./FacultyBadge";
 import { NAV_ICONS } from "./navIcons";
 
 interface NavItem {
@@ -40,6 +40,8 @@ interface SideNavProps {
   onSignOut: () => void;
   tNav: (key: string) => string;
   tMobileNav: (key: string) => string;
+  /** Active faculty preset's display name (#277) — null/undefined on core. */
+  facultyName?: string | null;
 }
 
 /**
@@ -64,6 +66,7 @@ export function SideNav({
   onSignOut,
   tNav,
   tMobileNav,
+  facultyName,
 }: SideNavProps) {
   const itemButtonClass = (active: boolean) =>
     `group flex shrink-0 items-center gap-3 rounded-xl text-sm font-bold transition-colors focus:outline-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3b82f6] ${
@@ -82,10 +85,15 @@ export function SideNav({
       }`}
     >
       {/* The logo itself is the expand/collapse toggle (no burger icon). */}
-      <div className="flex h-16 shrink-0 items-center justify-center border-b border-slate-200/60 dark:border-slate-800/60">
+      <div
+        className={`flex h-16 shrink-0 items-center border-b border-slate-200/60 dark:border-slate-800/60 ${
+          expanded && facultyName ? "justify-center gap-2 px-1" : "justify-center"
+        }`}
+      >
         <button
           type="button"
           onClick={onLogoActivate}
+          data-testid="sidenav-logo-toggle"
           aria-expanded={expanded}
           aria-label={expanded ? tNav("collapseSidebar") : tNav("expandSidebar")}
           className="flex h-11 items-center justify-center rounded-xl px-1 hover:bg-slate-100 dark:hover:bg-white/5 focus:outline-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3b82f6]"
@@ -107,6 +115,9 @@ export function SideNav({
             />
           )}
         </button>
+        {/* #277 — the faculty chip rides only in the expanded rail; the
+            collapsed 64px rail and core branding render exactly as before. */}
+        {expanded && <FacultyBadge facultyName={facultyName ?? null} />}
       </div>
 
       <nav
@@ -161,14 +172,10 @@ export function SideNav({
 
       {/* Controls pinned to the bottom: theme, language, account. */}
       <div className="flex shrink-0 flex-col items-center gap-1 border-t border-slate-200/60 dark:border-slate-800/60 p-2">
-        <div
-          className={`flex gap-1 ${
-            expanded ? "flex-row items-center self-stretch px-1" : "flex-col items-center"
-          }`}
-        >
-          <ThemeToggle />
-          <LanguageToggle />
-        </div>
+        {/* One settings control: theme + language live in its popover
+            (owner request 2026-11-29); the mobile drawer keeps its labeled
+            rows, where a nested menu would read worse. */}
+        <SettingsMenu />
         <UserMenu
           isMounted={isMounted}
           loading={loading}

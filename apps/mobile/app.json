@@ -6,7 +6,6 @@
     "orientation": "portrait",
     "scheme": "masarx",
     "userInterfaceStyle": "automatic",
-    "supportsRTL": true,
     "platforms": [
       "ios",
       "android"
@@ -30,6 +29,7 @@
       }
     },
     "plugins": [
+      "expo-localization",
       "expo-secure-store",
       [
         "@sentry/react-native/expo",

@@ -236,9 +236,9 @@ Deno.test("resolveAiChatPlatformName: everything else degrades to the core brand
     [42, "wrong type"],
     [{}, "object"],
     ["", "empty string"],
-    ["fcai-asnu ", "trailing whitespace (no normalization)"],
-    [" fcai-asnu", "leading whitespace"],
-    ["FCAI-ASNU", "case mismatch (exact match only)"],
+    ["masnu-x ", "trailing whitespace (no normalization)"],
+    [" masnu-x", "leading whitespace"],
+    ["MASNU-X", "case mismatch (exact match only)"],
     ["not-a-faculty", "unknown id"],
   ];
   for (const [raw, label] of core) {
@@ -260,11 +260,11 @@ Deno.test("buildSystemInstruction: default platform name is the pre-055 literal"
 Deno.test("buildSystemInstruction: allowlisted faculty id substitutes the platform name", () => {
   const instruction = buildSystemInstruction(
     "Respond in Arabic (Modern Standard Arabic).",
-    resolveAiChatPlatformName("fcai-asnu"),
+    resolveAiChatPlatformName("masnu-x"),
   );
   assertEquals(
     instruction.startsWith(
-      "You are the Zane assistant inside the FCAI ASNU X platform. ",
+      "You are the Zane assistant inside the MASNU-X platform. ",
     ),
     true,
     "tenant platform name in the role boundary",

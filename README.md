@@ -31,6 +31,7 @@ Study summaries, interactive courses, quizzes, AI-powered assistance, and comple
 - [Available scripts](#available-scripts)
 - [Project status](#project-status)
 - [Documentation](#documentation)
+- [Community](#community)
 - [Contributing](#contributing)
 - [Security](#security)
 - [License](#license)
@@ -219,6 +220,10 @@ Active design work: [specs/004-multi-platform-expansion/](./specs/004-multi-plat
 | [`specs/`](./specs/) | Design specs (one folder per spec) with plans, tasks, data models |
 | [`specs/004-multi-platform-expansion/contracts/`](./specs/004-multi-platform-expansion/contracts/README.md) | Internal cross-platform contracts between the apps and the shared package |
 | [`CONTRIBUTING.md`](./CONTRIBUTING.md) | How to develop in this repo: workflows, contracts, conventions |
+
+## Community
+
+For questions, help, and discussion, join the Masar X community Discord server — the current invite link and the server guide live in [`community/README.md`](./community/README.md). Development questions and release announcements are handled there, alongside mirrored GitHub activity.
 
 ## Contributing
 

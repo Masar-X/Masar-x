@@ -32,9 +32,9 @@ describe("resolveFacultyPresetId — core fallback", () => {
 
 describe("resolveFacultyPresetId — matching", () => {
   it.each([
-    ["fcai-asnu", "exact lowercase id"],
-    ["FCAI-ASNU", "uppercase spelling"],
-    ["  Fcai-Asnu  ", "trimmed + mixed case"],
+    ["masnu-x", "exact lowercase id"],
+    ["MASNU-X", "uppercase spelling"],
+    ["  Masnu-X  ", "trimmed + mixed case"],
     ["bis", "second preset"],
     ["BIS", "uppercase second preset"],
   ])("%s → %s", (raw) => {
@@ -55,7 +55,7 @@ describe("resolveFacultyPresetId — unknown value", () => {
       expect(resolveFacultyPresetId("not-a-faculty")).toBeNull();
       expect(warn).toHaveBeenCalledTimes(1);
       expect(warn.mock.calls[0]?.[0]).toContain("not-a-faculty");
-      expect(warn.mock.calls[0]?.[0]).toContain("fcai-asnu");
+      expect(warn.mock.calls[0]?.[0]).toContain("masnu-x");
     } finally {
       warn.mockRestore();
     }
@@ -73,8 +73,8 @@ describe("resolveFacultyPresetIdFromEnv", () => {
   });
 
   it("reads NEXT_PUBLIC_FACULTY case-insensitively", () => {
-    vi.stubEnv("NEXT_PUBLIC_FACULTY", "fcai-asnu");
-    expect(resolveFacultyPresetIdFromEnv()).toBe("fcai-asnu");
+    vi.stubEnv("NEXT_PUBLIC_FACULTY", "masnu-x");
+    expect(resolveFacultyPresetIdFromEnv()).toBe("masnu-x");
   });
 
   it("unknown env var → null (falls back to core)", () => {
