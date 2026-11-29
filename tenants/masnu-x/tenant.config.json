@@ -15,8 +15,8 @@
     "mcpServer": "supabase-masnu-x"
   },
   "vercel": {
-    "project": null,
-    "siteUrl": null
+    "project": "masnu-x",
+    "siteUrl": "https://masnu-x.vercel.app"
   },
   "officialUniversity": {
     "name": "جامعة أسيوط الأهلية - كلية الحاسبات وذكاء الاصطناعي (Assiut National University — Faculty of Computers and Artificial Intelligence)",

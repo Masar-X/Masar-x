@@ -56,12 +56,12 @@ is reserved for the OS layer. Grounding:
 | The PR touches | Must pass |
 | --- | --- |
 | web hooks / lib / server utils | targeted vitest + tsc + lint; full web vitest when shared code moved |
-| web UI (components / pages) | web vitest (`jsdom` project) + e2e for touched flows + both locales (ar/en) |
+| web UI (components / pages) | web vitest (`jsdom` project) + Playwright e2e for touched flows + both locales (ar/en) + real Before/After Playwright screenshots in `docs/media/` embedded in PR description (**I17**, [14-docs-media.md](./14-docs-media.md)) |
 | `apps/web/e2e/**` (helpers, config) | full e2e suite locally |
 | `packages/shared/**` | shared vitest + web vitest + mobile vitest (aliased consumers) |
 | `supabase/functions/**` | `deno check` + `deno test` locally (exact deno 2.9.7) + a handler test for any new/changed handler |
 | `supabase/migrations/**` | portable-PG run of `rpc-verify.sql` + `rls-verify.sql` (steps in `supabase/tests/README.md`) |
-| `apps/desktop/**` | desktop vitest; `MASARX_RUN_SMOKE=1` smoke for main/preload/server changes |
+| `apps/desktop/**` (or desktop-gated web chrome) | desktop vitest + `window.masarxDesktop` Playwright verification; `MASARX_RUN_SMOKE=1` smoke for main/preload/server changes; local desktop rebuild/reinstall (or explicit owner confirmation before overwriting installed app — **I17**) |
 | docs / tracked Markdown | markdownlint + internal links resolve |
 
 CI enforces the cross-cutting layer on every PR regardless: `test`

@@ -5,6 +5,9 @@ Before opening a PR:
 - [ ] `pnpm typecheck` passes
 - [ ] `pnpm lint` passes (security-guard rules fail the build — see `ai-endpoint-grep` in `ci.yml`)
 - [ ] `pnpm test` passes
+- [ ] **I17 — UI E2E:** If the PR touches web UI (components/pages/styles): Playwright E2E passes for touched flows (`pnpm --filter web test:e2e -- <spec>`), covering desktop/mobile and both `ar`/`en` locales where relevant ([12-e2e-testing.md](./12-e2e-testing.md))
+- [ ] **I17 — Visual Before/After:** If the PR makes visual/layout changes: real Before/After Playwright screenshots committed under `docs/media/` (≤500 KB each, `<slug>-before.png` / `<slug>-after.png`, per [14-docs-media.md](./14-docs-media.md) & [docs/media/README.md](../../media/README.md)) and embedded in a Before/After table in the PR description
+- [ ] **I17 — Desktop rebuild/reinstall:** If the PR affects the desktop app (`apps/desktop/**` or desktop-gated web chrome): verified via `window.masarxDesktop` stub AND local desktop app rebuilt/reinstalled (or explicitly confirm with the owner before overwriting their installed app while on an unmerged branch)
 - [ ] No hardcoded Arabic strings added (grep `apps/web/src --include='*.tsx' --include='*.ts'` for non-comment lines containing Arabic chars)
 - [ ] No new deps without updating root `pnpm-lock.yaml` via `pnpm install`
 - [ ] If the task hits a §10 trigger: a spec exists in a numbered `specs/` dir (separators vary, e.g. `038-subject-anchoring`) and was approved by the user **before** code changes
