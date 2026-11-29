@@ -248,7 +248,7 @@ export function useAiChat(
     await deleteConversationById(supabase, user.id, id);
   }, [user?.id, setCurrentConversation]);
 
-  // Spec 061: explicit user rename scoped to the signed-in owner.
+  // Spec 067: explicit user rename scoped to the signed-in owner.
   const renameConversation = useCallback(
     async (id: string, title: string): Promise<boolean> => {
       if (!user?.id) return false;
@@ -307,7 +307,7 @@ export function useAiChat(
     deleteConversation,
     // Spec 051: fresh transcript for the side menu's new-chat action
     startNewConversation,
-    // Spec 061: explicit conversation title rename
+    // Spec 067: explicit conversation title rename
     renameConversation,
   };
 }

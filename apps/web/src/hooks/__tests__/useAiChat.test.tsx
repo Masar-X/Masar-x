@@ -1051,7 +1051,7 @@ describe("spec 050 — sendMessage prompt-cap backstop (issue #242)", () => {
   });
 });
 
-describe("renameConversation (spec 061)", () => {
+describe("renameConversation (spec 067)", () => {
   it("trims, clamps to CONVERSATION_TITLE_MAX, updates scoped by user_id and id, and returns true", async () => {
     const { result } = renderChat(authUser);
     await waitFor(() => expect(result.current.isReady).toBe(true));

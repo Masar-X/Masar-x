@@ -407,7 +407,7 @@ export const AppNav = memo(function AppNav() {
 
       {/* Mobile: on /ai-assistant, swap the full-width top bar for a compact
           floating glass logo button so chat owns the full viewport height
-          (spec 061). All other routes keep the slim top banner unchanged. */}
+          (spec 067). All other routes keep the slim top banner unchanged. */}
       {isAssistantPage ? (
         <button
           ref={mobileMenuButtonRef}

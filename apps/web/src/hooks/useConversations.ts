@@ -102,7 +102,7 @@ export function useConversations(
     await fetchPage(0);
   }, [fetchPage]);
 
-  // Spec 061: immediate optimistic/local updates so unified sidebar controls
+  // Spec 067: immediate optimistic/local updates so unified sidebar controls
   // reflect renames and deletes without flicker alongside refresh().
   const renameLocal = useCallback((id: string, title: string) => {
     const clamped = title.trim().slice(0, CONVERSATION_TITLE_MAX).trimEnd();

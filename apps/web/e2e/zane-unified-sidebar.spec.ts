@@ -3,7 +3,7 @@ import { expect, test, type Page, type Request } from "@playwright/test";
 import { seedAuthedSession } from "./helpers/auth";
 
 /**
- * Spec 061 — ZANE unified sidebar (Gemini-style submenu in SideNav/MobileNav),
+ * Spec 067 — ZANE unified sidebar (Gemini-style submenu in SideNav/MobileNav),
  * inline rename, <video> PiP guard, mobile floating logo button + compact
  * draggable ZANE avatar, and RTL anchoring.
  */
@@ -149,7 +149,7 @@ async function setupUnifiedSidebarMocks(page: Page, baseURL?: string) {
   return { patchRequests };
 }
 
-test.describe("Spec 061 — ZANE unified sidebar (desktop)", () => {
+test.describe("Spec 067 — ZANE unified sidebar (desktop)", () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
   test("unifies chat history under ZANE in SideNav, supports switch/rename/new-chat/collapse, and disables video PiP", async ({
@@ -170,7 +170,7 @@ test.describe("Spec 061 — ZANE unified sidebar (desktop)", () => {
     await expect(rail.getByTestId("zane-sidenav-status-dot")).toBeVisible();
 
     // Expand SideNav from collapsed icon rail.
-    await rail.locator("button[aria-expanded]").click();
+    await rail.getByTestId("sidenav-logo-toggle").click();
     await expect
       .poll(async () => (await rail.boundingBox())?.width, { timeout: 5_000 })
       .toBe(240);
@@ -223,7 +223,7 @@ test.describe("Spec 061 — ZANE unified sidebar (desktop)", () => {
   });
 });
 
-test.describe("Spec 061 — ZANE mobile floating logo & compact draggable avatar", () => {
+test.describe("Spec 067 — ZANE mobile floating logo & compact draggable avatar", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
   test("replaces top bar with floating logo button on /ai-assistant, keeps top bar on /en, and renders compact 48px draggable avatar", async ({
@@ -267,7 +267,7 @@ test.describe("Spec 061 — ZANE mobile floating logo & compact draggable avatar
   });
 });
 
-test.describe("Spec 061 — RTL layout (/ar/ai-assistant)", () => {
+test.describe("Spec 067 — RTL layout (/ar/ai-assistant)", () => {
   test("desktop rail anchors to right edge with submenu", async ({
     page,
     baseURL,
@@ -281,7 +281,7 @@ test.describe("Spec 061 — RTL layout (/ar/ai-assistant)", () => {
 
     const rail = page.getByRole("complementary");
     await expect(rail).toBeVisible();
-    await rail.locator("button[aria-expanded]").click();
+    await rail.getByTestId("sidenav-logo-toggle").click();
     await expect
       .poll(async () => (await rail.boundingBox())?.width, { timeout: 5_000 })
       .toBe(240);

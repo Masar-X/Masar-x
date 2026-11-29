@@ -106,7 +106,7 @@ describe("ZaneAvatar (spec 048)", () => {
     }
   });
 
-  it("suppresses native PiP/media overlays and pointer interaction (spec 061)", () => {
+  it("suppresses native PiP/media overlays and pointer interaction (spec 067)", () => {
     const { container } = render(<ZaneAvatar status="idle" />);
     for (const el of videos(container)) {
       expect(

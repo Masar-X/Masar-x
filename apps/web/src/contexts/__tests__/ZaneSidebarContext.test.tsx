@@ -36,7 +36,7 @@ const makeRegistration = (
   ...overrides,
 });
 
-describe("ZaneSidebarContext (spec 061)", () => {
+describe("ZaneSidebarContext (spec 067)", () => {
   it("returns safe inactive defaults outside ZaneSidebarProvider", async () => {
     const { result } = renderHook(() => useZaneSidebar());
     expect(result.current.isAssistantActive).toBe(false);

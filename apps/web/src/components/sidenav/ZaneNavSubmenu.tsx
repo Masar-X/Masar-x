@@ -31,7 +31,7 @@ export interface ZaneNavSubmenuProps {
 }
 
 /**
- * Gemini-style ZANE conversation submenu (spec 061).
+ * Gemini-style ZANE conversation submenu (spec 067).
  * Shared between expanded desktop `SideNav` and `MobileNav`.
  * Consumes live state & ref-backed actions from `ZaneSidebarContext`.
  */

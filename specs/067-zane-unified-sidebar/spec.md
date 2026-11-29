@@ -1,4 +1,4 @@
-# Spec 061 — ZANE Unified Sidebar & Mobile UX
+# Spec 067 — ZANE Unified Sidebar & Mobile UX
 
 **Type:** feature (spec-first, I11)
 **Branch:** `feat/061-zane-unified-sidebar`
@@ -15,7 +15,7 @@ After Spec 051 landed, `/ai-assistant` introduced a dedicated end-side `Conversa
 3. **No conversation rename**: Conversation titles are auto-derived from the first user prompt (`deriveConversationTitle`, capped at `CONVERSATION_TITLE_MAX = 60`) and cannot be edited afterwards.
 4. **Browser Picture-in-Picture (PiP) overlay on `ZaneAvatar`**: Chromium and Firefox inject native PiP hover controls onto the `<video>` elements inside `ZaneAvatar`, visually covering the circular status avatar and intercepting pointer events.
 
-Spec 061 consolidates ZANE's avatar home and conversation history into the existing app navigation shell (`SideNav` on desktop, `MobileNav` on mobile), adds persistent conversation renaming, lets mobile users toggle the floating ZANE avatar visibility, and suppresses native video PiP overlays.
+Spec 067 consolidates ZANE's avatar home and conversation history into the existing app navigation shell (`SideNav` on desktop, `MobileNav` on mobile), adds persistent conversation renaming, lets mobile users toggle the floating ZANE avatar visibility, and suppresses native video PiP overlays.
 
 ---
 
@@ -127,7 +127,7 @@ Added to both `packages/shared/src/messages/en/aiAssistant.json` and `packages/s
 
 | Step | Commit | Scope | Verification Gate |
 |---|---|---|---|
-| 1 | `docs(specs): add spec 061 for ZANE unified sidebar and mobile UX` | `specs/061-zane-unified-sidebar/{spec,tasks}.md` | Review against `10-spec-first.md` |
+| 1 | `docs(specs): add spec 067 for ZANE unified sidebar and mobile UX` | `specs/067-zane-unified-sidebar/{spec,tasks}.md` | Review against `10-spec-first.md` |
 | 2 | `fix(ai): disable video picture-in-picture overlay on ZaneAvatar` | `ZaneAvatar.tsx` + `ZaneAvatar.test.tsx` | Targeted Vitest |
 | 3 | `feat(ai): add conversation rename persistence and ZaneSidebarContext bridge` | `en/ar` i18n JSON, `conversations.ts`, `useAiChat.ts`, `useConversations.ts`, `ZaneSidebarContext.tsx` + unit tests | Targeted Vitest + `pnpm --filter masarx-shared test` |
 | 4 | Desktop unified sidebar integration (`@sidebar-ui`) | `Layout.tsx`, `AppNav.tsx`, `SideNav.tsx`, `ai-assistant/page.tsx`, conversation menu/rename UI + tests | Vitest + typecheck + lint |

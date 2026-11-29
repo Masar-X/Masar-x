@@ -317,7 +317,7 @@ export default function AiAssistantPage() {
 
   return (
     <AIErrorBoundary>
-      {/* Spec 061: full-width chat column — ZANE conversation history now lives
+      {/* Spec 067: full-width chat column — ZANE conversation history now lives
           inside the unified SideNav (desktop) and MobileNav (mobile). */}
       <div className="flex h-full min-h-0 w-full flex-col">
         {!isReady ? (

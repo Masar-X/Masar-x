@@ -1,9 +1,9 @@
-# Spec 061 — Tasks
+# Spec 067 — Tasks
 
 ## Phase 1: Foundation & Context Bridge (`@core-bridge`)
 
 - [x] T001 Bootstrap worktree `feat/061-zane-unified-sidebar` from `origin/main` and install dependencies
-- [x] T002 Author `specs/061-zane-unified-sidebar/spec.md` and `tasks.md`
+- [x] T002 Author `specs/067-zane-unified-sidebar/spec.md` and `tasks.md`
 - [x] T003 Suppress native `<video>` PiP / media overlays in `ZaneAvatar.tsx` and update `ZaneAvatar.test.tsx`
 - [x] T004 Add 9 bilingual i18n keys to `packages/shared/src/messages/{en,ar}/aiAssistant.json`
 - [x] T005 Add `renameConversationById` in `apps/web/src/hooks/ai-chat/conversations.ts`

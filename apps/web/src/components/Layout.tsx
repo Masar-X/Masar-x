@@ -154,7 +154,7 @@ export function Layout({ children, repoStars }: LayoutProps) {
     </div>
   );
 
-  // Spec 061: wrap the non-admin shell in ZaneSidebarProvider so AppNav /
+  // Spec 067: wrap the non-admin shell in ZaneSidebarProvider so AppNav /
   // SideNav / MobileNav and AiAssistantPage share live conversation state
   // with zero Supabase overhead outside /ai-assistant.
   return isAdminRoute ? shell : <ZaneSidebarProvider>{shell}</ZaneSidebarProvider>;

@@ -96,7 +96,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe("ZaneNavSubmenu (spec 061)", () => {
+describe("ZaneNavSubmenu (spec 067)", () => {
   it("renders conversation titles with dir=auto and noTitle fallback", () => {
     renderSubmenu();
     const firstTitle = screen.getByText("Conversation 1");

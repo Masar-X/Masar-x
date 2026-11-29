@@ -150,7 +150,7 @@ export const deleteConversationById = async (
   if (error) logger.warn("conversations delete failed", { error });
 };
 
-// Spec 061: persist an explicit user rename scoped by (user_id, id).
+// Spec 067: persist an explicit user rename scoped by (user_id, id).
 // Empty/whitespace titles are rejected locally with zero DB writes, and
 // longer titles are clamped to CONVERSATION_TITLE_MAX (60).
 export const renameConversationById = async (

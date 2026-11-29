@@ -25,7 +25,7 @@ function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
 }
 
-export function getZaneDockCoordinates(
+function getZaneDockCoordinates(
   dock: ZaneDockState,
   y: number,
   boundsWidth: number,
@@ -100,7 +100,7 @@ export function resolveZaneDockTarget({
 
 /**
  * Mobile-only compact floating ZANE status avatar (spec 048, refined in
- * spec 061).
+ * spec 067).
  *
  * - Renders only below `lg` during active conversations (`messages.length > 0`).
  * - Compact 48x48 circular avatar with an integrated status dot on the corner

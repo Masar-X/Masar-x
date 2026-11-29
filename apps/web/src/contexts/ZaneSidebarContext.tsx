@@ -14,7 +14,7 @@ import type { Conversation } from "@/types/database";
 import type { ZaneStatus } from "@/components/ai/ZaneAvatar";
 
 /**
- * Lightweight bridge (spec 061) connecting the `/ai-assistant` page to the
+ * Lightweight bridge (spec 067) connecting the `/ai-assistant` page to the
  * unified app navigation shell (`SideNav` on desktop, `MobileNav` on mobile).
  *
  * Strictly Supabase-free (T-009 ratchet): zero queries run outside
