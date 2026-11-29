@@ -14,17 +14,17 @@
 
 ## Phase 2: Desktop Unified Sidebar (`@sidebar-ui`)
 
-- [ ] T010 Mount `ZaneSidebarProvider` in `Layout.tsx` around `AppNav` and `<main>`
-- [ ] T011 Register `/ai-assistant` state and callbacks via `useRegisterZaneSidebar` in `ai-assistant/page.tsx` and remove standalone end-side `ConversationPanel`
-- [ ] T012 Render unified ZANE avatar header, toggleable conversation list, inline rename, and delete actions inside `SideNav.tsx`
-- [ ] T013 Add unit tests for desktop unified ZANE sidebar interactions
+- [x] T010 Mount `ZaneSidebarProvider` in `Layout.tsx` around `AppNav` and `<main>`
+- [x] T011 Register `/ai-assistant` state and callbacks via `useRegisterZaneSidebar` in `ai-assistant/page.tsx` and remove standalone end-side `ConversationPanel`
+- [x] T012 Render unified ZANE avatar header, toggleable conversation list, inline rename, and delete actions inside `SideNav.tsx`
+- [x] T013 Add unit tests for desktop unified ZANE sidebar interactions
 
 ## Phase 3: Mobile Unified Drawer & Avatar UX (`@mobile-ui`)
 
-- [ ] T014 Integrate ZANE conversation history into `MobileNav.tsx` when `isAssistantActive` and remove duplicate `ConversationHistoryDrawer` / top-start floating toggle
-- [ ] T015 Add hide/show toggle for floating `ZaneStatusAvatar` on narrow viewports
-- [ ] T016 Add unit tests for mobile drawer ZANE section and avatar visibility toggle
+- [x] T014 Integrate ZANE conversation history into `MobileNav.tsx` when `isAssistantActive` and remove duplicate `ConversationHistoryDrawer` / top-start floating toggle
+- [x] T015 Add hide/show toggle for floating `ZaneStatusAvatar` on narrow viewports
+- [x] T016 Add unit tests for mobile drawer ZANE section and avatar visibility toggle
 
 ## Phase 4: Verification & PR Gate
 
-- [ ] T017 Run full `pnpm typecheck`, `pnpm lint`, `pnpm test`, and hardcoded-Arabic grep check
+- [x] T017 Run full `pnpm typecheck`, `pnpm lint`, `pnpm test`, and hardcoded-Arabic grep check
