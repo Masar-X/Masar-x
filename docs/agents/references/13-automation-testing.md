@@ -56,7 +56,7 @@ is reserved for the OS layer. Grounding:
 | The PR touches | Must pass |
 | --- | --- |
 | web hooks / lib / server utils | targeted vitest + tsc + lint; full web vitest when shared code moved |
-| web UI (components / pages) | web vitest (`jsdom` project) + e2e for touched flows + both locales (ar/en) |
+| web UI (components / pages) | web vitest (`jsdom` project) + e2e for touched flows + both locales (ar/en) + Before/After Playwright screenshots in `docs/media/` embedded in PR description for visual/layout changes ([14-docs-media.md](./14-docs-media.md)) |
 | `apps/web/e2e/**` (helpers, config) | full e2e suite locally |
 | `packages/shared/**` | shared vitest + web vitest + mobile vitest (aliased consumers) |
 | `supabase/functions/**` | `deno check` + `deno test` locally (exact deno 2.9.7) + a handler test for any new/changed handler |
