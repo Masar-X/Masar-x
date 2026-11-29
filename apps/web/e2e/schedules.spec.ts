@@ -46,7 +46,7 @@ test.describe("schedules (spec 034 + 047)", () => {
       page.getByTestId("schedules-grid").locator("table").first(),
     ).toBeVisible();
     await expect(
-      page.getByTestId("schedules-grid").getByText("هياكل البيانات", { exact: false }).first(),
+      page.getByTestId("schedules-grid").getByText("هياكل متقطعة", { exact: false }).first(),
     ).toBeVisible();
 
     // The matrix view also renders for the denser cohort.

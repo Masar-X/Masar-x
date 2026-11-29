@@ -144,11 +144,11 @@ describe('schedules accessor (real assets, schema-validated at import)', () => {
   it('each sheet is a distinct cohort timetable with the gviz-extracted shape', () => {
     const ids = scheduleSheets.map((s) => s.id);
     expect(new Set(ids).size).toBe(4);
-    expect(ids.every((id) => id.startsWith('timetable-2025-26-f'))).toBe(true);
+    expect(ids.every((id) => id.startsWith('timetable-2026-27-f'))).toBe(true);
 
     for (const sheet of scheduleSheets) {
       expect(sheet.docId).toBeTruthy();
-      expect(sheet.sourceUrl).toContain('docs.google.com/spreadsheets');
+      expect(sheet.sourceUrl).toMatch(new RegExp('docs\.google\.com/spreadsheets|drive\.google\.com/file/'));
       expect(sheet.tab!.length).toBeGreaterThan(0);
       expect(sheet.rowCount).toBe(sheet.rows.length);
       expect(sheet.rows.length).toBeGreaterThan(0);
