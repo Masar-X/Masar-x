@@ -85,6 +85,7 @@ export function SideNav({
         <button
           type="button"
           onClick={onLogoActivate}
+          data-testid="sidenav-logo-toggle"
           aria-expanded={expanded}
           aria-label={expanded ? tNav("collapseSidebar") : tNav("expandSidebar")}
           className="flex h-11 items-center justify-center rounded-xl px-1 hover:bg-slate-100 dark:hover:bg-white/5 focus:outline-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3b82f6]"
