@@ -1,0 +1,33 @@
+{
+  "slug": "bis",
+  "displayName": {
+    "ar": "BIS X",
+    "en": "BIS X"
+  },
+  "brand": {
+    "nameLatin": "BIS X",
+    "nameArabic": "BIS X"
+  },
+  "supabase": {
+    "ref": null,
+    "url": null,
+    "region": null,
+    "mcpServer": null
+  },
+  "vercel": {
+    "project": null,
+    "siteUrl": null
+  },
+  "officialUniversity": {
+    "name": "جامعة أسيوط - كلية التجارة، برنامج نظم معلومات الأعمال (Assiut University — Faculty of Commerce, Business Information Systems / BIS)",
+    "websiteUrl": "https://www.aun.edu.eg",
+    "studentEmailDomain": null,
+    "checklist": [
+      "owner supplies the official faculty/program page URL",
+      "owner supplies the official student email domain (future allowlist gate)",
+      "owner decides whether the official logo may be committed here (assets/official/) — master currently lives out-of-band",
+      "owner verifies (or reprovisions) the backend before adopting refs: fork PR #410 reported a contributor-provisioned Supabase project (ref nvuguxcnhtziwsyrbsjp, eu-central-2, full migration chain applied) — kept out of this registry (truthful-or-null) until the owner ratifies it"
+    ]
+  },
+  "dataSources": []
+}
