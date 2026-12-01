@@ -48,7 +48,7 @@ compression: normal
 # when the EXE is not Authenticode-signed, and in macOS Finder's
 # Get Info pane).
 extraMetadata:
-  description: Masar X — Academic platform for university students: courses, schedules, quizzes, and study materials.
+  description: Masar X — All-in-one platform for university students: courses, schedules, quizzes, and study materials.
   author:
     name: Masar X
     email: ops@masarx.ai
