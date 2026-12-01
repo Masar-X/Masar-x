@@ -48,7 +48,7 @@ compression: normal
 # when the EXE is not Authenticode-signed, and in macOS Finder's
 # Get Info pane).
 extraMetadata:
-  description: Masar X — An integrated educational platform for university students.
+  description: Masar X — Academic platform for university students: courses, schedules, quizzes, and study materials.
   author:
     name: Masar X
     email: ops@masarx.ai
@@ -191,12 +191,13 @@ win:
 
 nsis:
   artifactName: "${productName}-Setup-${arch}.${ext}"
-  # Display name in Add/Remove Programs. The full description
-  # text (used in the EXE's Properties → Details tab on Windows
-  # and the macOS Finder Get Info pane) comes from
+  # Display name in Add/Remove Programs. Keep it the bare product
+  # name — a sentence here reads as the program's name in ARP and
+  # uninstaller tools. The descriptive tagline (EXE Properties →
+  # Details tab on Windows, macOS Finder Get Info pane) lives in
   # `extraMetadata.description` above; electron-builder 25.x does
   # not expose a separate NSIS-level productDescription field.
-  uninstallDisplayName: Masar X — An integrated educational platform for university students.
+  uninstallDisplayName: Masar X
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true
