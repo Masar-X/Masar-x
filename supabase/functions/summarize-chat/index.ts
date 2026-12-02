@@ -3,6 +3,8 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.117.2'
 import { GoogleGenerativeAI } from "https://esm.sh/@google/generative-ai@0.24.1"
 import { buildCorsHeaders } from '../_shared/cors.ts';
+import { createAdminClient } from '../_shared/auth.ts';
+import { checkRateLimit } from '../_shared/net.ts';
 import {
   SUMMARIZE_DATA_RULE,
   buildConversationText,
@@ -48,10 +50,58 @@ serve(async (req) => {
     } = await supabaseClient.auth.getUser()
 
     if (!user) {
-      throw new Error('User not authenticated')
+      // Contract 401 (not a 500 through the generic catch): unauthenticated
+      // callers get the standard unauthorized shape like the upload-style
+      // functions.
+      return new Response(
+        JSON.stringify({ error: 'Unauthorized', success: false }),
+        {
+          headers: { ...buildCorsHeaders(req), 'Content-Type': 'application/json' },
+          status: 401,
+        }
+      )
     }
 
-    const { chatId } = await req.json()
+    // Rate limit: this function is a direct-to-mobile Gemini spend surface
+    // (the web proxy path is browser-gated; mobile reaches it directly).
+    // Mirror ai-chat's per-user cap — 10 requests/min/user, fail-open per
+    // repo convention F12 with a loud log so the gap stays visible.
+    try {
+      const allowed = await checkRateLimit(createAdminClient(), {
+        identifier: user.id,
+        endpoint: 'summarize_chat',
+        maxRequests: 10,
+        windowMinutes: 1,
+      })
+      if (allowed === false) {
+        return new Response(
+          JSON.stringify({ error: 'Rate limit exceeded', success: false }),
+          {
+            headers: { ...buildCorsHeaders(req), 'Content-Type': 'application/json' },
+            status: 429,
+          }
+        )
+      }
+    } catch (rateError) {
+      console.error(
+        '[summarize-chat] rate limit check failed:',
+        rateError instanceof Error ? rateError.message : 'unknown'
+      )
+    }
+
+    // Payload cap: the request body is just { chatId } — a 64 KB ceiling
+    // is generous; reject larger bodies instead of buffering them.
+    const rawBody = await req.text()
+    if (rawBody.length > 64 * 1024) {
+      return new Response(
+        JSON.stringify({ error: 'Payload too large', success: false }),
+        {
+          headers: { ...buildCorsHeaders(req), 'Content-Type': 'application/json' },
+          status: 413,
+        }
+      )
+    }
+    const { chatId } = JSON.parse(rawBody) as { chatId?: string }
 
     if (!chatId) {
       throw new Error('Chat ID is required')
@@ -241,10 +291,13 @@ serve(async (req) => {
     )
 
   } catch (error) {
+    // Security hardening: never echo raw internal error text (Supabase/PG/
+    // runtime messages) to the client — log server-side, return a generic
+    // message (same posture as ai-chat's 500 path).
     console.error('Error in summarize-chat function:', error)
     return new Response(
       JSON.stringify({
-        error: error.message || 'حدث خطأ في معالجة الطلب',
+        error: 'حدث خطأ في معالجة الطلب',
         success: false
       }),
       {

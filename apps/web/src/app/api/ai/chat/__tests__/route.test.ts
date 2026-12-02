@@ -24,7 +24,14 @@ import { streamText } from 'ai';
 import { createClient } from '@/lib/supabase/server';
 import { checkAIChatRateLimit, recordAIChatRequest } from '@/lib/rate-limit';
 import { recordAiQuestion } from '@/lib/metrics';
-import { POST, buildSystemPrompt, chatRequestSchema, maxDuration, runtime } from '../route';
+import {
+  POST,
+  buildSystemPrompt,
+  chatRequestSchema,
+  resolveGatewayModel,
+  maxDuration,
+  runtime,
+} from '../route';
 
 const createClientMock = vi.mocked(createClient);
 const checkRateLimitMock = vi.mocked(checkAIChatRateLimit);
@@ -266,17 +273,32 @@ describe('streaming success path', () => {
     }
   });
 
-  it('forwards a trimmed custom model id and caps output tokens', async () => {
+  it('falls back to the default model for a non-allowlisted model id (server-side cost allowlist)', async () => {
     mockAuth(makeUser());
     allowRateLimit();
 
+    // Security hardening: user-supplied gateway model ids are a cost-abuse
+    // vector — only the deployment default is honored, anything else
+    // (arbitrary/expensive ids included) falls back to it.
     await POST(post({ prompt: 'p', model: 'openai/gpt-test' }));
-    expect(streamTextMock).toHaveBeenCalledWith(
+    await POST(post({ prompt: 'p', model: '  anthropic/claude-sonnet-4.6  ' }));
+    expect(streamTextMock).toHaveBeenCalledTimes(2);
+    expect(streamTextMock.mock.calls[0][0].model).toBe('anthropic/claude-sonnet-4.6');
+    expect(streamTextMock.mock.calls[1][0].model).toBe('anthropic/claude-sonnet-4.6');
+    expect(streamTextMock).toHaveBeenLastCalledWith(
       expect.objectContaining({
-        model: 'openai/gpt-test',
         prompt: 'p',
         maxOutputTokens: 1500,
       }),
+    );
+  });
+
+  it('resolveGatewayModel allowlist: trims, honors only listed ids, defaults otherwise', () => {
+    expect(resolveGatewayModel(undefined)).toBe('anthropic/claude-sonnet-4.6');
+    expect(resolveGatewayModel('   ')).toBe('anthropic/claude-sonnet-4.6');
+    expect(resolveGatewayModel('openai/gpt-test')).toBe('anthropic/claude-sonnet-4.6');
+    expect(resolveGatewayModel('anthropic/claude-sonnet-4.6')).toBe(
+      'anthropic/claude-sonnet-4.6',
     );
   });
 

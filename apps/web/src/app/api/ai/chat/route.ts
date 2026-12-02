@@ -58,10 +58,26 @@ export function buildSystemPrompt(
 
 /**
  * Default model for the Vercel AI Gateway.
- * Override via the request body's `model` field. Must be a valid
- * gateway model id — see https://ai-gateway.vercel.sh/v1/models.
+ *
+ * Security hardening: the gateway model id is a *server-side cost
+ * decision* — a client-chosen id resolves any gateway-servable model
+ * (including premium/reasoning tiers) while rate limiting and
+ * `maxOutputTokens` do not bound model price. The schema still accepts a
+ * `model` string (wire contract unchanged), but only ids in the allowlist
+ * below are honored; anything else falls back to the deployment default.
  */
 const DEFAULT_GATEWAY_MODEL = 'anthropic/claude-sonnet-4.6';
+const ALLOWED_GATEWAY_MODELS: ReadonlySet<string> = new Set([
+  DEFAULT_GATEWAY_MODEL,
+]);
+
+// spec 040: exported for unit tests — behavior unchanged.
+export function resolveGatewayModel(requested: string | undefined): string {
+  const candidate = requested?.trim() || '';
+  return ALLOWED_GATEWAY_MODELS.has(candidate) ? candidate : DEFAULT_GATEWAY_MODEL;
+}
+// exported for unit tests
+export { DEFAULT_GATEWAY_MODEL };
 
 export async function POST(request: NextRequest) {
   try {
@@ -112,7 +128,7 @@ export async function POST(request: NextRequest) {
     // Stream a real LLM response via the Vercel AI Gateway.
     // The AI SDK reads AI_GATEWAY_API_KEY automatically and resolves
     // string model ids (e.g. 'anthropic/claude-sonnet-4.6') to the gateway.
-    const modelId = body.model?.trim() || DEFAULT_GATEWAY_MODEL;
+    const modelId = resolveGatewayModel(body.model);
 
     const result = streamText({
       model: modelId,
