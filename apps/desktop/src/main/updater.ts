@@ -205,8 +205,8 @@ export class Updater {
     }
 
     try {
-      this.lastCheckAt = Date.now();
       await this.au.checkForUpdates();
+      this.lastCheckAt = Date.now();
     } catch (err: unknown) {
       desktopLog.warn('Startup update check failed or skipped:', err);
     }
@@ -231,13 +231,13 @@ export class Updater {
       return { status: 'rate-limited' };
     }
     try {
-      this.lastCheckAt = now;
       const result = await this.au.checkForUpdates();
       if (!result) {
         // electron-updater resolves null when the updater is inactive —
         // report it honestly rather than pretending "up-to-date".
         return { status: 'disabled' };
       }
+      this.lastCheckAt = Date.now();
       if (result.isUpdateAvailable) {
         return { status: 'available', version: result.updateInfo.version };
       }

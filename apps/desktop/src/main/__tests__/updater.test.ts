@@ -377,6 +377,35 @@ describe('T023 — Updater contract', () => {
     expect(autoUpdaterMock.checkForUpdates).toHaveBeenCalledTimes(1);
   });
 
+  it('failed checkFor does not consume the rate-limit window', async () => {
+    autoUpdaterMock.checkForUpdates
+      .mockRejectedValueOnce(new Error('network error'))
+      .mockResolvedValueOnce({
+        isUpdateAvailable: false,
+        updateInfo: { version: '0.6.1' },
+      });
+    const updater = new Updater({ userDataPath: tmpDir, checkForRateLimitMs: 60_000 });
+
+    await expect(updater.checkFor()).resolves.toEqual({ status: 'error' });
+    await expect(updater.checkFor()).resolves.toEqual({ status: 'up-to-date' });
+    await expect(updater.checkFor()).resolves.toEqual({ status: 'rate-limited' });
+    expect(autoUpdaterMock.checkForUpdates).toHaveBeenCalledTimes(2);
+  });
+
+  it('failed startup check does not rate-limit a subsequent manual checkFor', async () => {
+    autoUpdaterMock.checkForUpdates
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce({
+        isUpdateAvailable: false,
+        updateInfo: { version: '0.6.1' },
+      });
+    const updater = new Updater({ userDataPath: tmpDir, checkForRateLimitMs: 60_000 });
+
+    await updater.checkOnStartup();
+    await expect(updater.checkFor()).resolves.toEqual({ status: 'up-to-date' });
+    expect(autoUpdaterMock.checkForUpdates).toHaveBeenCalledTimes(2);
+  });
+
   it('bypasses auto-updater checks when running in portable mode', async () => {
     process.env.PORTABLE_EXECUTABLE_DIR = 'C:\\test\\portable';
     try {
