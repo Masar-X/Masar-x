@@ -139,12 +139,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     const supabase = getSupabaseClient();
-    const { error } = await supabase.auth.signOut();
-    if (error) throw error;
-    await clearLocalAuthSession().catch(() => {});
-    // Review 2026-11-07 P1.6: read/study caches must not survive a sign-out
-    // — the next identity on this device must not see the previous one's rows.
-    await cacheClearAll().catch(() => {});
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+    } finally {
+      // MD-4: a failed (e.g. offline) server sign-out must never leave the
+      // previous identity's data on the device — the SecureStore session
+      // mirror and the read/study caches are cleared unconditionally
+      // (best-effort); the server error, if any, still propagates to the
+      // caller for surfacing.
+      await clearLocalAuthSession().catch(() => {});
+      // Review 2026-11-07 P1.6: read/study caches must not survive a sign-out
+      // — the next identity on this device must not see the previous one's rows.
+      await cacheClearAll().catch(() => {});
+    }
   }, []);
 
   const retry = useCallback(() => setAttempt((n) => n + 1), []);

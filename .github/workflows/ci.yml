@@ -462,6 +462,12 @@ jobs:
   e2e:
     name: e2e
     runs-on: ubuntu-latest
+    # Fork PRs never receive repository Variables, so the Require-Supabase-
+    # variables step below fails deterministically for them and blocks the
+    # merge on a check the contributor cannot fix. A skipped job counts as a
+    # passing required check; e2e still runs on all same-repo branches and
+    # on main after merge.
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
     steps:
       - name: Require public Supabase variables
         if: ${{ vars.NEXT_PUBLIC_SUPABASE_URL == '' || vars.NEXT_PUBLIC_SUPABASE_ANON_KEY == '' }}
