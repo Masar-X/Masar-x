@@ -119,6 +119,22 @@ describe('addFile — zod validation', () => {
     const result = await addFile({}, formData({ ...VALID_FILE, fileUrl: 'not-a-url' }));
     expect(result).toEqual({ success: false, error: 'Invalid file URL' });
   });
+
+  // Security hardening: z.string().url() alone accepts `javascript:` / `data:`
+  // / `file:` URLs, which later render into <a href>/<iframe src> sinks.
+  it.each([
+    'javascript:alert(1)',
+    'data:text/html,<script>alert(1)</script>',
+    'file:///etc/passwd',
+  ])('rejects a dangerous-scheme fileUrl (%s)', async (schemeUrl) => {
+    const result = await addFile({}, formData({ ...VALID_FILE, fileUrl: schemeUrl }));
+    expect(result).toEqual({ success: false, error: 'URL must use http or https' });
+  });
+
+  it('accepts an https fileUrl (allowlist pass-through — happy-path chain from beforeEach)', async () => {
+    const result = await addFile({}, formData(VALID_FILE));
+    expect(result).toEqual({ success: true, message: 'File added successfully' });
+  });
 });
 
 describe('addVideo — zod validation', () => {
@@ -132,6 +148,15 @@ describe('addVideo — zod validation', () => {
   it('rejects a non-URL video url', async () => {
     const result = await addVideo({}, formData({ ...VALID_VIDEO, url: 'youtube.com/x' }));
     expect(result).toEqual({ success: false, error: 'Invalid video URL' });
+  });
+
+  // Security hardening: same scheme allowlist as addFile.
+  it.each([
+    'javascript:alert(1)',
+    'data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==',
+  ])('rejects a dangerous-scheme video url (%s)', async (schemeUrl) => {
+    const result = await addVideo({}, formData({ ...VALID_VIDEO, url: schemeUrl }));
+    expect(result).toEqual({ success: false, error: 'URL must use http or https' });
   });
 
   it('a MISSING language field fails validation (FormData null is not rescued by the zod default)', async () => {
