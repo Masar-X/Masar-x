@@ -1,6 +1,8 @@
 // @ts-nocheck
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.117.2'
 import { buildCorsHeaders } from '../_shared/cors.ts'
+import { createAdminClient } from '../_shared/auth.ts'
+import { checkRateLimit } from '../_shared/net.ts'
 import {
     estimateBase64Size,
     extractCloudinaryErrorMessage,
@@ -61,6 +63,32 @@ Deno.serve(async (req: Request) => {
         }
 
         console.log(`📤 Upload request from: ${userId}`)
+
+        // Rate limit: authenticated 50MB Cloudinary upload surface —
+        // throttle per user (10/min, fail-open per repo convention F12
+        // with a loud log so the gap stays visible).
+        try {
+            const allowed = await checkRateLimit(createAdminClient(), {
+                identifier: userId,
+                endpoint: 'upload_file',
+                maxRequests: 10,
+                windowMinutes: 1,
+            })
+            if (allowed === false) {
+                return new Response(
+                    JSON.stringify({ error: 'Rate limit exceeded' }),
+                    {
+                        status: 429,
+                        headers: { ...buildCorsHeaders(req), 'Content-Type': 'application/json' }
+                    }
+                )
+            }
+        } catch (rateError) {
+            console.error(
+                '[upload-file] rate limit check failed:',
+                rateError instanceof Error ? rateError.message : 'unknown'
+            )
+        }
 
         // Parse and validate request body
         let requestBody: UploadRequest
@@ -288,12 +316,11 @@ Deno.serve(async (req: Request) => {
             cause
         })
 
+        // Security hardening: `details`/`type` echoed raw runtime error text
+        // and class names to the client — keep them server-side only.
         return new Response(
             JSON.stringify({
                 error: 'Internal server error',
-                details: message,
-                timestamp: new Date().toISOString(),
-                type: name
             }),
             {
                 status: 500,

@@ -6,10 +6,32 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 
 // Validation schemas
+
+// Security hardening: z.string().url() alone accepts `javascript:`,
+// `data:`, and `file:` URLs (zod only validates URL *shape*). These rows
+// are rendered as `<a href>`/`<iframe src>`/`window.open` sinks on student
+// clients (LectureContentTabs, CourseContent, DocumentReader), so an
+// admin-inserted scheme like `javascript:alert(1)` becomes click-triggered
+// script execution. Restrict stored content URLs to http(s).
+const httpUrlSchema = (message: string) =>
+  z
+    .string()
+    .url(message)
+    .refine(
+      (value) => {
+        try {
+          return ['http:', 'https:'].includes(new URL(value).protocol);
+        } catch {
+          return false;
+        }
+      },
+      'URL must use http or https',
+    );
+
 const addFileSchema = z.object({
   title: z.string().min(3, "Title must be at least 3 characters"),
   subject: z.string(),
-  fileUrl: z.string().url("Invalid file URL"),
+  fileUrl: httpUrlSchema('Invalid file URL'),
   description: z.string().optional(),
   lectureKey: z.string().optional(),
 });
@@ -17,7 +39,7 @@ const addFileSchema = z.object({
 const addVideoSchema = z.object({
   title: z.string().min(3, "Title must be at least 3 characters"),
   subject: z.string(),
-  url: z.string().url("Invalid video URL"),
+  url: httpUrlSchema('Invalid video URL'),
   language: z.enum(['ar', 'en']).default('ar'),
   lectureKey: z.string().optional(),
 });

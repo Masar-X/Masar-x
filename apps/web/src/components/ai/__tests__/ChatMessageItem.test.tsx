@@ -36,12 +36,18 @@ vi.mock("framer-motion", async () => {
 // renderer. Stubbing LazyMarkdown with plain react-markdown keeps the real
 // component-map code paths while dropping the heavy chunk entirely (a
 // next/dynamic ssr:false chunk never resolves under jsdom).
+const seenMarkdownComponents = vi.hoisted(
+  () => [] as Array<Record<string, unknown> | undefined>,
+);
+
 vi.mock("@/components/ai/LazyMarkdown", async () => {
   const React = await import("react");
   const ReactMarkdown = (await import("react-markdown")).default;
   return {
-    LazyMarkdown: (props: { content: string; components?: Record<string, unknown> }) =>
-      React.createElement(ReactMarkdown, { components: props.components }, props.content),
+    LazyMarkdown: (props: { content: string; components?: Record<string, unknown> }) => {
+      seenMarkdownComponents.push(props.components);
+      return React.createElement(ReactMarkdown, { components: props.components }, props.content);
+    },
   };
 });
 
@@ -212,5 +218,19 @@ describe("ChatMessageItem", () => {
     renderItem({ message: msg({ content: "# Heading\n\nBody text" }) });
     expect(screen.getByText("Heading")).toBeInTheDocument();
     expect(screen.getByText("Body text")).toBeInTheDocument();
+  });
+
+  it("keeps a stable markdown components reference across streaming re-renders", () => {
+    seenMarkdownComponents.length = 0;
+    const { rerender } = renderItem({
+      message: msg({ content: "# Hello", streaming: true }),
+    });
+    rerender(
+      <ChatMessageItem
+        message={msg({ content: "# Hello world", streaming: true })}
+      />,
+    );
+    expect(seenMarkdownComponents).toHaveLength(2);
+    expect(seenMarkdownComponents[0]).toBe(seenMarkdownComponents[1]);
   });
 });

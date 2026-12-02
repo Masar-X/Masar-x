@@ -166,6 +166,204 @@ const CodeBlock = ({
   );
 };
 
+type MarkdownCodeProps = HTMLAttributes<HTMLElement> & {
+  inline?: boolean;
+  className?: string;
+  children?: ReactNode;
+};
+
+// react-markdown hands p/li children with inline elements ALREADY replaced
+// by our styled components. Flattening them to plain text (as before) threw
+// that inline formatting away — bold/italic/inline code inside paragraphs
+// and list items silently vanished. Pass elements through and apply LaTeX
+// handling only to the text runs.
+const renderInlineChildren = (children: ReactNode): ReactNode =>
+  Children.toArray(children).map((child, i) => {
+    if (typeof child === "string" || typeof child === "number") {
+      return <LatexRenderer key={i} text={String(child)} />;
+    }
+    return child;
+  });
+
+const flattenChildren = (children: ReactNode): string => {
+  return Children.toArray(children).reduce<string>((text, child) => {
+    if (typeof child === "string" || typeof child === "number") {
+      return text + child;
+    }
+
+    if (isValidElement(child)) {
+      const childChildren = (child.props as { children?: ReactNode }).children;
+
+      if (childChildren) {
+        return text + flattenChildren(childChildren);
+      }
+    }
+
+    return text;
+  }, "");
+};
+
+function createMarkdownComponents(isStreaming: boolean) {
+  const markdownComponents = {
+    // Spec 011 bidi: block-level plaintext isolation — see .zane-bidi-plaintext
+    // in index.css. Applied to every block container so each block picks its
+    // own first-strong direction instead of inheriting the bubble's.
+    h1: ({ children }: { children?: ReactNode }) => (
+      <h1 className="zane-bidi-plaintext text-xl sm:text-2xl font-black mt-6 mb-4 pb-2 border-b border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white tracking-tight">
+        <LatexRenderer text={flattenChildren(children)} />
+      </h1>
+    ),
+    h2: ({ children }: { children?: ReactNode }) => (
+      <h2 className="zane-bidi-plaintext text-lg sm:text-xl font-bold mt-5 mb-3 text-slate-800 dark:text-slate-100 tracking-tight">
+        <LatexRenderer text={flattenChildren(children)} />
+      </h2>
+    ),
+    h3: ({ children }: { children?: ReactNode }) => (
+      <h3 className="zane-bidi-plaintext text-base sm:text-lg font-bold mt-4 mb-2 text-slate-800 dark:text-slate-200">
+        <LatexRenderer text={flattenChildren(children)} />
+      </h3>
+    ),
+    p: ({ children }: { children?: ReactNode }) => (
+      <div className="zane-bidi-plaintext mb-3 leading-7 sm:leading-[1.75] last:mb-0 text-slate-800 dark:text-slate-100">
+        {renderInlineChildren(children)}
+      </div>
+    ),
+    ul: ({ children }: { children?: ReactNode }) => (
+      <ul className="zane-ul my-4 space-y-2 list-none p-0">
+        {children}
+      </ul>
+    ),
+    ol: ({ start, children }: { start?: number | string; children?: ReactNode }) => {
+      // Model output can start a list at N ≠ 1 (`3. …`). The CSS counter
+      // defaults to 0, so seed it from the list's own `start` or every
+      // such list renders as 1..n.
+      const first = Number(start);
+      const seed = Number.isFinite(first) && first > 1 ? Math.floor(first) : null;
+      return (
+        <ol
+          className="zane-ol my-4 space-y-2 list-none p-0"
+          start={seed ?? undefined}
+          style={seed ? { counterReset: `zane-item ${seed - 1}` } : undefined}
+        >
+          {children}
+        </ol>
+      );
+    },
+    li: ({ children }: { children?: ReactNode }) => (
+      <li dir="auto" className="flex gap-2.5 items-start group">
+        <div className="zane-bidi-plaintext flex-1 min-w-0 text-slate-800 dark:text-slate-100 leading-7 sm:leading-[1.75]">
+          {renderInlineChildren(children)}
+        </div>
+      </li>
+    ),
+    blockquote: ({ children }: { children?: ReactNode }) => (
+      // border-s is logical: right edge in RTL, left edge in LTR.
+      <blockquote className="zane-bidi-plaintext my-4 border-s-4 border-cyan-500 bg-slate-100/70 dark:bg-slate-800/40 ps-4 pe-3 py-2.5 rounded-e-xl text-slate-600 dark:text-slate-300">
+        {children}
+      </blockquote>
+    ),
+    del: ({ children }: { children?: ReactNode }) => (
+      // slate-300 in dark mode: slate-400/80 was near-unreadable on the
+      // dark bubble while still visibly struck through.
+      <del className="line-through decoration-slate-400/70 text-slate-500 dark:text-slate-300">
+        {children}
+      </del>
+    ),
+    input: (props: React.InputHTMLAttributes<HTMLInputElement>) => (
+      // GFM task-list checkboxes render as real disabled inputs.
+      <input {...props} className="mt-1.5 accent-cyan-500 w-3.5 h-3.5" />
+    ),
+    // GFM tables: scroll horizontally instead of squeezing, isolate bidi
+    // per cell (mixed Arabic/English cells), strong header/row structure
+    // with zebra striping for scannability.
+    table: ({ children }: { children?: ReactNode }) => (
+      <div className="my-4 w-full overflow-x-auto rounded-xl border border-slate-200/80 dark:border-slate-700/70 bg-white/60 dark:bg-slate-900/40 shadow-xs">
+        <table className="w-full min-w-[520px] border-collapse text-sm">
+          {children}
+        </table>
+      </div>
+    ),
+    tr: ({ children }: { children?: ReactNode }) => (
+      <tr className="even:bg-slate-50/80 dark:even:bg-slate-800/30">{children}</tr>
+    ),
+    thead: ({ children }: { children?: ReactNode }) => (
+      <thead className="bg-slate-100 dark:bg-slate-800/80">{children}</thead>
+    ),
+    th: ({ children }: { children?: ReactNode }) => (
+      <th
+        dir="auto"
+        className="px-3.5 py-2.5 text-start font-bold text-slate-800 dark:text-slate-100 border-b border-slate-300 dark:border-slate-700 whitespace-nowrap"
+      >
+        {children}
+      </th>
+    ),
+    td: ({ children }: { children?: ReactNode }) => (
+      <td
+        dir="auto"
+        className="px-3.5 py-2.5 text-start align-top text-slate-700 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700/60"
+      >
+        {children}
+      </td>
+    ),
+    strong: ({ children }: { children?: ReactNode }) => (
+      <strong className="font-bold text-slate-900 dark:text-white">{children}</strong>
+    ),
+    em: ({ children }: { children?: ReactNode }) => (
+      // Arabic UI fonts have no true oblique glyphs — synthetic italics are
+      // near-invisible, so color carries the emphasis too.
+      <em className="italic text-cyan-700 dark:text-cyan-300/90">{children}</em>
+    ),
+    code: ({ children, ...props }: MarkdownCodeProps) => {
+      // react-markdown v10 dropped the `inline` prop: bare `code` is always
+      // inline here (block code arrives via our `pre` handler below).
+      // dir="auto" isolates the code run bidi-wise (HTML dir ⇒
+      // unicode-bidi: isolate) so tokens like `foo.bar()` keep LTR order
+      // inside an RTL sentence (spec 011).
+      return (
+        <code
+          dir="auto"
+          className="bg-slate-100 dark:bg-slate-900/50 text-indigo-600 dark:text-indigo-400 px-1.5 py-0.5 rounded-md text-[0.9em] font-mono font-medium border border-slate-200/50 dark:border-slate-700/50"
+          {...props}
+        >
+          {children}
+        </code>
+      );
+    },
+    pre: ({ children }: { children?: ReactNode }) => {
+      // Block code: react-markdown wraps the fenced block as
+      // <pre><code class="language-x">…</code></pre>. With rehype-highlight
+      // active the code children are already highlighted spans — pass them
+      // through to CodeBlock as-is and keep flattenChildren output only for
+      // the copy button. The language-markdown escape hatch re-renders
+      // markdown blocks the model nested inside a fence.
+      const codeEl = Children.toArray(children).find(
+        (c): c is React.ReactElement<MarkdownCodeProps> =>
+          isValidElement(c) && (c.props as MarkdownCodeProps).className !== undefined,
+      );
+      const className = (codeEl?.props as MarkdownCodeProps)?.className || "";
+      const inner = flattenChildren(codeEl ? (codeEl.props as MarkdownCodeProps).children : children);
+      const match = /language-([\w-]+)/.exec(className || "");
+      const lang = (match?.[1] || "").toLowerCase();
+      if (lang === "markdown" || lang === "md") {
+        return (
+          <div className="my-4">
+            <LazyMarkdown content={normalizeLatexDelimiters(inner)} components={markdownComponents} streaming={isStreaming} />
+          </div>
+        );
+      }
+      return (
+        <CodeBlock code={inner} language={lang || undefined}>
+          {codeEl ? (codeEl.props as MarkdownCodeProps).children : null}
+        </CodeBlock>
+      );
+    },
+  };
+  return markdownComponents;
+}
+
+const STATIC_MARKDOWN_COMPONENTS = createMarkdownComponents(false);
+const STREAMING_MARKDOWN_COMPONENTS = createMarkdownComponents(true);
+
 export const ChatMessageItem: FC<ChatMessageItemProps> = memo(({
   message,
   onUiMessage,
@@ -268,12 +466,6 @@ export const ChatMessageItem: FC<ChatMessageItemProps> = memo(({
 
   const { cleaned: displayContent, ui: zaneUiBlocks } = extractZaneUiBlocks(withoutPuterMarker);
 
-  type MarkdownCodeProps = HTMLAttributes<HTMLElement> & {
-    inline?: boolean;
-    className?: string;
-    children?: ReactNode;
-  };
-
   const hasMarkdownContent = (text: string): boolean => {
     const raw = String(text ?? "");
     // Check for code blocks, LaTeX, headings, lists, or inline formatting
@@ -294,40 +486,6 @@ export const ChatMessageItem: FC<ChatMessageItemProps> = memo(({
     );
   };
 
-  // react-markdown hands p/li children with inline elements ALREADY replaced
-  // by our styled components. Flattening them to plain text (as before) threw
-  // that inline formatting away — bold/italic/inline code inside paragraphs
-  // and list items silently vanished. Pass elements through and apply LaTeX
-  // handling only to the text runs.
-  const renderInlineChildren = (children: ReactNode): ReactNode =>
-    Children.toArray(children).map((child, i) => {
-      if (typeof child === "string" || typeof child === "number") {
-        return <LatexRenderer key={i} text={String(child)} />;
-      }
-      return child;
-    });
-
-  const flattenChildren = (children: ReactNode): string => {
-    return Children.toArray(children).reduce<string>((text, child) => {
-      if (typeof child === "string" || typeof child === "number") {
-        return text + child;
-      }
-
-      if (isValidElement(child)) {
-        const childChildren = (child.props as { children?: ReactNode })
-          .children;
-
-        if (childChildren) {
-          return text + flattenChildren(childChildren);
-        }
-      }
-
-      return text;
-    }, "");
-  };
-
-
-
   const renderAssistantContent = (content: string, isStreaming = false) => {
     const raw = String(content ?? "");
     const withFences = isStreaming ? completeOpenFences(raw) : raw;
@@ -335,161 +493,7 @@ export const ChatMessageItem: FC<ChatMessageItemProps> = memo(({
       repairBoldBoundaries(repairSpacedBold(normalizeLatexDelimiters(withFences))),
     );
 
-    const markdownComponents = {
-      // Spec 011 bidi: block-level plaintext isolation — see .zane-bidi-plaintext
-      // in index.css. Applied to every block container so each block picks its
-      // own first-strong direction instead of inheriting the bubble's.
-      h1: ({ children }: { children?: ReactNode }) => (
-        <h1 className="zane-bidi-plaintext text-xl sm:text-2xl font-black mt-6 mb-4 pb-2 border-b border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white tracking-tight">
-          <LatexRenderer text={flattenChildren(children)} />
-        </h1>
-      ),
-      h2: ({ children }: { children?: ReactNode }) => (
-        <h2 className="zane-bidi-plaintext text-lg sm:text-xl font-bold mt-5 mb-3 text-slate-800 dark:text-slate-100 tracking-tight">
-          <LatexRenderer text={flattenChildren(children)} />
-        </h2>
-      ),
-      h3: ({ children }: { children?: ReactNode }) => (
-        <h3 className="zane-bidi-plaintext text-base sm:text-lg font-bold mt-4 mb-2 text-slate-800 dark:text-slate-200">
-          <LatexRenderer text={flattenChildren(children)} />
-        </h3>
-      ),
-      p: ({ children }: { children?: ReactNode }) => (
-        <div className="zane-bidi-plaintext mb-3 leading-7 sm:leading-[1.75] last:mb-0 text-slate-800 dark:text-slate-100">
-          {renderInlineChildren(children)}
-        </div>
-      ),
-      ul: ({ children }: { children?: ReactNode }) => (
-        <ul className="zane-ul my-4 space-y-2 list-none p-0">
-          {children}
-        </ul>
-      ),
-      ol: ({ start, children }: { start?: number | string; children?: ReactNode }) => {
-        // Model output can start a list at N ≠ 1 (`3. …`). The CSS counter
-        // defaults to 0, so seed it from the list's own `start` or every
-        // such list renders as 1..n.
-        const first = Number(start);
-        const seed = Number.isFinite(first) && first > 1 ? Math.floor(first) : null;
-        return (
-          <ol
-            className="zane-ol my-4 space-y-2 list-none p-0"
-            start={seed ?? undefined}
-            style={seed ? { counterReset: `zane-item ${seed - 1}` } : undefined}
-          >
-            {children}
-          </ol>
-        );
-      },
-      li: ({ children }: { children?: ReactNode }) => (
-        <li dir="auto" className="flex gap-2.5 items-start group">
-          <div className="zane-bidi-plaintext flex-1 min-w-0 text-slate-800 dark:text-slate-100 leading-7 sm:leading-[1.75]">
-            {renderInlineChildren(children)}
-          </div>
-        </li>
-      ),
-      blockquote: ({ children }: { children?: ReactNode }) => (
-        // border-s is logical: right edge in RTL, left edge in LTR.
-        <blockquote className="zane-bidi-plaintext my-4 border-s-4 border-cyan-500 bg-slate-100/70 dark:bg-slate-800/40 ps-4 pe-3 py-2.5 rounded-e-xl text-slate-600 dark:text-slate-300">
-          {children}
-        </blockquote>
-      ),
-      del: ({ children }: { children?: ReactNode }) => (
-        // slate-300 in dark mode: slate-400/80 was near-unreadable on the
-        // dark bubble while still visibly struck through.
-        <del className="line-through decoration-slate-400/70 text-slate-500 dark:text-slate-300">
-          {children}
-        </del>
-      ),
-      input: (props: React.InputHTMLAttributes<HTMLInputElement>) => (
-        // GFM task-list checkboxes render as real disabled inputs.
-        <input {...props} className="mt-1.5 accent-cyan-500 w-3.5 h-3.5" />
-      ),
-      // GFM tables: scroll horizontally instead of squeezing, isolate bidi
-      // per cell (mixed Arabic/English cells), strong header/row structure
-      // with zebra striping for scannability.
-      table: ({ children }: { children?: ReactNode }) => (
-        <div className="my-4 w-full overflow-x-auto rounded-xl border border-slate-200/80 dark:border-slate-700/70 bg-white/60 dark:bg-slate-900/40 shadow-xs">
-          <table className="w-full min-w-[520px] border-collapse text-sm">
-            {children}
-          </table>
-        </div>
-      ),
-      tr: ({ children }: { children?: ReactNode }) => (
-        <tr className="even:bg-slate-50/80 dark:even:bg-slate-800/30">{children}</tr>
-      ),
-      thead: ({ children }: { children?: ReactNode }) => (
-        <thead className="bg-slate-100 dark:bg-slate-800/80">{children}</thead>
-      ),
-      th: ({ children }: { children?: ReactNode }) => (
-        <th
-          dir="auto"
-          className="px-3.5 py-2.5 text-start font-bold text-slate-800 dark:text-slate-100 border-b border-slate-300 dark:border-slate-700 whitespace-nowrap"
-        >
-          {children}
-        </th>
-      ),
-      td: ({ children }: { children?: ReactNode }) => (
-        <td
-          dir="auto"
-          className="px-3.5 py-2.5 text-start align-top text-slate-700 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700/60"
-        >
-          {children}
-        </td>
-      ),
-      strong: ({ children }: { children?: ReactNode }) => (
-        <strong className="font-bold text-slate-900 dark:text-white">{children}</strong>
-      ),
-      em: ({ children }: { children?: ReactNode }) => (
-        // Arabic UI fonts have no true oblique glyphs — synthetic italics are
-        // near-invisible, so color carries the emphasis too.
-        <em className="italic text-cyan-700 dark:text-cyan-300/90">{children}</em>
-      ),
-      code: ({ children, ...props }: MarkdownCodeProps) => {
-        // react-markdown v10 dropped the `inline` prop: bare `code` is always
-        // inline here (block code arrives via our `pre` handler below).
-        // dir="auto" isolates the code run bidi-wise (HTML dir ⇒
-        // unicode-bidi: isolate) so tokens like `foo.bar()` keep LTR order
-        // inside an RTL sentence (spec 011).
-        return (
-          <code
-            dir="auto"
-            className="bg-slate-100 dark:bg-slate-900/50 text-indigo-600 dark:text-indigo-400 px-1.5 py-0.5 rounded-md text-[0.9em] font-mono font-medium border border-slate-200/50 dark:border-slate-700/50"
-            {...props}
-          >
-            {children}
-          </code>
-        );
-      },
-      pre: ({ children }: { children?: ReactNode }) => {
-        // Block code: react-markdown wraps the fenced block as
-        // <pre><code class="language-x">…</code></pre>. With rehype-highlight
-        // active the code children are already highlighted spans — pass them
-        // through to CodeBlock as-is and keep flattenChildren output only for
-        // the copy button. The language-markdown escape hatch re-renders
-        // markdown blocks the model nested inside a fence.
-        const codeEl = Children.toArray(children).find(
-          (c): c is React.ReactElement<MarkdownCodeProps> =>
-            isValidElement(c) && (c.props as MarkdownCodeProps).className !== undefined,
-        );
-        const className = (codeEl?.props as MarkdownCodeProps)?.className || "";
-        const inner = flattenChildren(codeEl ? (codeEl.props as MarkdownCodeProps).children : children);
-        const match = /language-([\w-]+)/.exec(className || "");
-        const lang = (match?.[1] || "").toLowerCase();
-        if (lang === "markdown" || lang === "md") {
-          return (
-            <div className="my-4">
-              <LazyMarkdown content={normalizeLatexDelimiters(inner)} components={markdownComponents} streaming={isStreaming} />
-            </div>
-          );
-        }
-        return (
-          <CodeBlock code={inner} language={lang || undefined}>
-            {codeEl ? (codeEl.props as MarkdownCodeProps).children : null}
-          </CodeBlock>
-        );
-      },
-    };
-
+    const markdownComponents = isStreaming ? STREAMING_MARKDOWN_COMPONENTS : STATIC_MARKDOWN_COMPONENTS;
     return (
       <div className="relative overflow-hidden min-h-[1.5em]">
         {/* Raw View */}
