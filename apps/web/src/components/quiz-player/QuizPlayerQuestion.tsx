@@ -3,6 +3,7 @@ import Image from "next/image";
 import {
   AlertCircle,
   ArrowRight,
+  Check,
   CheckCircle,
   Cloud,
   RefreshCw,
@@ -195,9 +196,11 @@ export function QuizPlayerQuestion(props: {
             return (
               <button
                 key={index}
+                type="button"
                 onClick={() => onSelectOption(index)}
                 disabled={isAnswered}
                 dir="auto"
+                aria-pressed={selectedOption === index}
                 data-testid="quiz-option-button"
                 className={optionClass}
               >
@@ -212,6 +215,15 @@ export function QuizPlayerQuestion(props: {
                     >
                       {String.fromCharCode(65 + index)}
                     </div>
+                    {selectedOption === index && (
+                      <span
+                        data-testid="quiz-option-selected-cue"
+                        className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-blue-700 dark:text-blue-300"
+                      >
+                        <Check className="w-4 h-4" aria-hidden="true" />
+                        <span className="sr-only">Selected</span>
+                      </span>
+                    )}
                     <span className="font-semibold text-lg whitespace-pre-wrap">
                       <LatexRenderer text={option} />
                     </span>

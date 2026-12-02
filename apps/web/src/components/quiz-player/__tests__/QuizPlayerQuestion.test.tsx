@@ -126,6 +126,40 @@ describe("QuizPlayerQuestion", () => {
     expect(restored.className).toContain("ring-4");
   });
 
+  it("exposes option selection to assistive tech and adds a non-color cue", () => {
+    const { rerender } = renderQuestion();
+    let buttons = screen.getAllByTestId("quiz-option-button");
+    expect(buttons.every((button) => button.getAttribute("aria-pressed") === "false")).toBe(true);
+    expect(screen.queryByTestId("quiz-option-selected-cue")).toBeNull();
+
+    rerender(<QuizPlayerQuestion {...baseProps} selectedOption={1} />);
+    buttons = screen.getAllByTestId("quiz-option-button");
+    expect(buttons[1]).toHaveAttribute("aria-pressed", "true");
+    expect(buttons.filter((button) => button.getAttribute("aria-pressed") === "true")).toHaveLength(1);
+    const cues = screen.getAllByTestId("quiz-option-selected-cue");
+    expect(cues).toHaveLength(1);
+    expect(buttons[1]).toContainElement(cues[0]);
+  });
+
+  it("keeps the selection exposed after answering", () => {
+    renderQuestion({ isAnswered: true, selectedOption: 0 });
+    expect(screen.getByRole("button", { name: /3/ })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("quiz-option-selected-cue")).toBeInTheDocument();
+  });
+
+  it("options are native buttons operable with Enter and Space", async () => {
+    const user = userEvent.setup();
+    renderQuestion();
+    const option = screen.getByRole("button", { name: /4/ });
+    expect(option).toHaveAttribute("type", "button");
+    option.focus();
+    await user.keyboard("{Enter}");
+    expect(baseProps.onSelectOption).toHaveBeenCalledWith(1);
+    option.focus();
+    await user.keyboard(" ");
+    expect(baseProps.onSelectOption).toHaveBeenCalledTimes(2);
+  });
+
   it("previous button is disabled on the first question and fires otherwise", async () => {
     const user = userEvent.setup();
     const { rerender } = renderQuestion({ currentQuestionIndex: 0 });
