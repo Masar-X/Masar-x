@@ -342,8 +342,10 @@ export async function handleRequestPasswordReset(req: Request): Promise<Response
 
       return successResponse;
     } catch (err) {
+      // Security hardening: never echo raw internal error text to the
+      // client — log server-side, return the generic safe message.
       console.error("[AUTH] request-password-reset error:", err);
-      return new Response(JSON.stringify({ error: err.message || "Internal server error" }), {
+      return new Response(JSON.stringify({ error: "Internal server error" }), {
         status: 500,
         headers: { ...buildCorsHeaders(req), "Content-Type": "application/json" },
       });
