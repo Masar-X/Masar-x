@@ -9,17 +9,17 @@ Masar X is a comprehensive learning platform built with Next.js (React/TypeScrip
 - **Quizzes & Question Banks**: Interactive quizzes system supporting drafts, timers, and permission checks.
 - **Interactive Courses**: Full course management with enrollment, progress tracking, and an advanced reviews system.
 - **Summaries (part of the system)**: A crowdsourced system for sharing and organizing academic summaries.
-- **AI Assistant**: Powered by Puter.js and **GPT-5 nano** with Markdown, LaTeX, and RAG support.
+- **AI Assistant**: Puter.js client-side (preferred); the `/api/ai/chat` server fallback streams a real LLM via the Vercel AI Gateway with a server-side model allowlist. Markdown, LaTeX, and RAG support.
 - **Multi-Role System**: Student/Instructor/Admin roles with comprehensive permissions management (RLS).
 - **Academic Onboarding**: Forces students to choose their specialization once, with advanced caching and flicker prevention.
-- **Localization (i18n)**: Full Arabic and English support (ar/en) using `next-intl` with JSON message files in `src/messages/`.
+- **Localization (i18n)**: Full Arabic and English support (ar/en) using `next-intl` with JSON message files centralized in `packages/shared/src/messages/` (single source, CI-translations gate).
 
 ---
 
 ## Architecture
 
 ### Frontend Stack
-- **Next.js 16.2.x** with App Router and i18n support
+- **Next.js 16.4.x** with App Router and i18n support
 - **React 19** with strict TypeScript
 - **Tailwind CSS** with PostCSS
 - **Context API** for global state management
@@ -31,7 +31,7 @@ Masar X is a comprehensive learning platform built with Next.js (React/TypeScrip
 
 ### Backend Stack
 - **Supabase** (PostgreSQL + Auth + Storage + Edge Functions)
-- **20+ migration files** for the database
+- Consolidated baseline migration chain in `supabase/migrations/` (spec 031; legacy numbered chain archived)
 - **Row Level Security (RLS)** for advanced security
 - **Real-time subscriptions** for live updates
 
@@ -120,7 +120,6 @@ Masar X is a comprehensive learning platform built with Next.js (React/TypeScrip
 
 **Admin:**
 - `/admin-dashboard/page.tsx`: admin dashboard (subjects/summaries/news/appeals/quizzes/analytics + page management + courses/enrollments based on role)
-- `/instructor-dashboard/page.tsx`: instructor dashboard (enrollment requests + course stats)
 
 **AI Assistant:**
 - `/ai-assistant/page.tsx`: AI chat
@@ -350,7 +349,7 @@ npx supabase db remote commit  # production
 ```
 
 ### Requirements
-- Node.js 18+
+- Node.js 24+
 - Supabase account
 - Puter.js integration
 - Brevo account (Sendinblue) for auth emails
@@ -380,7 +379,7 @@ npx supabase db remote commit  # production
 
 ---
 
-*Last updated: 07 April 2026*
+*Last updated: 07 April 2026; facts re-synced against `main` `673eaba` on 2026-12-03 (docs-sync — the April 2026 narrative below is historical)*
 *Developer: Masar X Team*
 
 ## Recent edits (April 2026)

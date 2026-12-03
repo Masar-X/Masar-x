@@ -15,8 +15,7 @@
 > lives in [12-e2e-testing.md](./12-e2e-testing.md); the pre-merge checklist
 > lives in [08-precommit.md](./08-precommit.md).
 
-Counts and the matrix below are the **2026-11-22 snapshot of `main`
-(`5f33dad`)** — refresh on merge campaigns ([§6](#6-maintenance)).
+Counts and the matrix below are the **2026-12-03 snapshot of `main` (`673eaba`)** — refresh on merge campaigns ([§6](#6-maintenance)).
 
 ## 1. Test tiers and the tool verdict
 
@@ -25,7 +24,7 @@ Counts and the matrix below are the **2026-11-22 snapshot of `main`
 | T1 unit/integration | Vitest 5.1.0 ×4 workspaces (`node` + `jsdom` projects in web) | yes — `ci.yml` `test` job | hooks, lib, server utils, pure logic. The default for any logic change. |
 | T1 e2e | Playwright chromium, `apps/web/e2e/` | yes — `ci.yml` `e2e` job | user-visible flows, incl. desktop-shell simulation via the `window.masarxDesktop` stub (spec 045). |
 | T1 edge | Deno test, `supabase/functions/_shared/tests/` | yes — `deno-check` job | handler + helper logic, offline via the import-map stubs. |
-| T1 SQL | `supabase/tests/rpc-verify.sql` (53 assertions) + `rls-verify.sql` | **not yet** (roadmap P2) | migrations, RPC/trigger/RLS changes — run against disposable portable PG 17 per `supabase/tests/README.md`. |
+| T1 SQL | `supabase/tests/rpc-verify.sql` (53 assertions) + `rls-verify.sql` | yes — `ci.yml` `db-verify` job (spec 062) | migrations, RPC/trigger/RLS changes. |
 | T2 agent GUI verification | **browser-use** (`control-browser` driver + `web-gui-tester` methodology) | never | pre-PR visual/interaction verification, exploratory testing, bug reproduction, RTL + dark/light matrix checks. **The chosen tool for anything inside a web page.** |
 | T3 OS-level only | **computer-use** | never | NSIS installer wizard (spec 053 precedent), icon cache / file-association / uninstall checks — only where CDP/Playwright cannot reach. |
 
@@ -67,7 +66,7 @@ is reserved for the OS layer. Grounding:
 CI enforces the cross-cutting layer on every PR regardless: `test`
 (all workspace vitest suites with coverage), `e2e`, `deno-check`, `ESLint`,
 `next-build`, `workspaces` (typecheck + version parity), `docs-lint`,
-`translations`, `gitleaks-artifacts`, `deps-audit (critical gate)` —
+`translations`, `gitleaks-artifacts`, `deps-audit (critical gate)`, `db-verify` (PG 17 + SQL harnesses) —
 see `.github/workflows/ci.yml`.
 
 ## 3. Writing conventions
@@ -79,7 +78,7 @@ see `.github/workflows/ci.yml`.
   (that is the Deno/edge naming). Colocate with the module under test.
 - **Selectors:** `getByRole` / `getByText` first (accessible names are the
   contract); `data-testid` only on e2e-critical surfaces (spec 040 W9) —
-  59 sites as of the snapshot. Buttons must name their real destination.
+  78 occurrences across 29 files as of the 2026-12-03 snapshot. Buttons must name their real destination.
 - **i18n:** assert via keys/values from `MESSAGE_NAMESPACES`, never hardcoded
   literals (I3; drift-guarded by the shared namespaces-parity test). Cover
   **both ar/en** where rendering differs. RTL trap: Intl ar-compact renders
@@ -119,17 +118,17 @@ see `.github/workflows/ci.yml`.
   documented non-goal (`apps/mobile/vitest.config.ts`); device verification
   is the per-release EAS build + manual QA checklist.
 
-## 4. Coverage matrix (2026-11-22, refreshed post-spec-056 — `main` `f72bc04`)
+## 4. Coverage matrix (refreshed 2026-12-03, `main` `673eaba`)
 
 | Surface | Automated state | Gap | Phase |
 | --- | --- | --- | --- |
-| web vitest | 102 test files (node + jsdom projects) | none material | — |
-| web e2e | 26 specs / 62 tests: home, subjects catalog/levels/detail shell, schedules (ar+en), quiz-play guest + authed finish, materials, ai-assistant send + history, auth failure banners, TRW redeem + non-academic gate + catalog/category/course/my-access, admin anon gate, sidenav (incl. desktop stub), titlebar token, footer, opt-in prod smoke, auth-success + reset-password + logout, quizzes list (guest/student/admin), lecture detail, news + faq, downloads + waitlist, onboarding/academic, protected-routes (middleware walls as contracts) — **spec 056 (P1) landed** | quiz-attempts; add-file / add-video uploads; summaries detail + edit; courses list/detail; profile (settings, semester switch); admin authed render — walled with route mocks (mock cookie rejected server-side); unauthorized/privacy pages | stub-server spec (walls) + residue |
+| web vitest | 121 test files (node + jsdom projects) | none material | — |
+| web e2e | 28 specs / ~70 tests: home, subjects catalog/levels/detail shell, schedules (ar+en), quiz-play guest + authed finish, materials, ai-assistant send + history, auth failure banners, TRW redeem + non-academic gate + catalog/category/course/my-access, admin anon gate, sidenav (incl. desktop stub), titlebar token, footer, opt-in prod smoke, auth-success + reset-password + logout, quizzes list (guest/student/admin), lecture detail, news + faq, downloads + waitlist, onboarding/academic, protected-routes (middleware walls as contracts), shadcn-tokens CSSOM probe, zane-unified-sidebar — **spec 056 (P1) + 057/067 landed** | quiz-attempts; add-file / add-video uploads; summaries detail + edit; courses list/detail; profile (settings, semester switch); admin authed render — walled with route mocks (mock cookie rejected server-side); unauthorized/privacy pages | stub-server spec (walls) + residue |
 | desktop units | 7 files / 77 tests (main, preload, server, deepLink, logging, updater) | no e2e harness; smoke is CI-skipped by design; packaged-install verification is manual | P3 |
 | mobile | 16 lib test files; RN screens/hooks documented non-goal; no device e2e | device QA is manual per EAS release (accepted — revisit only if the owner lifts the non-goal) | — |
 | shared | 20 files; every runtime module covered; residue is type-only/generated | none | — |
-| edge functions | 13 files / 129 Deno cases | untested handlers: `reset-password`, `upload-avatar`, `delete-file`; partial: `auth-hook-email` (helper only, no handler suite) | P2 |
-| SQL/RLS | `rpc-verify.sql` (53 assertions) + `rls-verify.sql` + `prelude.sql` exist; portable-PG verified | **not wired into CI** (spec 040 W7 explicit leftover) | P2 |
+| edge functions | 14 files / ~148 `Deno.test` registrations | untested handlers: `reset-password`, `upload-avatar`, `delete-file` | P2 |
+| SQL/RLS | `rpc-verify.sql` (53 assertions) + `rls-verify.sql` + `prelude.sql`; **wired into CI** as the `db-verify` job (disposable PG 17 rebuild + harnesses, T-006a/spec 062) | runbook/ops polish only | — |
 | coverage tooling | v8 reporters pinned; `coverage-summaries` CI artifact; report-only | desktop had **no `test:coverage` script**, so CI silently skipped it ("None of the selected packages has a test:coverage script", exit 0) — **fixed in this PR** | — |
 | visual regression | none (manual) | no screenshot baselines for light/dark × ar/en | P4 |
 | a11y | Lighthouse accessibility score, record-only (baselines unset) | no axe-core pass; Lighthouse baselines not activated | P4 |
@@ -144,14 +143,14 @@ always derived from `specs/` on disk.
 | --- | --- |
 | P1 — web e2e gap-close — **LANDED as spec 056 (PR #292, squash `f72bc04`, 2026-11-22)**: 9 specs / 27 tests, suite 35→62, zero prod-code edits. Middleware-wall discovery re-scoped it: route-mocked authed renders of /profile, /quiz-attempts, /admin* are unreachable (mock cookie rejected server-side) → walls asserted as redirect contracts. |
 | P1-follow-up — local Supabase stub server | Point the e2e dev server's `NEXT_PUBLIC_SUPABASE_URL` at a local stub (auth/v1 + rest/v1 responses) for deterministic server-side behavior; unlocks the walled authed renders (profile, quiz-attempts, admin) + per-query error paths. Spec-first (I11) before implementation. |
-| P2 — backend wiring | SQL harness → CI (disposable PG 17 in Actions, replacing the documented-but-manual run); Deno handler tests for `reset-password`, `upload-avatar`, `delete-file`, `auth-hook-email`. |
+| P2 — backend wiring | **LANDED** as the `db-verify` CI job (spec 062); Deno handler tests for `reset-password`, `upload-avatar`, `delete-file` (auth-hook-email landed #333, 2026-11-26). |
 | P3 — desktop | packaged-install verification as a computer-use scripted checklist (wizard steps + icon/file-assoc evidence screenshots, spec 053 pattern); decide a CI-runnable smoke variant; expand desktop-shell e2e via the `DESKTOP_BRIDGE_STUB`. |
 | P4 — visual + a11y regression | Playwright screenshot baselines (light/dark × ar/en), axe-core pass on key pages, activate the Lighthouse baselines via repo variables. |
 | Mobile | stays at lib tests + device QA checklist per release (RN screens/hooks non-goal stands). |
 
 ## 6. Maintenance
 
-- The [§4 matrix](#4-coverage-matrix-2026-11-22-main-5f33dad) is refreshed at
+- The [§4 matrix](#4-coverage-matrix-refreshed-2026-12-03-main-673eaba) is refreshed at
   merge campaigns: update counts, strike resolved gaps, add new routes — same
   discipline as the spec-ledger rows in `docs/spec-ledger.md`.
 - [12-e2e-testing.md](./12-e2e-testing.md) stays the Playwright run contract;

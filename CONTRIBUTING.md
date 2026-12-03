@@ -37,7 +37,7 @@ For questions and discussion that don't fit an issue — design choices, PR coor
 
 ## Releases and installers
 
-Built installers — NSIS setup `.exe`, portable `.exe`, Android `.apk`, `latest.yml`, and blockmaps — are automatically published by the release pipeline as [GitHub Releases](https://github.com/Masar-X/Masar-x/releases) on this same repository.
+Built installers — NSIS setup `.exe`, portable `.exe`, `latest.yml`, and blockmaps — are automatically published by the release pipeline (desktop only; mobile `.apk` builds are owner-operated via EAS per `docs/SETUP.md`) as [GitHub Releases](https://github.com/Masar-X/Masar-x/releases) on this same repository.
 
 - Users get installer download links from the [Download section](./README.md#download) of the README.
 - (`fotedev/masarx-releases`, the separate artifacts repo used while this repo was private, is archived read-only and no longer receives releases.)

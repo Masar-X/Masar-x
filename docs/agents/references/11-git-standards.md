@@ -11,13 +11,15 @@ All commit messages must follow the standard format:
   - `feat`: A new feature
   - `fix`: A bug fix
   - `refactor`: Code changes that neither fix a bug nor add a feature
+  - `perf`: Performance changes with no behavior change (e.g. `perf(web): ...`, `perf(db): ...`)
+  - `ci`: CI/workflow-only changes (e.g. `ci(e2e): ...`)
   - `docs`: Documentation updates only
   - `test`: Adding or correcting tests
   - `chore`: Maintenance, dependency, or config updates
-- **Scope:** Mandatory when targeting a specific subsystem or module (e.g., `cli`, `gateway`, `storage`, `auth`).
+- **Scope:** Mandatory when targeting a specific subsystem or module (e.g., `web`, `desktop`, `db`, `ai`, `tenants`, `a11y`, `security`, `ci`).
 - **Examples:**
-  - `fix(cli): honour key_env in config.yaml model.aliases entries`
-  - `feat(gateway): add fallback route for session overrides`
+  - `fix(desktop): prevent rate-limit window consumption on failed update checks`
+  - `feat(tenants): BIS X tenant registry entry`
 
 ## Issue Linking & Traceability
 
@@ -29,7 +31,7 @@ All commit messages must follow the standard format:
 - **Minimal Diffs:** Never pollute PRs with unrelated workspace files, unnecessary lockfile recreations, or mass formatting changes. Keep changes scoped strictly to the problem.
 - **Branch Synchronization:** Before creating a PR or pushing changes, always fetch and rebase against the latest `upstream/main` (or default target branch) to avoid divergent histories and bloated diff counts.
 - **Verification:** Ensure that you can trace and explain every modified line. Avoid unreviewed bulk changes.
-- **Visual Evidence & Desktop Rebuild (I17):** Any PR changing web UI, layout, or styling must verify touched flows with Playwright E2E and include real Before/After screenshots (committed in `docs/media/`, ≤500 KB each, per [14-docs-media.md](./14-docs-media.md)) embedded in the PR description. Desktop-affecting PRs must also state local desktop rebuild/reinstall status (or confirm with the owner before overwriting their installed desktop app).
+- **Visual Evidence & Desktop Rebuild (I17):** Any PR changing web UI, layout, or styling must verify touched flows with Playwright E2E and include real Before/After screenshots (committed in `docs/media/`, ≤500 KB each, per [14-docs-media.md](./14-docs-media.md)) embedded in the PR description. Desktop-affecting PRs must also verify with the `window.masarxDesktop` Playwright stub and state local desktop rebuild/reinstall status (or confirm with the owner before overwriting their installed desktop app).
 
 ## Agent Isolation & Worktrees (I14 — revised 2026-11-04, owner decision)
 
@@ -92,7 +94,7 @@ in the allowlist. They are wired via the repo-local config
 `core.hooksPath=C:/Users/FOTE/.githooks` (absolute path) in this repo and in
 `unban-machine-id` (ghost), so they apply regardless of `HOME` (ZCode desktop clones
 override HOME, which breaks global-config resolution) and are inherited by agent
-worktrees (`.kilo/worktrees/*`) — a relative `hooksPath` would resolve against each
+worktrees (historically `.kilo/worktrees/*`; per I14 the current convention is the tool-neutral `../masarx-wt/<slug>`) — a relative `hooksPath` would resolve against each
 worktree root and miss there, and files inside the repo would be removable by
 `git clean`. The hook evaluates `git var GIT_AUTHOR_IDENT`/`GIT_COMMITTER_IDENT` at
 commit time, so it *does* see `-c` and `--author` overrides. Editing the hook files is an

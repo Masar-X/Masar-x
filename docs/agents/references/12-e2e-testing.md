@@ -16,7 +16,7 @@
 ## Surface map
 
 The ONLY automation-ready surface is the web Playwright suite: `apps/web/e2e/`
-(17 specs / 35 tests), chromium-only, fully parallel. Config:
+(28 specs / ~70 tests, counted 2026-12-03), chromium-only, fully parallel. Config:
 [`apps/web/playwright.config.ts`](../../../apps/web/playwright.config.ts).
 Desktop and mobile have **no** e2e harness (desktop's closest artifact is a
 CI-skipped Vitest smoke test that spawns Electron; mobile has unit tests
@@ -36,7 +36,7 @@ only).
   server on :3000 — see [01-gotchas.md §23](./01-gotchas.md).
 - The `--no-proxy-server` launch arg is deliberate: browser-level localhost
   reachability on this dev host has failed through proxy paths before.
-- CI (ci.yml `e2e` job, required check) builds the app and starts a
+- CI (ci.yml `e2e` job, required check; skipped on fork PRs since #436) builds the app and starts a
   production `next start` server, passing `E2E_BASE_URL` (which disables the
   local webServer). `test-results/` and `playwright-report/` upload as
   artifacts on failure (7-day retention).
@@ -69,6 +69,8 @@ Per-spec `addInitScript` seeds (chat mode, Puter tokens) stay in the spec.
 Anonymous specs instead mock `/auth/v1/user` → `{id:null}` and
 `/auth/v1/token*` → `{error:"no_session"}` (duplicated per spec — small,
 deliberately so).
+
+PKCE note (#308, spec 056): load-time PKCE auto-exchange is disabled on web (`detectSessionInUrl: false` in `packages/shared/src/supabase/index.ts`) — the reset-password page owns the exchange. Recovery specs must seed the verifier via the real recover flow (a hand-seeded cookie fails the lookup), and GoTrue's real redirect can be `?code`-only (#377 `154db05`); the auth code lives ~5 minutes.
 
 Determinism rules: all data is `page.route()`-mocked inline JSON, ordered
 LIFO — register the catch-all `**/rest/v1/**` FIRST, then specific handlers

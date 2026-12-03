@@ -4,7 +4,7 @@
 |---|---|---|
 | I1 | Service-role and AI provider keys stay **server-side only** | RLS depends on it; CI runs `ai-endpoint-grep` + gitleaks on built artifacts |
 | I2 | TypeScript end-to-end: `Database` types + Zod schemas in `packages/shared` | One source of truth across web/desktop/mobile |
-| I3 | i18n for **every** user-facing string. No hardcoded Arabic in components | 49 namespaces in `packages/shared/src/messages/{ar,en}/` |
+| I3 | i18n for **every** user-facing string. No hardcoded Arabic in components | 50 namespaces in `packages/shared/src/messages/{ar,en}/` (verified 2026-12-03) |
 | I4 | All OAuth callbacks live under `[locale]/auth/callback/` | See [01-gotchas.md](./01-gotchas.md) §3 |
 | I5 | Native-module build scripts run only from the `onlyBuiltDependencies` allow-list in `pnpm-workspace.yaml` | pnpm is pinned to 9.15.4, which only reads the legacy array syntax (`allowBuilds` is pnpm v11+), so every native postinstall (sharp, esbuild, @swc/core, electron, …) must be allow-listed individually — tracked by [01-gotchas.md](./01-gotchas.md) §21 |
 | I6 | Electron version pinned exact (no `^`/`~`) in `apps/desktop/package.json` | See [01-gotchas.md](./01-gotchas.md) §11 |

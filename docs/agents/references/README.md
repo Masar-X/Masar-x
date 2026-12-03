@@ -21,4 +21,5 @@ Start here to find the right reference for a task. Read only what the task needs
 | Adding guide figures / before-after pairs / AI illustrations to docs | [14-docs-media.md](./14-docs-media.md) + [docs/media/README.md](../../media/README.md) |
 | Committing, opening a PR, or checking pre-merge gates | [11-git-standards.md](./11-git-standards.md) + [08-precommit.md](./08-precommit.md) |
 | Need the full rule table (all 17 invariants) | [03-invariants.md](./03-invariants.md) |
+| Editing or annotating spec-ledger rows (`docs/spec-ledger.md`) | the ledger's own house rules at the top of [../../spec-ledger.md](../../spec-ledger.md) |
 | Licensing questions (AGPL-3.0 code / content + brand carve-outs) | [../../../NOTICE.md](../../../NOTICE.md) |

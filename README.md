@@ -12,7 +12,7 @@ Study summaries, interactive courses, quizzes, AI-powered assistance, and comple
 [![Node.js](https://img.shields.io/badge/node-%E2%89%A524-brightgreen?logo=node.js&logoColor=white)](./README.md#prerequisites)
 [![pnpm workspace](https://img.shields.io/badge/pnpm-monorepo-F69220?logo=pnpm&logoColor=white)](./pnpm-workspace.yaml)
 [![Web](https://img.shields.io/badge/web-live-black?logo=vercel)](./README.md#project-status)
-[![Desktop](https://img.shields.io/badge/desktop-in%20development-yellow?logo=electron&logoColor=white)](./README.md#project-status)
+[![Desktop](https://img.shields.io/badge/desktop-released-brightgreen?logo=electron&logoColor=white)](./README.md#project-status)
 [![Mobile](https://img.shields.io/badge/mobile-in%20development-yellow?logo=expo&logoColor=white)](./README.md#project-status)
 
 </div>
@@ -105,14 +105,17 @@ masarx_next/
 ├── apps/
 │   ├── web/          # Next.js 16 web app (live in production)
 │   ├── desktop/      # Electron + electron-builder + electron-updater
-│   └── mobile/       # Expo SDK 51 + React Native
+│   └── mobile/       # Expo SDK 53 + React Native 0.79.6
 ├── packages/
 │   └── shared/       # Cross-platform code: i18n messages, Supabase client
 │                     # factory, database types + Zod schemas, AI client
 ├── supabase/         # Migrations, Edge Functions, seed data
 ├── docs/             # Setup guide, project context, design system
 ├── specs/            # Design specs (SpecKit) — one folder per spec
-└── scripts/          # Repository tooling
+├── scripts/          # Repository tooling
+├── tenants/          # Per-faculty tenant configs (<slug>/tenant.config.json)
+├── community/        # Discord community docs
+└── contributors/      # Contributor recognition
 ```
 
 ## Getting started
@@ -146,8 +149,8 @@ cp .env.example .env.local
 | `NEXT_PUBLIC_SUPABASE_URL` | Yes | client | Supabase project URL |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes | client | Supabase publishable key |
 | `DATABASE_URL` | Yes | server only | Direct Postgres connection (Drizzle/admin) |
-| `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` | Yes | client | Image upload cloud name |
-| `NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET` | Yes | client | Unsigned upload preset |
+| `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` | No | client | Image upload cloud name (optional — uploads only) |
+| `NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET` | No | client | Unsigned upload preset (optional — uploads only) |
 | `NEXT_PUBLIC_SITE_URL` | Yes | client | Canonical site URL for OG tags/sitemaps |
 | `NEXT_PUBLIC_GA_ID` | No | client | Google Analytics ID (`G-XXXXXXXXXX`) |
 | `NEXT_PUBLIC_COLLEGE_NAME` | No | client | Institution display name in the UI |
@@ -206,10 +209,10 @@ Run from the repository root:
 | Surface | Stack | Status |
 | --------- | ------- | -------- |
 | Web | Next.js 16, React 19, TypeScript, Tailwind, Framer Motion | **Live in production** |
-| Desktop | Electron, electron-builder, electron-updater | In development |
-| Mobile | Expo SDK 51, React Native 0.74.5 | In development |
+| Desktop | Electron, electron-builder, electron-updater | **Released** (stable tagged installers + built-in auto-update) |
+| Mobile | Expo SDK 53, React Native 0.79.6 | In development |
 
-Active design work: [specs/004-multi-platform-expansion/](./specs/004-multi-platform-expansion/spec.md) — the spec, implementation plan, task breakdown, and developer quickstart live alongside it in the same directory.
+Cross-platform expansion work is tracked in the [spec ledger](./docs/spec-ledger.md); the desktop app ships stable tagged releases with built-in auto-update.
 
 ## Documentation
 
@@ -223,7 +226,7 @@ Active design work: [specs/004-multi-platform-expansion/](./specs/004-multi-plat
 
 ## Community
 
-For questions, help, and discussion, join the Masar X community Discord server — the current invite link and the server guide live in [`community/README.md`](./community/README.md). Development questions and release announcements are handled there, alongside mirrored GitHub activity.
+For questions, help, and discussion, join the Masar X community Discord server — the current invite link and the server guide live in [`community/README.md`](./community/README.md); support and vulnerability reporting are described in [.github/SUPPORT.md](./.github/SUPPORT.md). Development questions and release announcements are handled there, alongside mirrored GitHub activity.
 
 ## Contributing
 

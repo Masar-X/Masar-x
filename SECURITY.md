@@ -40,4 +40,4 @@ These checks run on every push and pull request (see `.github/workflows/ci.yml`)
 
 ## Supported configurations
 
-The web app deployed from `main` is the only supported configuration. Desktop and mobile builds are pre-release while under active development.
+The web app deployed from `main` and the desktop installers published on the GitHub Releases page (stable tagged builds with built-in auto-update) are the supported configurations. Mobile builds remain pre-release while under active development.

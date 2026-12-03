@@ -5,6 +5,7 @@ Before opening a PR:
 - [ ] `pnpm typecheck` passes
 - [ ] `pnpm lint` passes (security-guard rules fail the build — see `ai-endpoint-grep` in `ci.yml`)
 - [ ] `pnpm test` passes
+- [ ] CI will also run: `docs-lint` + `translations` (doc/i18n changes), `deps-audit` (fails on any **critical** advisory in prod deps), and `db-verify` (rebuilds the migration chain + runs the SQL harnesses on `supabase/` changes)
 - [ ] **I17 — UI E2E:** If the PR touches web UI (components/pages/styles): Playwright E2E passes for touched flows (`pnpm --filter web test:e2e -- <spec>`), covering desktop/mobile and both `ar`/`en` locales where relevant ([12-e2e-testing.md](./12-e2e-testing.md))
 - [ ] **I17 — Visual Before/After:** If the PR makes visual/layout changes: real Before/After Playwright screenshots committed under `docs/media/` (≤500 KB each, `<slug>-before.png` / `<slug>-after.png`, per [14-docs-media.md](./14-docs-media.md) & [docs/media/README.md](../../media/README.md)) and embedded in a Before/After table in the PR description
 - [ ] **I17 — Desktop rebuild/reinstall:** If the PR affects the desktop app (`apps/desktop/**` or desktop-gated web chrome): verified via `window.masarxDesktop` stub AND local desktop app rebuilt/reinstalled (or explicitly confirm with the owner before overwriting their installed app while on an unmerged branch)

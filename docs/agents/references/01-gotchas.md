@@ -1,5 +1,5 @@
 <!--
-  Masar X — Project Gotchas (verified 2026-09-05; partially re-verified 2026-11-07)
+  Masar X — Project Gotchas (verified 2026-09-05; partially re-verified 2026-11-07; trap re-sync 2026-12-03)
   Full gotcha reference extracted from AGENTS.md (which now only indexes this).
   Each gotcha is dated, has a "Why" rationale, and an action checklist.
   Read by topic; never read this entire file unless debugging a class of issues.
@@ -78,12 +78,14 @@
 
 ## 8. pnpm 9.x: `pnpm.neverBuiltDependencies` goes in root `package.json`, NOT `.npmrc`
 
-- **Trigger:** You add a package whose postinstall must be skipped. (2026-09-23, spec 014: the last such package, `better-sqlite3`, was removed as a dead dependency — the `"pnpm"` key is currently absent from root `package.json`. This gotcha stays as the mechanism reference for the next native dep.)
+- **Trigger:** You add a package whose postinstall must be skipped. (2026-09-23, spec 014: the last such package, `better-sqlite3`, was removed as a dead dependency — the `neverBuiltDependencies` sub-key is absent from the existing `"pnpm"` key (which carries `overrides`); the native-build allowlist lives in `pnpm-workspace.yaml` `onlyBuiltDependencies`. This gotcha stays as the mechanism reference for the next native dep.)
 - **Why:** `pnpm 9.x` silently ignores the `.npmrc` form (`neverBuiltDependencies[]=pkg-name`) for workspace projects (pnpm/pnpm#5407). `--ignore-scripts` is the wrong substitute — it also skips `electron`'s postinstall and breaks the binary download the desktop packaging relies on.
 - **Fix:** Put it under the `"pnpm"` key in the root `package.json`:
   ```json
   "pnpm": { "neverBuiltDependencies": ["<package-name>"] }
   ```
+
+  > 2026-12-03: the live allowlist is `pnpm-workspace.yaml` `onlyBuiltDependencies` (I5, gotcha §21); this `package.json` form remains the pnpm-native mechanism reference.
 
 ## 9. `gh secret set` from Windows `.env` keeps trailing `\r\n`
 
@@ -112,8 +114,8 @@
 ## 13. Cloudflare MCPs are NOT loaded in MiniMax Code sessions
 
 - **Trigger:** You try to use `cloudflare-api` / `cloudflare-docs` / `cloudflare-browser` MCPs.
-- **Why:** Those are configured in the OpenCode profile (`C:\Users\FOTE\.config\opencode\opencode.jsonc`) — a separate config from MiniMax Code's MCP config at `C:\Users\FOTE\.minimax\mcp\mcp.json` (verified 2026-11-07: ~14 servers enabled — the original `opencode`, `matrix`, `playwright`, `cu`, `trash` plus `supabase` ×2, `github`, `vercel`, `sentry`, `upstash`, `cloudinary`, `obsidian`, `chrome-devtools`; the `cloudflare-api` / `cloudflare-docs` / `cloudflare-browser` trio is still `enabled: false`).
-- **Fix:** Run `mavis mcp list` at session start. If it returns `{"servers": []}`, no MCPs are available regardless of what the repo docs claim. Fall back to direct HTTP calls or the corresponding CLI (`wrangler` for Cloudflare, `vercel` for Vercel, `gh` for GitHub, `supabase` for Supabase). Confirm tool availability with `Get-Command <tool>` before relying on it.
+- **Why:** Those are configured in the OpenCode profile (`C:\Users\FOTE\.config\opencode\opencode.jsonc`) — a separate config from MiniMax Code's MCP config at `C:\Users\FOTE\.minimax\mcp\mcp.json` (verified 2026-12-03: 28 servers configured, 17 enabled; the `cloudflare-api` / `cloudflare-docs` / `cloudflare-browser` trio is still `enabled: false`).
+- **Fix:** Confirm what is loaded by parsing `C:\Users\FOTE\.minimax\mcp\mcp.json` directly (the `mcpServers.<name>.enabled` flags). The earlier `mavis mcp list` instruction is retired — `mavis` no longer resolves on this machine (2026-12-03). If it returns `{"servers": []}`, no MCPs are available regardless of what the repo docs claim. Fall back to direct HTTP calls or the corresponding CLI (`wrangler` for Cloudflare, `vercel` for Vercel, `gh` for GitHub, `supabase` for Supabase). Confirm tool availability with `Get-Command <tool>` before relying on it.
 
 ## 14. Windows env var propagation: `setx` and `[Environment]::SetEnvironmentVariable(..., "User")` do NOT update running processes
 
@@ -221,7 +223,7 @@
 
 ## 22. Fresh worktrees have no `apps/web/.env.local` — authed e2e specs die before running
 
-- **Trigger:** You run the Playwright suite in a freshly created worktree (`../masarx-wt/<slug>` per I14) and every authed spec (ai-chat-send, ai-chat-history, quiz-finish, trw-redeem) fails before any navigation.
+- **Trigger:** You run the Playwright suite in a freshly created worktree (`../masarx-wt/<slug>` per I14) and every authed spec (12 specs import `e2e/helpers/auth` as of 2026-12-03) fails before any navigation.
 - **Why:** `.env.local` is gitignored, so worktrees don't get it. The authed specs derive the Supabase session-cookie name (`sb-<ref>-auth-token`) from `NEXT_PUBLIC_SUPABASE_URL` — env first, else parsed from `apps/web/.env.local` (via `apps/web/e2e/helpers/auth.ts`) — and throw when neither exists. The URL value is never used for network auth; cookie-name derivation is the only consumer. Run contract: [12-e2e-testing.md](./12-e2e-testing.md).
 - **Fix:** Copy the primary checkout's `apps/web/.env.local` into the worktree's `apps/web/`, or export `NEXT_PUBLIC_SUPABASE_URL` for the test run.
 - **Symptom:** `Error: e2e/helpers/auth: NEXT_PUBLIC_SUPABASE_URL not found (env or apps/web/.env.local) — cannot derive the supabase-js session-cookie name` (pre-consolidation runs threw the same message prefixed `ai-chat-history.spec:` / `quiz-finish.spec:` etc.).
@@ -239,6 +241,78 @@
 - **Why:** `pnpm dev`'s event loop can wedge while the socket stays open — the port check lies. Not a proxy problem (ProxyEnable=0 was verified). Reproduced and root-caused 2026-09-16.
 - **Fix:** Kill the wedged node process (`taskkill /PID <pid> /T /F`), then — with owner approval per I9 — move `apps/web/.next` to `.trash/` (never direct-delete it), cold restart — a healthy boot answers 200 in ~5 s. Diagnosis order: curl first (server-wedge vs browser-wedge), then netstat.
 - **Symptom:** "server not reachable" from Playwright's webServer boot despite LISTENING; 60 s curl hangs on both stacks.
+
+## 25. The `proxy.ts` middleware wall redirects mock-authed e2e users (spec 056)
+
+- **Trigger:** An authed e2e spec with route mocks expects an authed render of /profile, /quiz-attempts, /add-*, /non-academic or /admin*.
+- **Why:** The seeded mock cookie satisfies supabase-js client-side but is rejected by the real Supabase server-side, so the proxy walls redirect mock-authed users too — authed renders are unreachable with route mocks.
+- **Fix:** Assert the walls as redirect contracts; real authed-render coverage needs the planned local Supabase stub server (doc-13 P1 follow-up). Run contract: [12-e2e-testing.md](./12-e2e-testing.md).
+
+## 26. Playwright glob `**/auth/v1/recover*` needs the trailing `*` (spec 056)
+
+- **Trigger:** You mock the recovery endpoint with the exact glob `**/auth/v1/recover` (no trailing `*`).
+- **Why:** The exact glob misses GoTrue's real request shape, the call leaks to real Supabase — and real recovery emails go out.
+- **Fix:** Always glob with the trailing `*` (`**/auth/v1/recover*`); verify no real network in the trace.
+
+## 27. Load-time PKCE auto-exchange is disabled on web; the reset page owns the exchange (#308, spec 056)
+
+- **Trigger:** You seed a hand-built session cookie and expect the library to exchange `?code=` on load, or you re-drive a consumed code.
+- **Why:** `detectSessionInUrl: false` in `packages/shared/src/supabase/index.ts` (fixed by #308 `0e76c4d`, 2026-11-23). The reset-password page owns the PKCE exchange; the verifier must be seeded by the library via the recover flow (a hand-seeded cookie fails the lookup). GoTrue's real redirect can be `?code`-only — guard on the code, not on `type=recovery` (#377 `154db05`).
+- **Fix:** Drive the real recover → verify → reset chain in e2e; the auth code lives ~5 minutes, so finish the password update before any resubmit.
+
+## 28. `/releases/latest` serves the last *tagged* release, not the newest build (spec 064)
+
+- **Trigger:** Users report stale downloads while CI looks green.
+- **Why:** v0.6.1 was prepared (#229) but never tagged, so `/releases/latest` served the September v0.5.9 builds from 2026-11-17 until the 0.7.0 tag healed the download surface.
+- **Fix:** After a release, verify `gh api repos/Masar-X/Masar-x/releases/latest --jq '.tag_name'`; a release without a pushed tag is invisible to `/latest`.
+
+## 29. PostgREST `.or()` filters take dot-form strings, not builder calls (spec 057)
+
+- **Trigger:** You try to combine `.eq()` builders inside an `.or(...)` expression.
+- **Why:** A plain `.eq('show_on_home', true)` serializes to `show_on_home=eq.true` on its own — the dot-form is only valid *inside* `.or()`; builders cannot nest into the `.or()` string.
+- **Fix:** Write the OR members as dot-form strings: `.or('show_on_home.eq.true,<other>.eq.<value>')`.
+
+## 30. TanStack Query v5 `mutateAsync` identity follows the observer result (spec 063)
+
+- **Trigger:** You swap a raw `.mutateAsync` into a `useCallback` dep expecting stable identity (v4 habits).
+- **Why:** In v5 the mutateAsync identity tracks the observer result, so the naive dep churns every render; the shared next-intl test mock must also memoize `t` per namespace like the real library, or the mock defeats exactly these deps.
+- **Fix:** Hold the live mutateAsync behind a ref (spec 063 pattern); memoize the mock's `t` per namespace.
+
+## 31. Spec dirs get renumbered when a branch predates the landing wave (spec 067)
+
+- **Trigger:** Your open branch took a disk-derived number, and another spec with the same number merges first.
+- **Why:** Numbering is disk-derived at spec-creation time only; main freezes the duplicate prefixes 015/023/033/034/040, so the loser must renumber.
+- **Fix:** Sweep the dir + every reference (spec 067 swept 24 refs, 061→064→067), keep the branch name as history, note the renumber in the ledger row.
+
+## 32. The sidenav expand/collapse e2e contract is the `sidenav-logo-toggle` testid (spec 067, #409)
+
+- **Trigger:** You select the expand toggle with a bare `button[aria-expanded]` selector.
+- **Why:** #409's settings gear made the bare attribute ambiguous — two buttons can match and the CI run fails.
+- **Fix:** Address `[data-testid="sidenav-logo-toggle"]`; the logo stays the aria-expanded toggle in both states.
+
+## 33. `/api/ai/chat` prompt-locale: the English template must be asked for explicitly (spec 065)
+
+- **Trigger:** You add an English-fixed system template that still calls `getFacultyPromptBrand()` locale-less.
+- **Why:** The helper defaults to `ar`, so the tenant's Arabic brand name leaked into the English prompt (the old preset's latin-in-both-files value masked it).
+- **Fix:** The route passes `'en'` explicitly; the Arabic brand rides only in the Arabic Puter-path prompt.
+
+## 34. A second Vercel project renames the status check and blocks every PR (spec 065, #407)
+
+- **Trigger:** You add another Vercel project and PRs start failing the required `Vercel` check as "expected".
+- **Why:** The status context renames `Vercel` → `Vercel – <project>`, so the ruleset's required check matches nothing — all PRs block.
+- **Fix:** Owner PUTs the ruleset to the new context name (runbook on #407; healed 2026-11-30). Diagnose via the commit's check-runs + status contexts.
+
+## 35. `getClaims()` stays blocked while CORE signs with HS256 (spec 061)
+
+- **Trigger:** You try to adopt `auth.getClaims()` (MID-1) to drop the admins-table fallback.
+- **Why:** The signing-keys probe (2026-11-29) showed HS256 `in_use` / ES256 `standby` on CORE; getClaims needs an asymmetric key.
+- **Fix:** Owner runbook on #288: promote the ES256 key first; the one-line proxy switch follows.
+
+## 36. `db-verify` pins the rate-limit counter-freeze contract — upsert rewrites need a pre-state CTE (spec 062)
+
+- **Trigger:** You rewrite `check_rate_limit`'s blocked-request path as a single upsert.
+- **Why:** `rpc-verify.sql` Section 2 asserts "a blocked request does not increment the counter"; a post-upsert `RETURNING` cannot express that, and CI's db-verify caught exactly this break.
+- **Fix:** Keep the `FOR UPDATE` pre-state CTE shape; re-prove semantics on staging before prod-apply.
 
 ---
 

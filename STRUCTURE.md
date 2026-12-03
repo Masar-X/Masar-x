@@ -3,7 +3,7 @@
 > **What is this?** A short reference for the next contributor (human or AI) explaining what lives where in this repo's root. Keep it under one screen.
 
 **Project type:** Full-stack Next.js monorepo (frontend + backend, pnpm workspaces)
-**Last organized:** 2026-11-27 (structure sync against the tracked tree)
+**Last organized:** 2026-12-03 (docs-sync against the tracked tree)
 **Maintainer:** the team
 **Organized by:** docs-refresh pass (earlier: organize-root v2.3, 2026-09-05)
 
@@ -43,8 +43,11 @@ masarx_next/                          # Full-stack Next.js monorepo
 │   ├── migrations-archive/           # Legacy sequential chain (numbered-chain-001-019)
 │   └── tests/                        # Database test scripts
 ├── specs/                            # SpecKit spec-driven-dev artifacts
-│   └── (numbered dirs, 001–058)      # One folder per spec (frozen duplicate numbers: 015, 023, 033, 034, 040)
+│   └── (numbered dirs, 001–067)      # One folder per spec (frozen duplicate numbers: 015, 023, 033, 034, 040)
 ├── promo_assets/                     # Brand/promotional assets (logos, lockups, previews)
+├── tenants/                            # Per-faculty tenant configs (<slug>/tenant.config.json + README schema)
+├── community/                          # Discord community docs (invite + server guide)
+├── contributors/                        # Contributor recognition assets
 ├── .github/                          # GitHub Actions workflows, templates, scripts
 ├── .specify/                         # Specify workspace config (templates, memory, integrations)
 ├── .windsurf/                        # Windsurf workflows (shared)
@@ -83,8 +86,11 @@ masarx_next/                          # Full-stack Next.js monorepo
 | `docs/` | All project documentation. Subdirectories: `agents/`, `audits/`, `delivery/`, `design/`, `diagrams/`, `handoffs/`, `legacy/`, `perf/`, `releases/`, `security/`, plus top-level topic docs (`BRANDING.md`, `FEATURES.md`, `PRODUCT.md`, `SETUP.md`, `spec-ledger.md`, …). |
 | `scripts/` | Utility scripts (`audit-rls.mjs`, `i18n-audit.mjs`, `seed-mvp-launch.mjs`), plus `workspace-tools/` for pnpm workspace helpers. |
 | `supabase/` | Supabase CLI config, timestamped migrations, Deno Edge Functions, tests. Project-internal, treated as a single source root. |
-| `specs/` | SpecKit spec-driven-dev artifacts (numbered spec directories, currently 001–058; frozen historical duplicate numbers 015, 023, 033, 034, 040). |
+| `specs/` | SpecKit spec-driven-dev artifacts (numbered spec directories, currently 001–067; frozen historical duplicate numbers 015, 023, 033, 034, 040). |
 | `promo_assets/` | Brand and promotional assets (logos, lockups, previews). Not part of the pnpm workspace. |
+| `tenants/` | Per-faculty tenant configs: `<slug>/tenant.config.json`, schema + rules in `tenants/README.md` (#394; BIS X entry #412). |
+| `community/` | Discord community server docs — invite link and server guide (#392). |
+| `contributors/` | Contributor recognition assets; the list itself is root `CONTRIBUTORS.md` (#370). |
 | `STRUCTURE.md` | This file. |
 
 ### Config files (do not move)

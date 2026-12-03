@@ -8,9 +8,24 @@ Installers, portable builds, and update manifests for each tagged version are pu
 
 ## [Unreleased]
 
+### Added
+
+- Web: optional faculty badge on the docked rail and mobile drawer, rendered only when a faculty preset is active (#408)
+- Desktop: Downloads gate in the desktop shell, ZANE bot icon, and a unified settings popover (#409)
+- AI: ZANE unified sidebar — the chat-history side menu moved into `SideNav`/`MobileNav` with inline rename/delete, plus the mobile floating logo + draggable avatar (#398)
+- Tenants: BIS X tenant registry entry in `tenants/` (#412)
+
 ### Changed
 
-- Branding: the `masnu-x` faculty preset replaces the `fcai-asnu` placeholder — MASNU-X / ماسنو اكس naming across `faculty.json`, the shared preset ids, and the ai-chat edge allowlist (#348)
+- Branding: the `masnu-x` faculty preset replaces the `fcai-asnu` placeholder — MASNU-X / ماسنو اكس naming across `faculty.json`, the shared preset ids, and the ai-chat edge allowlist (#406, issue #348)
+- Performance: `ChatMessageItem` markdown components hoisted to module scope (#434)
+
+### Fixed
+
+- Desktop: professional ARP (Add/Remove Programs) display name and description tagline (#416)
+- Security: URL-scheme allowlist, server-side AI model allowlist, TRW redeem rate limit, edge error sanitization, mobile sign-out cleanup (#432)
+- Desktop: failed update checks no longer consume the updater's rate-limit window (#433)
+- Accessibility: quiz option selection exposed to assistive tech with a non-color selected cue (#435)
 
 ## [0.7.0] - 2026-11-29
 
@@ -21,6 +36,8 @@ Installers, portable builds, and update manifests for each tagged version are pu
 - Subject anchoring: `subject_id` FK columns with name-normalized backfill and sync triggers across subject lectures, summaries, and quizzes (#189)
 - Mobile: news screen and announcements channel (spec 020 C2)
 - Mobile: summary detail with reviews (spec 020 C4)
+- Tenants: multi-tenant registry with the `masnu-x` template (#394)
+- Community: Discord community server docs + GitHub `SUPPORT.md` (#392, #397)
 
 ### Changed
 
@@ -31,9 +48,11 @@ Installers, portable builds, and update manifests for each tagged version are pu
 - Quiz content fixes: pre-wrapped code options, pending badge, OOP approval flow (#185)
 - Content-table audit added `updated_at` timestamps and audit coverage (#187)
 - License: MIT → AGPL-3.0 for code; educational content and brand assets are All Rights Reserved via `NOTICE.md` (#192)
-- Desktop: Electron upgraded 44.4.5 → 44.9.1 (exact pin) — clears four advisories: cross-origin `pointerLock` permission misattribution (GHSA-x562-297c-g43g) and the compromised eMudhra intermediate-certificate mitigation (GHSA-jr5w-w6x2-84p9) (#286)
-- Desktop: first tagged stable release since v0.5.9 — `/releases/latest` and the `/downloads` page serve real 0.7.0 builds again (the 0.6.1 release prepared in #229 was never tagged) (#286)
+- Desktop: Electron upgraded 44.4.5 → 44.9.1 (exact pin) — clears four advisories: cross-origin `pointerLock` permission misattribution (GHSA-x562-297c-g43g) and the compromised eMudhra intermediate-certificate mitigation (GHSA-jr5w-w6x2-84p9) (#404)
+- Desktop: first tagged stable release since v0.5.9 — `/releases/latest` and the `/downloads` page serve real 0.7.0 builds again (the 0.6.1 release prepared in #229 was never tagged) (#404)
 - Mobile: dark mode support across all screens (spec 020 C3)
+- Mobile: Expo SDK upgraded 51 to 53 (React Native 0.79.6, react 19.0.0) (#395)
+- Schedules: `/schedules` timetables swapped to the owner's 2026-27 edition (#390)
 
 ### Removed
 

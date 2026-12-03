@@ -4,7 +4,7 @@ Invariant I11 in practice: no agent starts writing or modifying code for any tas
 
 ## When a formal spec is required (triggers)
 
-- Refactoring or splitting any file over ~300 lines (current example: `apps/web/src/app/[locale]/profile/page.tsx` at 814 lines).
+- Refactoring or splitting any file over ~300 lines (current example: `apps/web/src/components/ai/ChatMessageItem.tsx` at 731 lines).
 - Any change to API contracts, database schemas/migrations, or auth flows.
 - Cross-cutting architectural changes: caching, state management, runtime/environment upgrades (e.g. a major Electron version bump).
 - New features spanning more than one component or route.
@@ -25,5 +25,14 @@ The user approves the spec before implementation begins.
 
 - Routine i18n extraction batches, typo fixes, and simple lint fixes do **not** need a separate spec.
 - They still require a short **inline plan** (e.g. a plan-mode plan) presented to and approved by the user immediately before execution.
+
+## Ledger closure (after merge)
+
+Every approved spec lands with a row in [`docs/spec-ledger.md`](../../spec-ledger.md)
+(what it delivered + the squash SHA/PR), added via a docs-only PR. The ledger's
+house rules govern numbering exceptions (frozen duplicates `015`/`023`/`033`/`034`/`040`)
+and never-reuse; `scripts/check-spec-prefixes.mjs` enforces them in CI. Non-spec
+follow-ups that touch a spec's area are annotated onto that spec's row instead of
+opening a new number.
 
 **Back to:** [references index](./README.md)
