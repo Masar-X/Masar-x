@@ -11,6 +11,7 @@ import { AddLectureModal } from "@/components/subject/AddLectureModal";
 import { inferLectureKeyFromTitle } from "@/utils/lecture-inference";
 import { useSubjectModals } from "@/hooks/useSubjectModals";
 import { useLectureContent } from "@/hooks/useLectureContent";
+import type { SubjectExamItem } from "@/components/subject/dashboard/DashboardExamsSection";
 import { useManageLectures } from "@/hooks/useManageLectures";
 import { useAnalytics } from "@/hooks/useAnalytics";
 import { trackFileDownload } from "@/lib/metrics-client";
@@ -68,6 +69,9 @@ export default function SubjectPage() {
   // Spec 068 (#437): the resolved subject row's uuid — the quizzes fetch
   // anchors on it so exam linkage survives name/locale drift.
   const [subjectId, setSubjectId] = useState<string | null>(null);
+  // Subject-level exams for the dashboard section (incl. lecture-less
+  // midterms/finals), fetched with the subject record.
+  const [subjectExams, setSubjectExams] = useState<SubjectExamItem[]>([]);
 
   // Video and Progress State
   const [activeVideoUrl, setActiveVideoUrl] = useState<string | null>(null);
@@ -178,6 +182,33 @@ export default function SubjectPage() {
         if (lecturesError) throw lecturesError;
         const fetchedLectures = (lectures || []) as SubjectLecture[];
         setSubjectLectures(fetchedLectures);
+
+        // Spec 068 (#437): subject-level exams for the dashboard section —
+        // approved rows anchored on subject_id (incl. lecture-less exams).
+        const { data: subjectExamsData, error: subjectExamsError } =
+          await supabase
+            .from("quizzes")
+            .select("id,title,created_at,quiz_questions(count)")
+            .eq("subject_id", subjectData.id)
+            .eq("status", "approved")
+            .order("created_at", { ascending: false })
+            .limit(200);
+        if (subjectExamsError) throw subjectExamsError;
+        setSubjectExams(
+          (
+            (subjectExamsData || []) as Array<{
+              id: string;
+              title: string;
+              created_at: string | null;
+              quiz_questions?: { count: number }[];
+            }>
+          ).map((row) => ({
+            id: row.id,
+            title: row.title,
+            created_at: row.created_at,
+            questionCount: Number(row.quiz_questions?.[0]?.count ?? 0),
+          })),
+        );
 
         // If lectureIdParam is present, select that lecture automatically
         if (lectureIdParam) {
@@ -492,6 +523,15 @@ export default function SubjectPage() {
           onBackToSubjects={() => router.push(`/${locale}/subjects`)}
           onEditSubject={() => {}} // Handle edit subject
           onAddLecture={() => setShowAddLectureForm(true)}
+          onAddExam={() => {
+            if (isAdmin) {
+              router.push(`/${locale}/quizzes`);
+            }
+          }}
+          onPlayExam={(examId: string) => {
+            router.push(`/${locale}/quiz-play/${examId}`);
+          }}
+          exams={subjectExams}
           onSelectLecture={(key) => {
             const lecUi = lectureIndex.find((l) => l.key === key);
             if (!lecUi) return;
