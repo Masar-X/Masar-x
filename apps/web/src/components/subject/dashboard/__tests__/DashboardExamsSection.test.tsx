@@ -42,6 +42,7 @@ const t = (key: string): string => {
   const table: Record<string, string> = {
     exams: "Exams",
     noSubjectExams: "No exams available for this subject yet.",
+    questions: "Questions",
     startChallenge: "Start Challenge",
     addExam: "Add Exam",
     "exam.questions": "Questions",

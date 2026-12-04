@@ -85,7 +85,7 @@ export function DashboardExamsSection({
                 </h3>
               </div>
               <div className="text-xs font-bold text-slate-500 dark:text-slate-400">
-                {exam.questionCount} {tSubjectPage("exam.questions")}
+                {exam.questionCount} {tSubjectPage("questions")}
               </div>
               <button
                 onClick={() => onPlayExam(exam.id)}
