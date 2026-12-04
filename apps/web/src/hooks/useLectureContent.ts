@@ -22,6 +22,8 @@ export interface ContentItem {
 interface UseLectureContentProps {
   show: boolean;
   subject: string;
+  /** Spec 068 (#437): subject uuid anchor (spec-038) — quizzes scope by it when present. */
+  subjectId?: string | null;
   lecture: { id: string; lecture_key: string } | null;
   lecturesIndex: { id: string; title: string; lecture_key: string }[];
 }
@@ -29,6 +31,7 @@ interface UseLectureContentProps {
 export function useLectureContent({
   show,
   subject,
+  subjectId,
   lecture,
   lecturesIndex,
 }: UseLectureContentProps) {
@@ -61,11 +64,12 @@ export function useLectureContent({
           table: "summaries" | "videos" | "files" | "quizzes",
           select: string,
           limit: number,
+          subjectScope: { column: string; value: string },
         ): Promise<Omit<ContentItem, "type">[]> => {
           const scoped = await supabase
             .from(table)
             .select(select)
-            .eq("subject", subject)
+            .eq(subjectScope.column, subjectScope.value)
             .or(lectureFilter)
             .order("created_at", { ascending: false })
             .limit(limit);
@@ -80,7 +84,7 @@ export function useLectureContent({
           const broad = await supabase
             .from(table)
             .select(select)
-            .eq("subject", subject)
+            .eq(subjectScope.column, subjectScope.value)
             .order("created_at", { ascending: false })
             .limit(limit);
           if (broad.error) throw broad.error;
@@ -93,21 +97,30 @@ export function useLectureContent({
               "summaries",
               "id,title,subject,status,created_at,lecture_key,lecture_id",
               400,
+              { column: "subject", value: subject },
             ),
             fetchTable(
               "videos",
               "id,title,subject,url,language,created_at,lecture_key,lecture_id",
               400,
+              { column: "subject", value: subject },
             ),
             fetchTable(
               "files",
               "id,title,subject,file_url,description,created_at,lecture_key,lecture_id",
               400,
+              { column: "subject", value: subject },
             ),
+            // Spec 068 (#437): exams anchor on subject_id (uuid) when the page
+            // resolved the subject row — the subject-text match drops rows on
+            // name/locale drift. videos/files keep text scoping (no uuid column).
             fetchTable(
               "quizzes",
               "id,title,subject,description,created_at,lecture_key,lecture_id",
               500,
+              subjectId
+                ? { column: "subject_id", value: subjectId }
+                : { column: "subject", value: subject },
             ),
           ]);
 
@@ -159,7 +172,7 @@ export function useLectureContent({
     }
 
     fetchAll();
-  }, [lecture, lectureKey, lecturesIndex, show, subject]);
+  }, [lecture, lectureKey, lecturesIndex, show, subject, subjectId]);
 
   return {
     loading,

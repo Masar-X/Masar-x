@@ -65,6 +65,9 @@ export default function SubjectPage() {
     lecture_label?: string | null;
   } | null>(null);
   const [subjectLectures, setSubjectLectures] = useState<SubjectLecture[]>([]);
+  // Spec 068 (#437): the resolved subject row's uuid — the quizzes fetch
+  // anchors on it so exam linkage survives name/locale drift.
+  const [subjectId, setSubjectId] = useState<string | null>(null);
 
   // Video and Progress State
   const [activeVideoUrl, setActiveVideoUrl] = useState<string | null>(null);
@@ -98,6 +101,7 @@ export default function SubjectPage() {
     useLectureContent({
     show: !!selectedLectureForContent,
     subject: normalizedSubjectName,
+    subjectId,
     lecture: selectedLectureForContent,
     lecturesIndex: lecturesIndexForHook,
   });
@@ -148,6 +152,7 @@ export default function SubjectPage() {
       if (subjectError) throw subjectError;
 
       if (subjectData) {
+        setSubjectId(subjectData.id);
         setDashboardData({
           name: subjectData.name,
           nameEn: subjectData.name_en || null,
@@ -307,17 +312,25 @@ export default function SubjectPage() {
     [user, completedContent, t],
   );
 
-  const handleViewContent = useCallback((item: ContentItem) => {
-    if (item.type === "video") {
-      setActiveVideoUrl(item.url || null);
-      setActiveVideoTitle(item.title);
-      // Scroll to top to see video player
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    } else if (item.file_url) {
-      trackFileDownload({ id: item.id, title: item.title, fileUrl: item.file_url });
-      window.open(item.file_url, "_blank", "noopener,noreferrer");
-    }
-  }, []);
+  // Spec 068 (#437): quiz items previously fell through (video/file only) —
+  // the lecture panel's "Start Challenge" was a silent no-op. Route them to
+  // the same /quiz-play/[quizId] flow the global exams page uses.
+  const handleViewContent = useCallback(
+    (item: ContentItem) => {
+      if (item.type === "quiz" && item.id) {
+        router.push(`/${locale}/quiz-play/${item.id}`);
+      } else if (item.type === "video") {
+        setActiveVideoUrl(item.url || null);
+        setActiveVideoTitle(item.title);
+        // Scroll to top to see video player
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } else if (item.file_url) {
+        trackFileDownload({ id: item.id, title: item.title, fileUrl: item.file_url });
+        window.open(item.file_url, "_blank", "noopener,noreferrer");
+      }
+    },
+    [locale, router],
+  );
 
   // Shape the desktop workspace input from the subject lectures list.
   // Counts are omitted — the upstream subject fetch doesn't carry them,
