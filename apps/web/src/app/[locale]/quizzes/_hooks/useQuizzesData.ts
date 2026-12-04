@@ -3,18 +3,24 @@ import { supabase } from "@/lib/supabase";
 import { queryCache, cacheTTL } from "@/lib/queryCache";
 import { logger } from "@/lib/logger";
 import type { Quiz, Summary } from "@/types/database";
+import type { LectureOption } from "@/components/quizzes/quiz-form/types";
 import type { QuizFormData } from "../_types";
 
 export function useQuizzesData(props: {
   isAdmin: boolean;
   summarySubject: string;
   summaryDepartment: string;
+  /** Spec 068 (#437): the form's chosen subject uuid — drives the lecture options. */
+  formSubjectId?: string | null;
 }) {
-  const { isAdmin, summarySubject, summaryDepartment } = props;
+  const { isAdmin, summarySubject, summaryDepartment, formSubjectId } = props;
 
   const [quizzes, setQuizzes] = useState<Quiz[]>([]);
   const [loading, setLoading] = useState(true);
   const [summaries, setSummaries] = useState<Summary[]>([]);
+  // Spec 068 (#437): lectures of the chosen subject — feeds the form's
+  // optional lecture-link select (the summaries-select data pattern).
+  const [lectures, setLectures] = useState<LectureOption[]>([]);
 
   const loadQuizzes = useCallback(
     async (skipCache = false) => {
@@ -88,6 +94,41 @@ export function useQuizzesData(props: {
     fetchSummaries();
   }, [fetchSummaries]);
 
+  useEffect(() => {
+    let cancelled = false;
+    async function loadLectures() {
+      if (!formSubjectId) {
+        setLectures([]);
+        return;
+      }
+      try {
+        const { data, error } = await supabase
+          .from("subject_lectures")
+          .select("id,lecture_label,order_index")
+          .eq("subject_id", formSubjectId)
+          .order("order_index", { ascending: true });
+        if (error) throw error;
+        if (!cancelled) {
+          setLectures(
+            (data || []).map(
+              (l: { id: string; lecture_label: string }) => ({
+                id: l.id,
+                label: l.lecture_label,
+              }),
+            ),
+          );
+        }
+      } catch (err) {
+        logger.error("Failed to load subject lectures:", err);
+        if (!cancelled) setLectures([]);
+      }
+    }
+    loadLectures();
+    return () => {
+      cancelled = true;
+    };
+  }, [formSubjectId]);
+
   const saveQuiz = useCallback(
     async (args: {
       userId: string;
@@ -122,6 +163,12 @@ export function useQuizzesData(props: {
             description: fullDescription,
             summary_id: formData.summaryId || null,
             duration_seconds: durationSeconds,
+            // Spec 068 (#437): anchor the exam on the subject (+ optional
+            // lecture). The subject text feeds the spec-038 sync trigger;
+            // subject_id/lecture_id are written directly.
+            subject: formData.subject || null,
+            subject_id: formData.subjectId || null,
+            lecture_id: formData.lectureId || null,
           })
           .eq("id", editingQuiz.id);
 
@@ -167,6 +214,10 @@ export function useQuizzesData(props: {
           user_id: userId,
           source_type: "manual",
           duration_seconds: durationSeconds,
+          // Spec 068 (#437): subject/lecture anchoring (see the update branch).
+          subject: formData.subject || null,
+          subject_id: formData.subjectId || null,
+          lecture_id: formData.lectureId || null,
           // Admin-authored content should not need self-moderation; student
           // submissions keep the DB default 'pending'.
           status: "approved",
@@ -256,6 +307,8 @@ export function useQuizzesData(props: {
       year,
       semester,
       subject,
+      subjectId: quiz.subject_id || "",
+      lectureId: quiz.lecture_id || "",
       summaryId: quiz.summary_id || "",
       questions: (questions || []).map(
         (q: NonNullable<typeof questions>[number]) => {
@@ -293,6 +346,7 @@ export function useQuizzesData(props: {
     loadQuizzes,
     summaries,
     setSummaries,
+    lectures,
     fetchSummaries,
     saveQuiz,
     loadQuizForEdit,

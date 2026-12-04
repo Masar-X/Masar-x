@@ -208,6 +208,36 @@ describe("error handling", () => {
   });
 });
 
+describe("subject_id scoping (spec 068)", () => {
+  it("scopes the quizzes fetch by subject_id while other tables stay on subject text", async () => {
+    for (const t of tables) {
+      chain.respondWith(
+        { data: [mkRow(`${t}-1`)], error: null },
+        { table: t, method: "limit" },
+      );
+    }
+
+    const { result } = renderHook(() =>
+      useLectureContent(base({ subjectId: "sub-uuid-1" })),
+    );
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    // Quizzes anchor on the uuid; summaries/videos/files keep text scoping
+    // (videos/files have no subject_id column).
+    expect(
+      chain.calls.find((c) => c.table === "quizzes" && c.method === "eq")!.args,
+    ).toEqual(["subject_id", "sub-uuid-1"]);
+    expect(
+      chain.calls.find((c) => c.table === "summaries" && c.method === "eq")!.args,
+    ).toEqual(["subject", "math"]);
+    // Lecture scoping is unchanged (ANDed with the subject anchor).
+    expect(
+      chain.calls.find((c) => c.table === "quizzes" && c.method === "or")!.args,
+    ).toEqual(["lecture_id.eq.lec-1,lecture_key.eq.ch-1"]);
+    expect(result.current.quizzes.map((r) => r.id)).toEqual(["quizzes-1"]);
+  });
+});
+
 describe("guards", () => {
   it("does not fetch when hidden, subject is empty, or lecture is null", async () => {
     renderHook(() =>

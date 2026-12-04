@@ -103,6 +103,8 @@
   "selectDepartment": "Select Department",
   "selectSubject": "Select Subject",
   "linkSummary": "Link to Summary (Optional)",
+  "linkLecture": "Link to Lecture (Optional)",
+  "selectLecture": "Select a Lecture",
   "selectSummary": "Select a Summary",
   "examDescription": "Exam Description (Optional)",
   "questionPlaceholder": "Type the question here...",

@@ -2,6 +2,8 @@ import { motion } from "framer-motion";
 import { DashboardHero } from "./dashboard/DashboardHero";
 import { DashboardStats } from "./dashboard/DashboardStats";
 import { DashboardLectureList } from "./dashboard/DashboardLectureList";
+import { DashboardExamsSection } from "./dashboard/DashboardExamsSection";
+import type { SubjectExamItem } from "./dashboard/DashboardExamsSection";
 
 type LectureIndexItem = {
   key: string;
@@ -33,10 +35,14 @@ export function SubjectDashboard(props: {
   normalizedSubjectName: string;
   dashboardData: DashboardData;
   lectureIndex: LectureIndexItem[];
+  /** Spec 068 (#437): subject-level exams, incl. lecture-less midterms/finals. */
+  exams: SubjectExamItem[];
   tSubjectPage: (key: string) => string;
   onBackToSubjects: () => void;
   onEditSubject: () => void;
   onAddLecture: () => void;
+  onAddExam: () => void;
+  onPlayExam: (examId: string) => void;
   onSelectLecture: (lectureKey: string) => void;
 }) {
   const {
@@ -45,10 +51,13 @@ export function SubjectDashboard(props: {
     normalizedSubjectName,
     dashboardData,
     lectureIndex,
+    exams,
     tSubjectPage,
     onBackToSubjects,
     onEditSubject,
     onAddLecture,
+    onAddExam,
+    onPlayExam,
     onSelectLecture,
   } = props;
 
@@ -92,6 +101,14 @@ export function SubjectDashboard(props: {
         tSubjectPage={tSubjectPage}
         onAddLecture={onAddLecture}
         onSelectLecture={onSelectLecture}
+      />
+
+      <DashboardExamsSection
+        isAdmin={isAdmin}
+        exams={exams}
+        tSubjectPage={tSubjectPage}
+        onAddExam={onAddExam}
+        onPlayExam={onPlayExam}
       />
     </motion.div>
   );
