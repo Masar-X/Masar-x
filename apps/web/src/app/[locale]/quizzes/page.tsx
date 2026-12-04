@@ -125,6 +125,7 @@ function QuizDashboardInternal() {
     loading,
     loadQuizzes,
     summaries,
+    lectures,
     saveQuiz,
     loadQuizForEdit,
     deleteQuiz,
@@ -132,6 +133,7 @@ function QuizDashboardInternal() {
     isAdmin,
     summarySubject: formData.subject,
     summaryDepartment: formData.department,
+    formSubjectId: formData.subjectId,
   });
 
   const { handleImport } = useQuizImport({
@@ -299,6 +301,7 @@ function QuizDashboardInternal() {
           filteredSubjectsForForm={filteredSubjectsForForm}
           allSubjects={allSubjects}
           summaries={summaries}
+          lectures={lectures}
           onAddQuestion={addQuestion}
           onDeleteQuestion={deleteQuestion}
           onUpdateQuestion={updateQuestion}
@@ -316,6 +319,8 @@ function QuizDashboardInternal() {
               year: "",
               semester: "",
               subject: "",
+              subjectId: "",
+              lectureId: "",
               summaryId: "",
               questions: [
                 {
