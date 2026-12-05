@@ -2,6 +2,10 @@ import { NextResponse, type NextRequest } from "next/server";
 import createMiddleware from "next-intl/middleware";
 import { defineRouting } from "next-intl/routing";
 
+// Context7 Ask (spec 068): append `Link … rel="search"`. Single-sourced from
+// masarx-shared/context7. See addSecurityHeaders.
+import { context7LinkHeaderValue } from "masarx-shared/context7";
+
 import { updateSession } from "./lib/supabase/proxy";
 import { logger } from "./lib/logger";
 import { isDesktopHostForbidden, isLocalHost } from "./lib/desktop-host";
@@ -111,7 +115,8 @@ export function getCspHeader(nonce: string, host: string | null = null): string 
   return cspDirectives.join("; ");
 }
 
-function addSecurityHeaders(response: NextResponse, nonce: string, host: string | null = null): void {
+// spec 040 exported-for-tests pattern; also unit-tested for Context7 (spec 068).
+export function addSecurityHeaders(response: NextResponse, nonce: string, host: string | null = null): void {
   // CSP with nonce. Pass the request Host so we can suppress
   // `upgrade-insecure-requests` for the desktop's loopback server (see
   // getCspHeader).
@@ -126,6 +131,15 @@ function addSecurityHeaders(response: NextResponse, nonce: string, host: string 
     "Permissions-Policy",
     "camera=(), microphone=(), geolocation=()",
   );
+
+  // Context7 Ask (spec 068): advertise the search endpoint on EVERY page
+  // response. `append` (never `set`) so we sit NEXT TO any existing `Link`
+  // header — next-intl emits `rel="alternate"` hreflang links and React/Next
+  // emit `rel="preload"`/`rel="preconnect"`; replacing them would break i18n
+  // and resource hints. Requirement suggests next.config `headers()`, but Next
+  // 16 `headers()` has no append and last-match-wins for the same key, which
+  // would clobber those existing `Link` headers; proxy-append is correct.
+  response.headers.append("Link", context7LinkHeaderValue());
 }
 
 // Set-Cookie values must move one header at a time: `headers.get("set-cookie")`

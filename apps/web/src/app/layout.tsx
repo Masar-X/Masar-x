@@ -17,6 +17,12 @@ import {
   resolveFacultyPresetIdFromEnv,
   type FacultyPresetId,
 } from "masarx-shared";
+import {
+  CONTEXT7_SITE_KEY,
+  CONTEXT7_SITE_VERIFICATION_META_NAME,
+  context7PageIndexSentence,
+  context7SearchSentence,
+} from "masarx-shared/context7";
 
 import { getTranslations } from "next-intl/server";
 import { getLocale } from "next-intl/server";
@@ -141,6 +147,12 @@ export default async function RootLayout({
       className="html-overflow-clip"
     >
       <head>
+        {/* Context7 Ask (spec 068): site verification. Server-rendered on every
+            page; no visible content. Built from masarx-shared/context7. */}
+        <meta
+          name={CONTEXT7_SITE_VERIFICATION_META_NAME}
+          content={CONTEXT7_SITE_KEY}
+        />
         <ThemeScript
           siteUrl={SITE_URL}
           assistantName={assistantName}
@@ -151,6 +163,17 @@ export default async function RootLayout({
         className={`${fontVariable} min-h-dvh-safe bg-slate-50 dark:bg-brand-navy antialiased`}
         suppressHydrationWarning
       >
+        {/* Context7 Ask (spec 068): hidden note at the very top of <body>.
+            Server-rendered; NOT client-side JS. `.sr-only` + aria-hidden →
+            invisible to people and screen readers; agents reading the page as
+            text see it. `data-context7-ask` is required. Verbatim Context7
+            content; not user-facing, so intentionally not i18n (invariant I3),
+            and no visible content is added. */}
+        <blockquote data-context7-ask="true" aria-hidden="true" className="sr-only">
+          <h2>Search</h2>
+          <p>{context7PageIndexSentence(SITE_URL)}</p>
+          <p>{context7SearchSentence()}</p>
+        </blockquote>
         {children}
       </body>
     </html>
