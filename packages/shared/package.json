@@ -16,6 +16,7 @@
     "./schedules": "./src/schedules/index.ts",
     "./ai": "./src/ai/index.ts",
     "./ai/*": "./src/ai/*",
+    "./context7": "./src/context7.ts",
     "./i18n": "./src/i18n/index.ts",
     "./format": "./src/format/index.ts",
     "./lectures": "./src/lectures/index.ts",
