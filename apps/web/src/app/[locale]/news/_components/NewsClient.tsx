@@ -412,7 +412,7 @@ function NewsClient({
 
               {/* AI Summary */}
               {item.summary && (
-                <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-4 mb-4 border-l-4 border-blue-400">
+                <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-4 mb-4 border-s-4 border-blue-400">
                   <div className="flex items-center gap-2 mb-2">
                     <Sparkles className="w-4 h-4 text-blue-600" />
                     <span className="text-sm font-medium text-blue-800 dark:text-blue-300">
