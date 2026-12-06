@@ -56,7 +56,10 @@ const makeSupabase = ({
       select: () => builder,
       eq: () => builder,
       single: async () => ({ data: table === 'profiles' ? profiles : null, error: null }),
-      maybeSingle: async () => ({ data: table === 'admins' ? admins : null, error: null }),
+      maybeSingle: async () => ({
+        data: table === 'profiles' ? profiles : table === 'admins' ? admins : null,
+        error: null,
+      }),
     };
     return builder;
   });

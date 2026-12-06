@@ -1,7 +1,5 @@
 import { NextResponse } from 'next/server';
-import { requireAuthenticatedUser } from '@/lib/api-auth';
-import { isAdminRole } from '@/lib/auth/roles';
-import { createClient } from '@/lib/supabase/server';
+import { requireAdminUser } from '@/lib/api-auth';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { getAdminMetrics } from '@/lib/metrics';
 import { logger } from '@/lib/logger';
@@ -24,26 +22,20 @@ import { logger } from '@/lib/logger';
 const TREND_DAYS = 14;
 
 export async function GET() {
-  const auth = await requireAuthenticatedUser();
+  // Security-hardening audit: this route's gate narrowed to admins-rows only
+  // while proxy.ts/actions trusted app_metadata OR the table — two different
+  // "admin" definitions. It now shares the single policy via
+  // `requireAdminUser` (verified session + app_metadata.role OR admins row,
+  // failing closed).
+  const auth = await requireAdminUser();
   if (!('user' in auth)) return auth.response;
-
-  const supabase = await createClient();
-  const { data: adminRow } = await supabase
-    .from('admins')
-    .select('role')
-    .eq('user_id', auth.user.id)
-    .maybeSingle();
-
-  if (!adminRow || !isAdminRole(adminRow.role)) {
-    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-  }
 
   const snapshot = await getAdminMetrics();
 
   // ai_chat_messages RLS is owner-only (auth.uid() = user_id), so reading
   // through the cookie client scoped every count to the viewing admin's own
-  // chats (audit H24). The caller is already verified as an admin via the
-  // admins-table row above; these two reads are the only service-role uses
+  // chats (audit H24). The caller is already verified as an admin via
+  // requireAdminUser above; these two reads are the only service-role uses
   // in the route, and neither returns row payloads to the client.
   const admin = getSupabaseAdmin();
 

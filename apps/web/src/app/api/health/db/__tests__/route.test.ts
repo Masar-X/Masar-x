@@ -18,6 +18,11 @@ const SECRET = 'health-secret';
 const req = (headers: Record<string, string> = {}) =>
   new Request('https://masarx.example/api/health/db', { headers });
 
+// Secret-less open access is loopback-gated (security-hardening audit) — the
+// dev convenience URL must resolve to a loopback host.
+const devReq = (headers: Record<string, string> = {}) =>
+  new Request('http://127.0.0.1:3000/api/health/db', { headers });
+
 /** PostgREST head-probe builder: `from().select(id, {head}).limit(1)`. */
 const mockAdminProbe = (result: { data: unknown; error: unknown }) => {
   const limit = vi.fn(async () => result);
@@ -52,8 +57,24 @@ describe('isAuthorized — env matrix', () => {
     expect(isAuthorized(req({ authorization: 'Bearer guess' }))).toBe(false);
   });
 
-  it('dev/preview stays open without a secret', () => {
+  it('secret-less access on a public host is now CLOSED (loopback gate)', () => {
+    // NODE_ENV=test was stubbed in beforeEach — never grants the secret-less path.
+    expect(isAuthorized(req())).toBe(false);
+  });
+
+  it('secret-less access stays open on a loopback-bound request', () => {
+    expect(isAuthorized(devReq())).toBe(true);
+  });
+
+  it('secret-less access opens through the desktop loopback marker', () => {
+    vi.stubEnv('MASARX_DESKTOP_LOOPBACK', '1');
     expect(isAuthorized(req())).toBe(true);
+  });
+
+  it('the desktop loopback marker never overrides the production fail-closed gate', () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('MASARX_DESKTOP_LOOPBACK', '1');
+    expect(isAuthorized(req())).toBe(false);
   });
 
   it('accepts the exact bearer token when configured', () => {
@@ -86,10 +107,17 @@ describe('GET — probe contract', () => {
     expect(getSupabaseAdminMock).not.toHaveBeenCalled();
   });
 
+  it('returns 403 for a secret-less non-loopback caller even outside production', async () => {
+    // Security-hardening audit: the loopback gate on the GET path.
+    const res = await GET(req());
+    expect(res.status).toBe(403);
+    expect(getSupabaseAdminMock).not.toHaveBeenCalled();
+  });
+
   it('reports healthy with probe=supabase-rest on a clean round-trip', async () => {
     mockAdminProbe({ data: null, error: null });
 
-    const res = await GET(req());
+    const res = await GET(devReq());
     expect(res.status).toBe(200);
 
     const body = await res.json();
@@ -104,7 +132,7 @@ describe('GET — probe contract', () => {
   it('reports unhealthy with the PostgREST error fields on probe failure', async () => {
     mockAdminProbe({ data: null, error: { message: 'relation missing', code: '42P01' } });
 
-    const res = await GET(req());
+    const res = await GET(devReq());
     expect(res.status).toBe(500);
 
     const body = await res.json();
@@ -118,7 +146,7 @@ describe('GET — probe contract', () => {
   it('issues exactly one head probe against profiles', async () => {
     const { from, select, limit } = mockAdminProbe({ data: null, error: null });
 
-    await GET(req());
+    await GET(devReq());
     expect(from).toHaveBeenCalledWith('profiles');
     expect(select).toHaveBeenCalledWith('id', { head: true });
     expect(limit).toHaveBeenCalledWith(1);
@@ -129,7 +157,7 @@ describe('GET — probe contract', () => {
       throw new Error('Supabase admin client requires NEXT_PUBLIC_SUPABASE_URL');
     });
 
-    const res = await GET(req());
+    const res = await GET(devReq());
     expect(res.status).toBe(500);
 
     const body = await res.json();
