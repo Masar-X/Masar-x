@@ -206,7 +206,7 @@ export function QuizQuestionEditor(props: {
                     />
                 </div>
                 {option && (
-                  <div className="mr-8 text-sm p-2 bg-blue-50/50 dark:bg-blue-900/10 rounded-lg border border-blue-100/30 dark:border-blue-800/30">
+                  <div className="me-8 text-sm p-2 bg-blue-50/50 dark:bg-blue-900/10 rounded-lg border border-blue-100/30 dark:border-blue-800/30">
                     <LatexRenderer text={option} className="whitespace-pre-wrap" />
                   </div>
                 )}

@@ -1,10 +1,27 @@
-# 14 — Docs media (guides, before/after, AI illustrations)
+# 14 — Docs media & PR visual evidence (zero-bloat media policy, 2026-12-06)
 
-When a PR or spec benefits from visual material — perf-wave before/after pairs, UI-spec mockups, guide figures, brand-consistent illustrations — produce it into [`docs/media/`](../../media/) instead of leaving docs text-only. The convention, honesty rules, and budget live in [`docs/media/README.md`](../../media/README.md); this page is the agent-facing how-to.
+Two different things used to share one convention — PR verification screenshots and permanent documentation assets. They have opposite storage requirements and are now separated:
 
-## When to produce media
+- **PR verification evidence is ephemeral** → never enters git history (binaries in git are kept forever; every clone pays for every historical PR's screenshots).
+- **Documentation assets (guide figures, illustrations, mockups) are permanent** → curated, budgeted (≤ ~500 KB), and committed under [`docs/media/`](../../media/); honesty rules live in [`docs/media/README.md`](../../media/README.md); this page is the agent-facing how-to.
 
-- **Visual PRs deserve visual evidence**: layout/theme changes, desktop-shell work, sidenav/footer work → a before/after pair beats prose.
+## PR visual evidence (I17) — never commit, always link
+
+Any PR that changes web UI/layout/styling runs Playwright E2E for the touched flows (`ar`/`en`, desktop + mobile where relevant). Where the evidence lives:
+
+1. **Primary — preview + CI artifacts**: link the **Vercel Preview URL** and the exact routes changed in the PR description; the e2e workflow's screenshot/`playwright-report` artifacts (auto-expiring — the retention is the feature) carry the raw runs.
+2. **Inline Before/After images in the PR body** — only with permanent HTTPS URLs:
+   - GitHub `user-attachments` (drag-and-drop in the web UI — the human path),
+   - SHA-pinned raw assets already committed on the branch: `https://raw.githubusercontent.com/Masar-X/Masar-x/<full-commit-sha>/docs/media/<file>.png` — renders before merge and survives branch deletion (pattern proven on PR #443),
+   - an owner-approved asset bucket (e.g. R2/Supabase Storage `pr-evidence/`).
+3. **Never**:
+   - repo-relative paths in a PR description (`docs/media/…`) — GitHub resolves PR-body relative paths against the **default branch**, so they render as broken images until merge (hit 2026-12-06, PR #443);
+   - new commits under `docs/media/` (or any tracked path) for PR verification — git history keeps binaries forever, and every future clone pays for them.
+
+Agents note: `gh` has no user-attachments upload; the agent-workable inline paths are SHA-pinned raw URLs or a CI-artifact link. Legacy `docs/media/<slug>-before/after.png` pairs stay until the touching spec prunes them; **do not add new ones** (PR #443's 8 pairs are the last of the old convention).
+
+## Documentation assets (docs/media/) — curated and committed
+
 - **Specs proposing UI changes** → a generated mockup (`-illustration` or `-mockup` naming) makes the intent reviewable before any code.
 - **Guides/docs explaining flows** → a figure where a paragraph would need three paragraphs.
 - Perf measurements: prefer real numbers/screenshots (Lighthouse, traces) — generated images never substitute measurement evidence.

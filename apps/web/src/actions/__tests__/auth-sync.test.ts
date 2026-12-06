@@ -58,7 +58,7 @@ const existingProfile = (profile: Record<string, unknown> | null) =>
   );
 
 const insertResult = (error: { message: string; code?: string } | null = null) =>
-  chain.respondWith({ data: null, error }, { table: 'profiles', method: 'insert' });
+  chain.respondWith({ data: null, error }, { table: 'profiles', method: 'upsert' });
 
 const profilesCalls = () => chain.calls.filter((c) => c.table === 'profiles');
 
@@ -100,18 +100,21 @@ describe('create path (no existing profile)', () => {
     existingProfile(null);
   });
 
-  it('inserts a profile from the OAuth metadata', async () => {
+  it('upserts a profile from the OAuth metadata (race-safe, ignoreDuplicate on conflict)', async () => {
     insertResult();
 
     const result = await syncUserProfile();
     expect(result).toEqual({ success: true });
 
-    const insert = profilesCalls().find((c) => c.method === 'insert');
+    const insert = profilesCalls().find((c) => c.method === 'upsert');
     expect(insert?.args[0]).toEqual({
       id: 'u-sync',
       full_name: 'Fote Owner',
       avatar_url: 'https://cdn.example/a.png',
     });
+    // Security-hardening audit: the create path is a race-free upsert —
+    // `handle_new_user` can create the row between the SELECT and the write.
+    expect(insert?.args[1]).toEqual({ onConflict: 'id', ignoreDuplicates: true });
     expect(revalidatePathMock).toHaveBeenCalledWith('/', 'layout');
   });
 
@@ -121,7 +124,7 @@ describe('create path (no existing profile)', () => {
 
     await syncUserProfile();
 
-    const insert = profilesCalls().find((c) => c.method === 'insert');
+    const insert = profilesCalls().find((c) => c.method === 'upsert');
     expect(insert?.args[0]).toMatchObject({ full_name: 'Only Name' });
   });
 
@@ -131,7 +134,7 @@ describe('create path (no existing profile)', () => {
 
     await syncUserProfile();
 
-    const insert = profilesCalls().find((c) => c.method === 'insert');
+    const insert = profilesCalls().find((c) => c.method === 'upsert');
     expect(insert?.args[0]).toEqual({ id: 'u-sync', full_name: null, avatar_url: null });
   });
 
@@ -201,7 +204,7 @@ describe('selective-merge path (existing profile)', () => {
     const result = await syncUserProfile();
     expect(result).toEqual({ success: true });
     expect(profilesCalls().some((c) => c.method === 'update')).toBe(false);
-    expect(profilesCalls().some((c) => c.method === 'insert')).toBe(false);
+    expect(profilesCalls().some((c) => c.method === 'upsert')).toBe(false);
     // The cache is still refreshed even on a no-op sync.
     expect(revalidatePathMock).toHaveBeenCalledWith('/', 'layout');
   });

@@ -90,7 +90,7 @@ export function SemesterAdminControl() {
               disabled={loading || applying}
               aria-pressed={value === semester}
               className={`px-3 py-1.5 rounded-md text-sm font-bold transition-[background-color,color,transform] duration-200 disabled:opacity-60 ${
-                index > 0 ? "ml-0.5" : ""
+                index > 0 ? "ms-0.5" : ""
               } ${
                 value === semester
                   ? "bg-blue-600 text-white shadow-xs scale-105"

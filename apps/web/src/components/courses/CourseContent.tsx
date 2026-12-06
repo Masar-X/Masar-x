@@ -87,7 +87,7 @@ export function CourseContent({
         <CardHeader>
           <CardTitle className="flex items-center justify-between">
             <div className="flex items-center">
-              <FileText className="w-5 h-5 ml-2 text-blue-600" />
+              <FileText className="w-5 h-5 ms-2 text-blue-600" />
               {t("content.summariesTitle")}
             </div>
             {isInstructor && (
@@ -153,7 +153,7 @@ export function CourseContent({
         <CardHeader>
           <CardTitle className="flex items-center justify-between">
             <div className="flex items-center">
-              <Video className="w-5 h-5 ml-2 text-red-600" />
+              <Video className="w-5 h-5 ms-2 text-red-600" />
               {t("content.videosTitle")}
             </div>
             {isInstructor && (
@@ -233,7 +233,7 @@ export function CourseContent({
         <CardHeader>
           <CardTitle className="flex items-center justify-between">
             <div className="flex items-center">
-              <Download className="w-5 h-5 ml-2 text-green-600" />
+              <Download className="w-5 h-5 ms-2 text-green-600" />
               {t("files.title")}
             </div>
             {isInstructor && (

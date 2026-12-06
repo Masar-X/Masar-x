@@ -200,12 +200,12 @@ export const AddCourseModal: FC<AddCourseModalProps> = ({
             <Button onClick={handleSave} disabled={saving}>
               {saving ? (
                 <>
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  <Loader2 className="w-4 h-4 me-2 animate-spin" />
                   {tCourses("savingInProgress")}
                 </>
               ) : (
                 <>
-                  <Save className="w-4 h-4 mr-2" />
+                  <Save className="w-4 h-4 me-2" />
                   {editingCourse ? tCourses("update") : tCourses("create")}
                 </>
               )}

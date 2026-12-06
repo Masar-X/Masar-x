@@ -92,7 +92,7 @@ function SubjectDetailsContent() {
 
       <div className="relative group overflow-hidden rounded-[3rem] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl p-6 sm:p-10">
         <div className="flex flex-col lg:flex-row gap-8 items-center lg:items-start justify-between relative z-10">
-          <div className="flex-1 space-y-6 text-right">
+          <div className="flex-1 space-y-6 text-start">
             <h1 className="text-4xl sm:text-5xl font-black tracking-tight text-slate-900 dark:text-white leading-[1.1]">
               {category?.name || normalizedSlug}
             </h1>

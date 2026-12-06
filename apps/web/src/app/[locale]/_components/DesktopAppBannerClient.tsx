@@ -134,9 +134,7 @@ export function DesktopAppBannerClient({
               >
                 <span>{translations.secondaryCta}</span>
                 <ChevronRight
-                  className={`w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5 ${
-                    locale === "ar" ? "rotate-180" : ""
-                  }`}
+                  className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5 rtl:rotate-180"
                 />
               </Link>
             </>
@@ -149,9 +147,7 @@ export function DesktopAppBannerClient({
               <Icon className="w-3.5 h-3.5" />
               <span>{translations.allPlatformsCta}</span>
               <ChevronRight
-                className={`w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5 ${
-                  locale === "ar" ? "rotate-180" : ""
-                }`}
+                className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5 rtl:rotate-180"
               />
             </Link>
           )}

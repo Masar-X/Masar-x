@@ -28,13 +28,13 @@ export function EnrollmentFilters({
   return (
     <div className="flex flex-col md:flex-row gap-4 justify-between items-center">
       <div className="relative w-full md:w-96">
-        <Search className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
+        <Search className="absolute start-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
         <input
           type="text"
           placeholder={t("searchPlaceholder")}
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          className="w-full pr-10 pl-4 py-2 border rounded-lg dark:bg-gray-800 dark:border-gray-700 text-gray-900 dark:text-white"
+          className="w-full ps-10 pe-4 py-2 border rounded-lg dark:bg-gray-800 dark:border-gray-700 text-gray-900 dark:text-white"
         />
       </div>
       <div className="flex gap-2 w-full md:w-auto overflow-x-auto pb-2 md:pb-0">

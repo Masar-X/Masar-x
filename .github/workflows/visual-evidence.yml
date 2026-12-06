@@ -1,0 +1,144 @@
+name: Visual evidence
+
+# Zero-bloat PR media policy (AGENTS.md I17 / docs/agents/references/14-docs-media.md,
+# owner-directed 2026-12-06): PR verification screenshots are CI artifacts with
+# bounded retention — never commits. This workflow captures full-page screenshots
+# of the public pages against a production `next start` server whenever a PR
+# touches the web UI, uploads them as a 14-day artifact, and keeps ONE sticky
+# PR comment updated with the run/artifact links (no comment flooding).
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'apps/web/src/**'
+      - 'apps/web/scripts/visual-evidence.mjs'
+      - '.github/workflows/visual-evidence.yml'
+  workflow_dispatch:
+
+# One run per PR at a time — new pushes cancel the stale capture instead of
+# burning minutes on screenshots of a superseded tree.
+concurrency:
+  group: visual-evidence-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+# Least privilege: read the repo, write the sticky PR comment. No more.
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  screenshots:
+    name: visual-evidence
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Fork PRs never receive repository Variables — skip deterministically
+    # instead of failing on a check the contributor cannot fix (same guard
+    # and rationale as the required `e2e` job in ci.yml).
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    steps:
+      - name: Require public Supabase variables
+        if: ${{ vars.NEXT_PUBLIC_SUPABASE_URL == '' || vars.NEXT_PUBLIC_SUPABASE_ANON_KEY == '' }}
+        run: |
+          echo "::error::Set repository Variables NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY (Settings → Secrets and variables → Actions → Variables tab; public-by-design, NOT secrets) to enable the visual-evidence job."
+          exit 1
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 24
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install Playwright chromium
+        run: pnpm --filter web exec playwright install --with-deps chromium
+
+      # Placeholder envs EXCEPT the two public Supabase variables — identical
+      # to the required `e2e` job in ci.yml (NEXT_PUBLIC_* are inlined at
+      # build time; the anon key/URL are publishable-by-design client scope).
+      - name: Build web app
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME: cloudinary-cloud-name
+          NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET: cloudinary-upload-preset
+          NEXT_PUBLIC_SITE_URL: https://example.com
+          NEXT_PUBLIC_COLLEGE_NAME: CI
+          NEXT_PUBLIC_GA_ID: ""
+          ANALYZE: "false"
+          DATABASE_URL: postgresql://user:replace@localhost:5432/dbname
+          VERCEL_MCP_BYPASS_SECRET: replace-with-real-secret
+        run: pnpm --filter web build
+
+      - name: Start production server
+        run: |
+          nohup pnpm --filter web start > /tmp/next-start.log 2>&1 &
+          for _ in $(seq 1 60); do
+            curl -sf http://127.0.0.1:3000/ar > /dev/null && echo "server up (attempt $((SECONDS / 2)))" && exit 0
+            sleep 2
+          done
+          echo "server failed to start"; tail -50 /tmp/next-start.log; exit 1
+
+      - name: Capture full-page screenshots
+        env:
+          BASE_URL: http://127.0.0.1:3000
+          OUT_DIR: visual-evidence
+        run: node apps/web/scripts/visual-evidence.mjs
+
+      - name: Upload visual-evidence artifact (14-day retention)
+        id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: visual-evidence
+          path: visual-evidence/
+          if-no-files-found: error
+          retention-days: 14
+
+      # Sticky comment implemented with `gh api` (no third-party action to
+      # pin): find the comment carrying the marker, PATCH it, else POST one.
+      - name: Update sticky evidence comment
+        if: ${{ github.event_name == 'pull_request' && success() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          ARTIFACT_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts/${{ steps.upload.outputs.artifact-id }}
+          RETENTION_DAYS: 14
+        run: |
+          MARKER='<!-- visual-evidence:sticky -->'
+          BODY=$(cat <<MD
+          ${MARKER}
+          ## 📸 Visual evidence (auto-generated)
+
+          Full-page Playwright screenshots of the public pages on this PR tree (chromium; desktop 1280×900 + mobile 390×844):
+
+          | Route | Desktop | Mobile |
+          |---|---|---|
+          | /ar (home) | ✔ | ✔ |
+          | /en (home) | ✔ | ✔ |
+          | /ar/trw | ✔ | ✔ |
+          | /en/trw | ✔ | ✔ |
+          | /ar/materials | ✔ | ✔ |
+
+          - **Screenshots artifact (retention: ${RETENTION_DAYS} days):** ${ARTIFACT_URL}
+          - **Workflow run:** ${RUN_URL}
+
+          Per the zero-bloat media policy (docs/agents/references/14-docs-media.md) these never enter git history — this comment is updated in place on every push.
+          MD
+          )
+          COMMENT_ID=$(gh api "repos/$GH_REPO/issues/$PR_NUMBER/comments" --jq '.[] | select(.body | startswith("<!-- visual-evidence:sticky -->")) | .id' | head -n1)
+          if [ -n "$COMMENT_ID" ]; then
+            gh api -X PATCH "repos/$GH_REPO/issues/comments/$COMMENT_ID" -f body="$BODY" --silent
+            echo "updated sticky comment $COMMENT_ID"
+          else
+            gh api -X POST "repos/$GH_REPO/issues/$PR_NUMBER/comments" -f body="$BODY" --silent
+            echo "created sticky comment"
+          fi

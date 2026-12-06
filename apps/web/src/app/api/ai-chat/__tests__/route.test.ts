@@ -71,7 +71,7 @@ const authOk = (sessionToken: string | null = 'sess-tok-1') => {
 };
 
 const allowRateLimit = () =>
-  checkRateLimitMock.mockReturnValue({
+  checkRateLimitMock.mockResolvedValue({
     allowed: true,
     remaining: 9,
     resetTime: Date.now() + 60_000,
@@ -138,7 +138,7 @@ describe('auth + rate limit ordering', () => {
 
   it('returns 429 with Retry-After when the limit denies', async () => {
     authOk();
-    checkRateLimitMock.mockReturnValue({
+    checkRateLimitMock.mockResolvedValue({
       allowed: false,
       remaining: 0,
       resetTime: Date.now() + 30_000,
@@ -306,20 +306,27 @@ describe('upstream response passthrough', () => {
     await expect(res.text()).resolves.toBe('data: {"delta":"he"}\n\ndata: {"delta":"llo"}\n\n');
   });
 
-  it('JSON upstream: status + body forwarded unchanged', async () => {
+  it('JSON upstream error status is propagated with a sanitized proxy body (not the upstream payload)', async () => {
+    // Security-hardening audit: the raw upstream body used to be echoed
+    // verbatim (edge/Deno internals included). Status is preserved; the body
+    // is replaced with a machine-readable envelope.
+    fetchMock.mockResolvedValue(jsonResponse({ error: 'upstream broke', stack: 'at /src/index.ts:1' }, 502));
+
+    const res = await route.POST(post({ prompt: 'hi' }));
+    expect(res.status).toBe(502);
+    await expect(res.json()).resolves.toEqual({
+      error: 'ai_chat_upstream_error',
+      message: 'The upstream AI function returned an error.',
+      upstreamStatus: 502,
+    });
+  });
+
+  it('2xx JSON upstream bodies stay contract-preserving (echoed unchanged)', async () => {
     fetchMock.mockResolvedValue(jsonResponse({ reply: 'answer', extra: [1, 2] }, 200));
 
     const res = await route.POST(post({ prompt: 'hi' }));
     expect(res.status).toBe(200);
     await expect(res.json()).resolves.toEqual({ reply: 'answer', extra: [1, 2] });
-  });
-
-  it('JSON upstream error status is propagated (not swallowed as 200)', async () => {
-    fetchMock.mockResolvedValue(jsonResponse({ error: 'upstream broke' }, 502));
-
-    const res = await route.POST(post({ prompt: 'hi' }));
-    expect(res.status).toBe(502);
-    await expect(res.json()).resolves.toEqual({ error: 'upstream broke' });
   });
 
   it('a non-event-stream content-type never takes the SSE branch', async () => {

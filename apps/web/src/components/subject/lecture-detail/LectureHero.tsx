@@ -59,7 +59,7 @@ export function LectureHero(props: {
             className="group flex items-center justify-center w-12 h-12 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-brand-blue hover:text-brand-blue transition-all"
             title={backToSubjectsTitle}
           >
-            <ArrowRight className="w-6 h-6" />
+            <ArrowRight className="w-6 h-6 ltr:rotate-180" />
           </button>
           <button
             onClick={onBackToLectures}
@@ -124,7 +124,7 @@ export function LectureHero(props: {
             </motion.div>
 
             <motion.div layout className="lg:col-span-4 w-full">
-              <div className="lg:border-r lg:border-white/10 lg:pr-10 lg:pt-2">
+              <div className="lg:border-s lg:border-white/10 lg:pe-10 lg:pt-2">
                 <motion.h3
                   layout
                   className="text-lg font-black text-white/90 mb-5 hidden lg:block"

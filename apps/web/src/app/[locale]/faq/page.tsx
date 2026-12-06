@@ -67,7 +67,7 @@ export default function FaqPage() {
               <button
                 type="button"
                 onClick={() => setOpenId((prev) => (prev === item.id ? null : item.id))}
-                className="w-full flex items-center justify-between gap-4 p-5 sm:p-6 text-right"
+                className="w-full flex items-center justify-between gap-4 p-5 sm:p-6 text-start"
                 aria-expanded={isOpen}
                 aria-controls={`faq-panel-${item.id}`}
               >

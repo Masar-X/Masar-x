@@ -188,7 +188,7 @@ export default function SummaryDetailPage() {
         onClick={() => router.push("/")}
         className="flex items-center gap-2 text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white mb-6 transition-colors"
       >
-        <ArrowLeft className="w-5 h-5" />
+        <ArrowLeft className="w-5 h-5 rtl:rotate-180" />
         <span>{t("detail.backToList")}</span>
       </button>
 
@@ -249,7 +249,7 @@ export default function SummaryDetailPage() {
                 <div className="bg-brand-blue p-3 rounded-2xl shadow-lg shadow-brand-blue/20">
                   <FileText className="w-6 h-6 text-white" />
                 </div>
-                <div className="text-center sm:text-right">
+                <div className="text-center sm:text-start">
                   <p className="font-bold text-slate-900 dark:text-white text-lg">
                     {t("detail.pdf.title")}
                   </p>
@@ -276,7 +276,7 @@ export default function SummaryDetailPage() {
                 <div className="bg-green-600 p-3 rounded-2xl shadow-lg shadow-green-600/20">
                   <Play className="w-6 h-6 text-white" />
                 </div>
-                <div className="text-center sm:text-right">
+                <div className="text-center sm:text-start">
                   <p className="font-bold text-slate-900 dark:text-white text-lg">
                     {t("detail.quiz.title")}
                   </p>

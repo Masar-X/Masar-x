@@ -46,7 +46,7 @@ export function StarRatingInput({ rating, setRating }: StarRatingInputProps) {
           />
         </button>
       ))}
-      <span className="mr-3 text-sm font-bold text-slate-600 dark:text-slate-400">
+      <span className="me-3 text-sm font-bold text-slate-600 dark:text-slate-400">
         {rating} من 5
       </span>
     </div>
