@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import { stripBOM } from './utils'
+import { isAdminRole } from '../auth/roles'
 
 export async function updateSession(request: NextRequest) {
     let supabaseResponse = NextResponse.next({
@@ -72,14 +73,20 @@ export async function updateSession(request: NextRequest) {
         const hasExtraAssets = user.app_metadata?.show_extra_assets;
 
         if (!hasExtraAssets) {
-            // Fallback for transition period: check database if not in metadata
-            const { data: profile } = await supabase
+            // Fallback for transition period: check database if not in metadata.
+            // Security-hardening audit: this was `.single()` with the error
+            // object thrown away — a DB error reached the proxy's catch (fail
+            // open) and a missing row looked identical to a denied one. It is
+            // now `.maybeSingle()` + explicit error check, failing CLOSED
+            // (redirect) on any error — a protected route never lets a user
+            // through because the lookup hiccupped.
+            const { data: profile, error: profileError } = await supabase
                 .from('profiles')
                 .select('show_extra_assets')
                 .eq('id', user.id)
-                .single();
+                .maybeSingle();
 
-            if (!profile?.show_extra_assets) {
+            if (profileError || !profile?.show_extra_assets) {
                 return NextResponse.redirect(new URL(`${localePrefix}/`, request.url));
             }
         }
@@ -92,17 +99,20 @@ export async function updateSession(request: NextRequest) {
         }
 
         const role = user.app_metadata?.role;
-        const isAdmin = role === 'admin' || role === 'doctor' || role === 'student_admin';
+        const isAdmin = isAdminRole(role);
 
         if (!isAdmin) {
             // Fallback for transition period: check admins table
-            const { data: admin } = await supabase
+            // Security-hardening audit: the query error is no longer thrown
+            // away — an `admins` lookup failure now fails CLOSED (redirect)
+            // instead of falling into the proxy catch.
+            const { data: admin, error: adminError } = await supabase
                 .from('admins')
                 .select('role')
                 .eq('user_id', user.id)
                 .maybeSingle();
 
-            if (!admin) {
+            if (adminError || !admin) {
                 return NextResponse.redirect(new URL(`${localePrefix}/`, request.url));
             }
         }

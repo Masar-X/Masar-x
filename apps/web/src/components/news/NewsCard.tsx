@@ -52,7 +52,7 @@ export function NewsCard({
             </span>
           </div>
         </div>
-        <div className="flex flex-col gap-2 sm:flex-row sm:gap-2 ml-0 sm:ml-4">
+        <div className="flex flex-col gap-2 sm:flex-row sm:gap-2 ms-0 sm:ms-4">
           <button
             onClick={() => onToggleStatus(item.id, !item.is_active)}
             className={`px-3 py-1 rounded-lg text-sm font-medium transition-colors ${
@@ -68,7 +68,7 @@ export function NewsCard({
               onClick={() => onDelete(item.id)}
               className="px-3 py-1 rounded-lg text-sm font-medium transition-colors bg-red-500 hover:bg-red-600 text-white"
             >
-              <Trash className="w-4 h-4 inline-block mr-1" /> {t("delete")}
+              <Trash className="w-4 h-4 inline-block me-1" /> {t("delete")}
             </button>
           )}
         </div>

@@ -23,7 +23,7 @@ export const CoursesTab: FC<CoursesTabProps> = ({
     return (
       <div className="flex items-center justify-center py-12">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-        <span className="mr-3 text-gray-600 dark:text-gray-400">
+        <span className="me-3 text-gray-600 dark:text-gray-400">
           {tCommon("loading")}
         </span>
       </div>
@@ -57,7 +57,7 @@ export const CoursesTab: FC<CoursesTabProps> = ({
             {t("startFirstCourse")}
           </p>
           <Button onClick={onCreateCourse}>
-            <Plus className="w-4 h-4 mr-2" />
+            <Plus className="w-4 h-4 me-2" />
             {t("createFirstCourse")}
           </Button>
         </div>

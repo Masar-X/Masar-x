@@ -104,13 +104,13 @@ export function LectureSelect({
         <div className="absolute z-[100] w-full mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-xl animate-in fade-in zoom-in-95 duration-100">
           <div className="p-2 border-b border-gray-100 dark:border-gray-700">
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+              <Search className="absolute start-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
               <input
                 type="text"
                 aria-label={t("searchPlaceholder")}
                 autoFocus
                 dir="auto"
-                className="w-full pl-9 pr-4 py-2 text-sm bg-gray-50 dark:bg-gray-900 border-none rounded-md focus:ring-1 focus:ring-blue-500 dark:text-white placeholder:text-start"
+                className="w-full ps-9 pe-4 py-2 text-sm bg-gray-50 dark:bg-gray-900 border-none rounded-md focus:ring-1 focus:ring-blue-500 dark:text-white placeholder:text-start"
                 placeholder={t("searchPlaceholder")}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -150,9 +150,9 @@ export function LectureSelect({
                       onSelect(l);
                       setIsOpen(false);
                     }}
-                    className="w-full flex items-center justify-between px-3 py-2 text-sm text-gray-900 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md transition-colors text-right"
+                    className="w-full flex items-center justify-between px-3 py-2 text-sm text-gray-900 dark:text-gray-100 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-md transition-colors text-start"
                   >
-                    <div className="flex flex-col items-start text-right">
+                    <div className="flex flex-col items-start text-start">
                       <span className="font-medium">{l.lecture_label}</span>
                       <span className="text-xs text-gray-500">
                         {l.lecture_key}

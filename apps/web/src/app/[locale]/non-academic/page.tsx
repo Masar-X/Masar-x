@@ -130,7 +130,7 @@ export default function NonAcademicPage() {
                     <CardHeader>
                       <CardTitle className="flex items-center justify-between">
                         {category.name}
-                        <ArrowRight className="w-5 h-5 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all text-primary" />
+                        <ArrowRight className="w-5 h-5 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all text-primary rtl:rotate-180" />
                       </CardTitle>
                       <CardDescription className="line-clamp-2">
                         {category.description ||
@@ -139,7 +139,7 @@ export default function NonAcademicPage() {
                     </CardHeader>
                     <CardContent>
                       <div className="flex items-center text-sm text-muted-foreground">
-                        <BookOpen className="w-4 h-4 mr-2" />
+                        <BookOpen className="w-4 h-4 me-2" />
                         Browse Courses
                       </div>
                     </CardContent>

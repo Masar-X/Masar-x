@@ -24,7 +24,7 @@ export function DashboardStats({
             <div className="p-2.5 sm:p-3 rounded-xl bg-white/10 backdrop-blur-md">
               <LayoutGrid className="w-5 h-5 sm:w-6 sm:h-6 text-brand-blue" />
             </div>
-            <div className="text-left">
+            <div className="text-start">
               <span className="block text-2xl sm:text-3xl font-black">
                 {lectureCount}
               </span>

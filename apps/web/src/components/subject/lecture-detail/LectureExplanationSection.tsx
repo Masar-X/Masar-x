@@ -63,7 +63,7 @@ export function LectureExplanationSection(props: {
           </h2>
         </div>
         {isAdmin && (
-          <div className="flex gap-2 sm:mr-auto">
+          <div className="flex gap-2 sm:me-auto">
             <button
               onClick={onAddVideo}
               className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-3 sm:px-4 py-2 rounded-xl bg-brand-blue/10 text-brand-blue font-bold text-[10px] sm:text-xs hover:bg-brand-blue hover:text-white transition-all"
@@ -124,7 +124,7 @@ export function LectureExplanationSection(props: {
                   <FileText className="w-6 h-6 sm:w-8 sm:h-8" />
                 )}
               </div>
-              <div className="flex-1 text-center sm:text-right w-full min-w-0">
+              <div className="flex-1 text-center sm:text-start w-full min-w-0">
                 <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 mb-1">
                   <h4 className="text-base sm:text-lg font-black text-slate-900 dark:text-white truncate">
                     {item.title}

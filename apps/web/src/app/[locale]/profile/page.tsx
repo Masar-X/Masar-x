@@ -110,7 +110,7 @@ export default function ProfilePage() {
 
   return (
     <div
-      className={`max-w-4xl mx-auto px-0 sm:px-6 lg:px-8 py-0 sm:py-8 ${locale === 'ar' ? 'text-right' : 'text-left'} overflow-x-hidden`}
+      className={`max-w-4xl mx-auto px-0 sm:px-6 lg:px-8 py-0 sm:py-8 text-start overflow-x-hidden`}
       dir={dir}
     >
       <div className="modern-card overflow-hidden sm:rounded-3xl border-0 sm:border">

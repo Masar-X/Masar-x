@@ -1,30 +1,36 @@
 import { logger } from '@/lib/logger';
 
 /**
- * Sliding-window rate limiting with pluggable durable backends (spec T006/FR-004).
+ * Sliding-window rate limiting with pluggable durable backends (spec T006/FR-004;
+ * security-hardening audit rework of the decision layer).
  *
  * Backend priority:
  *   (a) Upstash Redis REST - when UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN
- *       are set. Sliding window ZSET per key: ZADD <nowMs> <reqId>,
- *       ZREMRANGEBYSCORE 0 <nowMs-windowMs>, ZCARD, PEXPIRE <windowMs>.
+ *       are set. The DECISION is now made synchronously by an atomic Lua EVAL
+ *       (prune → count → conditional ZADD → PEXPIRE in one round trip): the
+ *       deployed window is authoritative, so multi-instance Vercel budgets are
+ *       enforced globally. Previously each instance decided against its own
+ *       in-memory projection and durable state was merged fire-and-forget,
+ *       making the effective budget ~N×maxRequests.
  *   (b) Supabase REST via service role - when NEXT_PUBLIC_SUPABASE_URL +
- *       SUPABASE_SERVICE_ROLE_KEY are set. Uses the existing `rate_limits` table
- *       (supabase/migrations/006_system_and_security.sql: id, key UNIQUE, hits,
- *       last_hit) via POST /rest/v1/rate_limits upsert (on_conflict=key). The
- *       table may not exist - on any structural error we permanently fall
- *       through to the in-memory store; on transient errors we fail open.
- *   (c) In-memory Map (per-instance behaviour; one-time production warning).
+ *       SUPABASE_SERVICE_ROLE_KEY are set (and the backend is not in cooldown).
+ *       Uses the existing `rate_limits` table (006_system_and_security.sql:
+ *       id, key UNIQUE, hits, last_hit) via POST /rest/v1/rate_limits upsert
+ *       (on_conflict=key). Read-then-upsert races between instances can only
+ *       under-count (fail-open direction).
+ *   (c) In-memory Map (per-instance behaviour; one-time production warning):
+ *       synchronous fallback when no durable backend is configured OR the
+ *       backend errors (fail-open: log + decide on the local projection,
+ *       never throw).
  *
- * The exported API is synchronous (API routes call it inline), so durable
- * stores are reconciled fire-and-forget: the synchronous decision reads a
- * local sliding-window projection (key -> request timestamps) that is merged
- * with the authoritative backend state on every check/record.
+ * The exported API is async (API routes await it). `checkRateLimit` reserves
+ * one slot (a ZADD inside the EVAL when Redis is configured); `recordRateLimit`
+ * confirms against the (b) backend and is a no-op on (a) — denied requests
+ * intentionally never consume budget.
  *
- * Semantics: checkAIChatRateLimit() reserves one slot locally when allowed
- * (burst-safe, matches previous behaviour); recordAIChatRequest() confirms the
- * request against the durable backend. Store errors FAIL OPEN (log + allow).
- *
- * All fail-open paths keep console output as the signal of last resort.
+ * `supabaseDemoted` became a cooldown: a structural error (missing table etc.)
+ * pauses the Supabase backend for DEMOTION_COOLDOWN_MS and it is retried after
+ * that instead of permanently downgrading the process to memory-only.
  */
 
 interface RateLimitConfig {
@@ -47,7 +53,23 @@ const AI_CHAT_RATE_LIMIT: RateLimitConfig = {
   keyPrefix: 'rate_limit:ai_chat:',
 };
 
+// Auth/profile-sync limiter (security-hardening audit): /api/auth/sync used to
+// be unthrottled — every call is a service-role round trip plus a layout-wide
+// revalidatePath, so an authenticated client (or a buggy loop) could churn the
+// revalidation ladder indefinitely. 6 req/min per user bounds it.
+const AUTH_SYNC_RATE_LIMIT: RateLimitConfig = {
+  windowMs: 60 * 1000,
+  maxRequests: 6,
+  keyPrefix: 'rate_limit:auth_sync:',
+};
+
 const FETCH_TIMEOUT_MS = 5_000;
+
+// Security-hardening audit: cooldown after a structural Supabase error. The
+// previous `supabaseDemoted` boolean was a one-way demotion — a single
+// transient-matching error (the regex includes broad patterns such as
+// /does not exist/i) permanently downgraded the process to memory-only.
+const DEMOTION_COOLDOWN_MS = 5 * 60_000;
 
 // ---------------------------------------------------------------------------
 // Backend configuration (static process.env property access so the values are
@@ -103,15 +125,25 @@ const logStoreError = (backend: string, scope: string, err: unknown): void => {
 };
 
 // ---------------------------------------------------------------------------
-// Local sliding-window projection (the synchronous decision layer)
+// Local sliding-window projection (the synchronous fallback decision layer)
 // ---------------------------------------------------------------------------
 
 // key -> request timestamps (ms) inside the current sliding window
 const rateLimitStore = new Map<string, number[]>();
+// Per-key windowMs snapshot (recorded on every reserve) — lets the opportunistic
+// sweep decide expiry per key without keeping the full config table.
+const rateLimitWindowMs = new Map<string, number>();
 
-function getRateLimitKey(config: RateLimitConfig, userId: string): string {
-  return `${config.keyPrefix}${userId}`;
-}
+const knownWindowMsUpperBound = (): number => {
+  let max = AI_CHAT_RATE_LIMIT.windowMs;
+  for (const windowMs of rateLimitWindowMs.values()) {
+    if (windowMs > max) max = windowMs;
+  }
+  return max;
+};
+
+const getRateLimitKey = (config: RateLimitConfig, userId: string): string =>
+  `${config.keyPrefix}${userId}`;
 
 const pruneTimestamps = (timestamps: number[], now: number, windowMs: number): number[] => {
   const cutoff = now - windowMs;
@@ -136,9 +168,9 @@ const clampTimestamp = (ts: number, now: number, windowMs: number): number => {
 };
 
 /**
- * Merge an authoritative remote request count (e.g. Upstash ZCARD) into the
- * local projection. We only ever raise the local count (conservative); missing
- * requests are represented as synthetic timestamps at `syntheticAt`.
+ * Merge an authoritative remote request count (e.g. the EVAL's window count)
+ * into the local projection. We only ever raise the local count (conservative);
+ * missing requests are represented as synthetic timestamps at `syntheticAt`.
  */
 const mergeRemoteCount = (
   key: string,
@@ -159,8 +191,15 @@ const mergeRemoteCount = (
   rateLimitStore.set(key, window);
 };
 
-const decideLocally = (config: RateLimitConfig, userId: string): RateLimitResult => {
-  const key = getRateLimitKey(config, userId);
+const reserveLocally = (key: string, config: RateLimitConfig): void => {
+  const now = Date.now();
+  const window = getLocalWindow(key, now, config.windowMs);
+  window.push(now);
+  rateLimitStore.set(key, window);
+  rateLimitWindowMs.set(key, config.windowMs);
+};
+
+const localDecision = (config: RateLimitConfig, key: string): RateLimitResult => {
   const now = Date.now();
   const window = getLocalWindow(key, now, config.windowMs);
 
@@ -182,7 +221,7 @@ const decideLocally = (config: RateLimitConfig, userId: string): RateLimitResult
 };
 
 // ---------------------------------------------------------------------------
-// Backend (a): Upstash Redis REST (no extra dependencies, plain fetch)
+// Backend (a): Upstash Redis REST (plain fetch, one EVAL round trip)
 // ---------------------------------------------------------------------------
 
 const newRequestId = (): string => {
@@ -192,6 +231,30 @@ const newRequestId = (): string => {
     .toString(36)
     .slice(2)}-${Math.random().toString(36).slice(2)}`;
 };
+
+// KEYS[1] = rate-limit key
+// ARGV[1] = now (ms) — the new score
+// ARGV[2] = windowMs — PEXPIRE + reset offset
+// ARGV[3] = maxRequests
+// ARGV[4] = request id (unique member)
+// Returns { allowed(1|0), resetMs, windowCount }
+// - denied: reset = earliest score + windowMs (0 count → now + windowMs)
+// - allowed: reset = now + windowMs, count = post-ZADD window size
+const UPSTASH_DECISION_LUA = `
+redis.call('ZREMRANGEBYSCORE', KEYS[1], 0, ARGV[1] - ARGV[2])
+local count = redis.call('ZCARD', KEYS[1])
+if count >= tonumber(ARGV[3]) then
+  local first = redis.call('ZRANGE', KEYS[1], 0, 0, 'WITHSCORES')
+  local reset = first[2] and (tonumber(first[2]) + tonumber(ARGV[2]))
+    or (tonumber(ARGV[1]) + tonumber(ARGV[2]))
+  redis.call('PEXPIRE', KEYS[1], ARGV[2])
+  return {0, reset, count}
+end
+redis.call('ZADD', KEYS[1], ARGV[1], ARGV[4])
+local finalCount = redis.call('ZCARD', KEYS[1])
+redis.call('PEXPIRE', KEYS[1], ARGV[2])
+return {1, tonumber(ARGV[1]) + tonumber(ARGV[2]), finalCount}
+`;
 
 const fetchTimeoutSignal = (): AbortSignal | undefined => {
   try {
@@ -232,33 +295,44 @@ const upstashPipeline = async (
   return data.map((item) => item?.result);
 };
 
-const reconcileUpstash = async (
+/** Atomic synchronous decision against the deployed Upstash window. */
+const decideUpstash = async (
   config: RateLimitConfig,
   key: string,
-  op: 'peek' | 'record',
   upstash: UpstashConfig,
-): Promise<void> => {
+): Promise<RateLimitResult> => {
   const now = Date.now();
+  const results = await upstashPipeline(upstash, [
+    ['eval', UPSTASH_DECISION_LUA, '1', key, String(now), String(config.windowMs),
+      String(config.maxRequests), newRequestId()],
+  ]);
 
-  if (op === 'record') {
-    // Sliding window: add this request, prune expired scores, read the
-    // authoritative count, then keep a TTL on the key for cleanup.
-    const results = await upstashPipeline(upstash, [
-      ['zadd', key, now, newRequestId()],
-      ['zremrangebyscore', key, 0, now - config.windowMs],
-      ['zcard', key],
-      ['pexpire', key, config.windowMs],
-    ]);
-    mergeRemoteCount(key, Number(results[2] ?? 0), config, { now: Date.now() });
-    return;
+  const tuple = results[0];
+  const allowedFlag = Array.isArray(tuple) ? Number(tuple[0]) : Number.NaN;
+  const resetMs = Array.isArray(tuple) ? Number(tuple[1]) : Number.NaN;
+  const count = Array.isArray(tuple) ? Number(tuple[2]) : Number.NaN;
+  if (!Number.isFinite(allowedFlag)) {
+    throw new Error('Upstash EVAL: unexpected result shape');
   }
 
-  // peek: refresh the projection without counting a new request.
-  const results = await upstashPipeline(upstash, [
-    ['zremrangebyscore', key, 0, now - config.windowMs],
-    ['zcard', key],
-  ]);
-  mergeRemoteCount(key, Number(results[1] ?? 0), config, { now });
+  // Keep the fallback projection roughly in sync for the error path.
+  mergeRemoteCount(key, count, config, { now });
+
+  const resetTime = Number.isFinite(resetMs) ? resetMs : now + config.windowMs;
+  if (allowedFlag === 1) {
+    rateLimitWindowMs.set(key, config.windowMs);
+    return {
+      allowed: true,
+      remaining: Math.max(0, config.maxRequests - (Number.isFinite(count) ? count : 0)),
+      resetTime,
+    };
+  }
+  return {
+    allowed: false,
+    remaining: 0,
+    resetTime,
+    retryAfter: Math.max(1, Math.ceil((resetTime - now) / 1000)),
+  };
 };
 
 // ---------------------------------------------------------------------------
@@ -329,67 +403,132 @@ const reconcileSupabase = async (
 };
 
 // ---------------------------------------------------------------------------
-// Fire-and-forget reconciliation (keeps the exported API synchronous)
+// Decision engine (security-hardening audit: synchronous, backend-first)
 // ---------------------------------------------------------------------------
 
-let supabaseDemoted = false;
+let supabaseCooldownUntil = 0;
 
-const reconcileStore = (
+export const supabaseBackendInCooldown = (): boolean => Date.now() < supabaseCooldownUntil;
+
+const decideSynchronously = async (
   config: RateLimitConfig,
   key: string,
-  op: 'peek' | 'record',
-): void => {
+): Promise<RateLimitResult> => {
   const upstash = getUpstashConfig();
-  const supabase = upstash ? undefined : getSupabaseConfig();
 
   if (upstash) {
-    void reconcileUpstash(config, key, op, upstash).catch((err: unknown) => {
-      // FAIL OPEN: the local (approximate) decision stands.
-      logStoreError('upstash', op, err);
-    });
-    return;
+    try {
+      return await decideUpstash(config, key, upstash);
+    } catch (err: unknown) {
+      // FAIL OPEN: the durable state is unreachable — fall back to the local
+      // projection (throttled log; the denied path never throws).
+      logStoreError('upstash', 'decide', err);
+      const decision = localDecision(config, key);
+      if (decision.allowed) reserveLocally(key, config);
+      return decision;
+    }
   }
 
-  if (supabase && !supabaseDemoted) {
-    void reconcileSupabase(config, key, op, supabase).catch((err: unknown) => {
-      if (isStructuralSupabaseError(err)) {
-        // Table missing etc. - permanently fall through to the in-memory store.
-        supabaseDemoted = true;
-        logStoreError('supabase', 'demoted-to-memory', err);
-        return;
+  const supabase = getSupabaseConfig();
+  if (supabase) {
+    if (Date.now() >= supabaseCooldownUntil) {
+      try {
+        // Authoritative reconcile before the local projection decides — a
+        // freshly restarted instance must not grant a budget the deployed
+        // window already spent.
+        await reconcileSupabase(config, key, 'peek', supabase);
+      } catch (err: unknown) {
+        logStoreError('supabase', 'peek', err);
       }
-      // FAIL OPEN: the local (approximate) decision stands.
-      logStoreError('supabase', op, err);
-    });
-    return;
+    }
+    const decision = localDecision(config, key);
+    if (decision.allowed) reserveLocally(key, config);
+    return decision;
   }
 
-  if (!supabaseDemoted) warnNoDurableStoreOnce();
+  warnNoDurableStoreOnce();
+  const decision = localDecision(config, key);
+  if (decision.allowed) reserveLocally(key, config);
+  return decision;
+};
+
+const recordDurably = async (config: RateLimitConfig, key: string): Promise<void> => {
+  const supabase = getSupabaseConfig();
+  if (!supabase) return;
+  if (Date.now() < supabaseCooldownUntil) return;
+  try {
+    await reconcileSupabase(config, key, 'record', supabase);
+  } catch (err: unknown) {
+    // FAIL OPEN: the local (approximate) reservation stands.
+    if (isStructuralSupabaseError(err)) {
+      supabaseCooldownUntil = Date.now() + DEMOTION_COOLDOWN_MS;
+      logStoreError('supabase', 'cooldown-started', err);
+      return;
+    }
+    logStoreError('supabase', 'record', err);
+  }
 };
 
 // ---------------------------------------------------------------------------
-// Exported API (signature-compatible with the previous in-memory version)
+// Opportunistic sweep (security-hardening audit)
+//
+// rateLimitStore entries were previously deleted only when a later access
+// pruned them to empty — one-off/rotating user ids (annulled or ephemeral
+// keys) left stale arrays resident forever. `sweepRateLimitStore` drops every
+// key whose window has fully expired against the largest configured window
+// bound; it runs opportunistically (no timers — serverless runtimes suspend
+// between requests) and is exported for direct testing.
 // ---------------------------------------------------------------------------
 
-export function checkAIChatRateLimit(userId: string): RateLimitResult {
-  const key = getRateLimitKey(AI_CHAT_RATE_LIMIT, userId);
-  const decision = decideLocally(AI_CHAT_RATE_LIMIT, userId);
-  if (decision.allowed) {
-    // Reserve the slot synchronously so concurrent requests are burst-safe.
-    const now = Date.now();
-    const window = getLocalWindow(key, now, AI_CHAT_RATE_LIMIT.windowMs);
-    window.push(now);
-    rateLimitStore.set(key, window);
+const sweepRateLimitStore = (): number => {
+  const now = Date.now();
+  const windowBound = knownWindowMsUpperBound();
+  let dropped = 0;
+  for (const key of Array.from(rateLimitStore.keys())) {
+    const perKeyWindow = rateLimitWindowMs.get(key) ?? windowBound;
+    if (getLocalWindow(key, now, perKeyWindow).length === 0) {
+      rateLimitWindowMs.delete(key);
+      dropped += 1;
+    }
   }
-  reconcileStore(AI_CHAT_RATE_LIMIT, key, 'peek');
-  return decision;
+  return dropped;
+};
+
+export const sweepRateLimit = (): number => sweepRateLimitStore();
+
+// ---------------------------------------------------------------------------
+// Exported API
+// ---------------------------------------------------------------------------
+
+/**
+ * Check and reserve one request slot for `key` (which must already embed the
+ * config's `keyPrefix` plus the caller-scoped id).
+ */
+export async function checkRateLimit(
+  key: string,
+  config: RateLimitConfig,
+): Promise<RateLimitResult> {
+  return decideSynchronously(config, key);
 }
 
-export function recordAIChatRequest(userId: string): void {
-  const key = getRateLimitKey(AI_CHAT_RATE_LIMIT, userId);
-  // Confirm the request against the durable backend (the local slot was
-  // already reserved by checkAIChatRateLimit).
-  reconcileStore(AI_CHAT_RATE_LIMIT, key, 'record');
+export async function checkAIChatRateLimit(userId: string): Promise<RateLimitResult> {
+  return checkRateLimit(getRateLimitKey(AI_CHAT_RATE_LIMIT, userId), AI_CHAT_RATE_LIMIT);
 }
 
-export { AI_CHAT_RATE_LIMIT };
+/**
+ * Confirm a checked request against the durable (b) backend. On (a) (Redis)
+ * the slot was already ZADDed inside the atomic EVAL at decision time, and
+ * denied requests never consume budget — so this is a no-op there.
+ */
+export async function recordRateLimit(
+  key: string,
+  config: RateLimitConfig,
+): Promise<void> {
+  await recordDurably(config, key);
+}
+
+export async function recordAIChatRequest(userId: string): Promise<void> {
+  await recordRateLimit(getRateLimitKey(AI_CHAT_RATE_LIMIT, userId), AI_CHAT_RATE_LIMIT);
+}
+
+export { AI_CHAT_RATE_LIMIT, AUTH_SYNC_RATE_LIMIT };
