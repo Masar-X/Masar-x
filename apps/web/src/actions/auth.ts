@@ -57,15 +57,24 @@ export async function syncUserProfile() {
 
     if (!existingProfile) {
       logger.info(`[auth/sync] Creating new profile for user ${user.id}`);
+      // Security-hardening audit: this was a bare insert after a SELECT —
+      // the `handle_new_user` trigger (baseline.sql, ON CONFLICT DO NOTHING)
+      // can create the profile between the two, making the insert throw a
+      // unique violation (23505) and the post-login sync report failure.
+      // Upsert + ignoreDuplicates is race-free: the row never existing →
+      // inserted; created in the race window → ignored, never overwritten.
       // Cast payload to `never` to bypass Supabase JS v2.97's broken generic
-      // inference on insert. The runtime contract is unchanged.
+      // inference on insert. The runtime contract is otherwise unchanged.
       const { error: insertError } = await admin
         .from('profiles')
-        .insert({
-          id: user.id,
-          full_name: user.user_metadata?.full_name || user.user_metadata?.name || null,
-          avatar_url: user.user_metadata?.avatar_url || null,
-        } as never);
+        .upsert(
+          {
+            id: user.id,
+            full_name: user.user_metadata?.full_name || user.user_metadata?.name || null,
+            avatar_url: user.user_metadata?.avatar_url || null,
+          } as never,
+          { onConflict: 'id', ignoreDuplicates: true },
+        );
       if (insertError) throw insertError;
     } else {
       // 3. Selective sync: Only update if fields are empty to avoid overwriting custom edits

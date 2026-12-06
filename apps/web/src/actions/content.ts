@@ -3,6 +3,7 @@
 import { createClient } from '@/lib/supabase/server';
 import { getSupabaseAdmin } from '@/lib/supabase/admin';
 import { revalidatePath } from 'next/cache';
+import { resolveAdminRole } from '@/lib/api-auth';
 import { z } from 'zod';
 
 // Validation schemas
@@ -45,17 +46,22 @@ const addVideoSchema = z.object({
 });
 
 /**
- * Common security check for admin/instructor roles
+ * Common security check for admin/instructor roles.
+ *
+ * Security-hardening audit: this used to trust app_metadata.role ONLY —
+ * inconsistent with the proxy's app_metadata-OR-admins-row policy and the
+ * metrics route's table-only policy (two different definitions of admin).
+ * ensureAdmin now delegates to the single policy in `resolveAdminRole`:
+ * server-managed app_metadata.role OR an `admins` row, failing closed on
+ * any error.
  */
 async function ensureAdmin() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { user: null, error: 'Not authenticated' };
 
-  const role = user.app_metadata?.role;
-  const isAdmin = role === 'admin' || role === 'doctor' || role === 'student_admin';
-
-  if (!isAdmin) return { user, error: 'Not authorized' };
+  const role = await resolveAdminRole(user);
+  if (!role) return { user, error: 'Not authorized' };
   return { user, error: null };
 }
 

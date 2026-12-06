@@ -159,7 +159,7 @@ describe('TRW gate — show_extra_assets', () => {
     expect(fromCalls()).toHaveLength(0);
   });
 
-  it('falls back to profiles(show_extra_assets).eq(id).single() and admits', async () => {
+  it('falls back to profiles(show_extra_assets).eq(id).maybeSingle() and admits', async () => {
     chain.supabase.auth.getUser.mockResolvedValue({
       data: { user: makeUser({}, 'u-trw') },
       error: null,
@@ -175,7 +175,7 @@ describe('TRW gate — show_extra_assets', () => {
       'show_extra_assets',
     ]);
     expect(profilesCalls.find((c) => c.method === 'eq')?.args).toEqual(['id', 'u-trw']);
-    expect(profilesCalls[profilesCalls.length - 1]?.method).toBe('single');
+    expect(profilesCalls[profilesCalls.length - 1]?.method).toBe('maybeSingle');
   });
 
   it('bounces to the locale root when the profiles fallback is falsy', async () => {

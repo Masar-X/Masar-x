@@ -109,7 +109,7 @@ export function LectureExamsSection(props: {
                 className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-brand-blue text-white font-black text-sm group-hover:shadow-lg group-hover:shadow-brand-blue/30 transition-all"
               >
                 {startChallengeLabel}
-                <ArrowLeft className="w-4 h-4 mr-2" />
+                <ArrowLeft className="w-4 h-4 me-2 ltr:rotate-180" />
               </button>
             </motion.div>
           ))

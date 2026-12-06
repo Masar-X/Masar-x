@@ -245,7 +245,7 @@ function NewsClient({
             <label htmlFor="news-search" className="sr-only">
               {t("searchLabel")}
             </label>
-            <Search className={`absolute ${locale === 'ar' ? 'right-4' : 'left-4'} top-1/2 transform -translate-y-1/2 text-slate-400 w-5 h-5`} />
+            <Search className="absolute start-4 top-1/2 transform -translate-y-1/2 text-slate-400 w-5 h-5" />
             <input
               id="news-search"
               name="newsSearch"
@@ -253,7 +253,7 @@ function NewsClient({
               placeholder={t("searchPlaceholder")}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className={`w-full ${locale === 'ar' ? 'pr-12 pl-5' : 'pl-12 pr-5'} py-3.5 border border-slate-200 dark:border-slate-700 rounded-2xl focus:ring-2 focus:ring-brand-blue focus:border-transparent bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white placeholder-slate-400 outline-hidden transition-all`}
+              className={`w-full ps-12 pe-5 py-3.5 border border-slate-200 dark:border-slate-700 rounded-2xl focus:ring-2 focus:ring-brand-blue focus:border-transparent bg-slate-50 dark:bg-slate-900 text-slate-900 dark:text-white placeholder-slate-400 outline-hidden transition-all`}
             />
           </div>
         </div>
@@ -369,7 +369,7 @@ function NewsClient({
                       <div className="bg-red-500/10 p-2 rounded-lg">
                         <FileIcon className="w-5 h-5 text-red-500" />
                       </div>
-                      <div className="text-right">
+                      <div className="text-start">
                         <p className="text-sm font-bold text-slate-900 dark:text-white">
                           {t("attachedFile")}
                         </p>
@@ -412,7 +412,7 @@ function NewsClient({
 
               {/* AI Summary */}
               {item.summary && (
-                <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-4 mb-4 border-l-4 border-blue-400">
+                <div className="bg-blue-50 dark:bg-blue-900/20 rounded-lg p-4 mb-4 border-s-4 border-blue-400">
                   <div className="flex items-center gap-2 mb-2">
                     <Sparkles className="w-4 h-4 text-blue-600" />
                     <span className="text-sm font-medium text-blue-800 dark:text-blue-300">

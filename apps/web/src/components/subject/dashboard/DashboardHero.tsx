@@ -49,7 +49,7 @@ export function DashboardHero({
           className="group flex items-center gap-3 px-6 py-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 font-black hover:border-brand-blue hover:text-brand-blue transition-all shadow-xs"
         >
           <ArrowRight
-            className={`w-5 h-5 ${isRTL ? "" : "rotate-180"} group-hover:-translate-x-1 transition-transform duration-300`}
+            className="w-5 h-5 ltr:rotate-180 group-hover:-translate-x-1 transition-transform duration-300"
           />
           {tSubjectPage("backToSubjects")}
         </button>
@@ -117,7 +117,7 @@ export function DashboardHero({
 
               <motion.div
                 layout
-                className={`space-y-3 ${isRTL ? "text-right" : "text-left"}`}
+                className={`space-y-3 text-start`}
               >
                 <motion.h1
                   layout

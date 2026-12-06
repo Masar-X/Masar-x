@@ -224,7 +224,7 @@ export default function QuizAttemptsPage() {
             onClick={() => router.push("/quizzes")}
             className="flex items-center gap-2 px-4 py-2 bg-gray-100 dark:bg-gray-700 text-gray-800 dark:text-gray-100 rounded-lg hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors focus:outline-hidden focus:ring-2 focus:ring-gray-300 focus:ring-opacity-50"
           >
-            <ChevronLeft className="w-4 h-4" />
+            <ChevronLeft className="w-4 h-4 rtl:rotate-180" />
             {t("back")}
           </button>
         </div>

@@ -184,7 +184,7 @@ export default function HomeClient() {
         <Link
           href="/ai-assistant"
           aria-label={tHome("aiCardTitle")}
-          className="lg:col-span-5 relative group cursor-pointer overflow-hidden rounded-[28px] p-6 sm:p-7 bg-linear-to-br from-indigo-600 via-blue-700 to-blue-800 text-primary-foreground shadow-lg shadow-indigo-950/20 dark:shadow-indigo-950/40 hover:shadow-xl hover:shadow-indigo-900/30 transition-[colors,transform,box-shadow] duration-300 border border-white/10 focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900 outline-hidden text-left rtl:text-right flex flex-col justify-between h-full"
+          className="lg:col-span-5 relative group cursor-pointer overflow-hidden rounded-[28px] p-6 sm:p-7 bg-linear-to-br from-indigo-600 via-blue-700 to-blue-800 text-primary-foreground shadow-lg shadow-indigo-950/20 dark:shadow-indigo-950/40 hover:shadow-xl hover:shadow-indigo-900/30 transition-[colors,transform,box-shadow] duration-300 border border-white/10 focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900 outline-hidden text-start flex flex-col justify-between h-full"
         >
           <div className="absolute top-0 right-0 w-48 h-48 bg-white/10 rounded-full -mr-24 -mt-24 blur-2xl group-hover:bg-white/15 transition-colors pointer-events-none" />
           <div className="relative z-10 flex flex-col justify-between h-full">
@@ -203,7 +203,7 @@ export default function HomeClient() {
                 )}
               </h2>
               <p
-                className="text-blue-100/90 font-medium leading-relaxed text-sm text-left rtl:text-right"
+                className="text-blue-100/90 font-medium leading-relaxed text-sm text-start"
                 dir={locale === "ar" ? "rtl" : "ltr"}
               >
                 {tHome("aiCardDescription")}
@@ -211,7 +211,7 @@ export default function HomeClient() {
             </div>
             <div className="mt-6 flex items-center gap-2 font-bold text-sm bg-white/10 self-start px-4 py-2 rounded-xl backdrop-blur-xs hover:bg-white/20 transition-colors">
               <span>{tHome("aiCardCta")}</span>
-              <ArrowRight className={`w-4 h-4 transition-transform group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5 ${locale === 'ar' ? 'rotate-180' : ''}`} />
+              <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5 rtl:rotate-180" />
             </div>
           </div>
         </Link>

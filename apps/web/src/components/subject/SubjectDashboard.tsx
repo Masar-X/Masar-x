@@ -66,7 +66,7 @@ export function SubjectDashboard(props: {
           },
         },
       }}
-      className={`space-y-12 pb-12 ${isRTL ? "text-right" : "text-left"}`}
+      className={`space-y-12 pb-12 text-start`}
       dir={isRTL ? "rtl" : "ltr"}
     >
       <DashboardHero

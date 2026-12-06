@@ -42,7 +42,7 @@ export default function CoursesPage() {
             }`}
           />
         ))}
-        <span className="text-sm text-gray-600 dark:text-gray-400 mr-2">
+        <span className="text-sm text-gray-600 dark:text-gray-400 me-2">
           ({rating.toFixed(1)})
         </span>
       </div>
@@ -111,13 +111,13 @@ export default function CoursesPage() {
       {/* Search and Filter */}
       <div className="flex flex-col sm:flex-row gap-4 mb-8">
         <div className="flex-1 relative">
-          <Search className="absolute right-3 top-3 h-4 w-4 text-gray-400" />
+          <Search className="absolute start-3 top-3 h-4 w-4 text-gray-400" />
           <input
             type="text"
             placeholder={t("searchPlaceholder")}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pr-10 pl-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            className="w-full ps-10 pe-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
           />
         </div>
         <div className="flex gap-2">
@@ -227,7 +227,7 @@ export default function CoursesPage() {
                 <CardContent>
                   <div className="space-y-3">
                     <div className="flex items-center text-sm text-gray-600 dark:text-gray-400">
-                      <Users className="w-4 h-4 ml-1" />
+                      <Users className="w-4 h-4 ms-1" />
                       {t("studentCount", { count: course.total_students || 0 })}
                     </div>
 
