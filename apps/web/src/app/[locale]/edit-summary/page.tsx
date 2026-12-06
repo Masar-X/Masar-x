@@ -231,7 +231,7 @@ function EditSummaryContent() {
             onClick={() => router.push(`/${locale}/summaries/${summaryId}`)}
             className="p-2 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-full transition-colors"
           >
-            <ArrowRight className="w-6 h-6 text-gray-600 dark:text-gray-400" />
+            <ArrowRight className="w-6 h-6 text-gray-600 dark:text-gray-400 ltr:rotate-180" />
           </button>
           <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-gray-900 dark:text-white">
             {t("pageTitle")}

@@ -126,7 +126,7 @@ export default function PrivacyDetailsPage() {
             onClick={() => router.push("/privacy-policy")}
             className="inline-flex items-center gap-2 text-brand-blue hover:text-brand-blue/80 transition-colors mb-6 font-medium"
           >
-            <ArrowLeft className="w-4 h-4" />
+            <ArrowLeft className="w-4 h-4 rtl:rotate-180" />
             {t("backToPolicy")}
           </button>
 
@@ -182,7 +182,7 @@ export default function PrivacyDetailsPage() {
 
                   <div>
                     <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
-                      <ChevronRight className="w-5 h-5 text-brand-blue" />
+                      <ChevronRight className="w-5 h-5 text-brand-blue rtl:rotate-180" />
                       {t("detailsExplanation")}:
                     </h3>
                     <ul className="space-y-3">

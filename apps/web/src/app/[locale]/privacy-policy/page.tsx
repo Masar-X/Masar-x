@@ -87,7 +87,7 @@ export default function PrivacyPolicyPage() {
                       className="inline-flex items-center gap-3 px-6 py-3 bg-brand-blue/10 hover:bg-brand-blue/20 text-brand-blue rounded-xl font-bold transition-all group border border-brand-blue/20 hover:border-brand-blue/40"
                     >
                       <span>{t("collection.moreDetails")}</span>
-                      <ChevronRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
+                      <ChevronRight className="w-4 h-4 group-hover:translate-x-1 rtl:group-hover:-translate-x-1 rtl:rotate-180 transition-transform" />
                     </button>
                     <p className="text-sm text-slate-500 dark:text-slate-500 mt-2">
                       {t("collection.detailsNote")}
@@ -119,7 +119,7 @@ export default function PrivacyPolicyPage() {
           <section className="bg-brand-blue rounded-[2.5rem] p-10 sm:p-12 text-white relative overflow-hidden group">
             <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full -translate-y-1/2 translate-x-1/2 blur-3xl group-hover:scale-125 transition-transform duration-700" />
             <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-8">
-              <div className="text-center md:text-right">
+              <div className="text-center md:text-start">
                 <h2 className="text-3xl font-bold mb-4">
                   {t("contact.title")}
                 </h2>
@@ -151,7 +151,7 @@ export default function PrivacyPolicyPage() {
                   ></path>
                 </svg>
                 <span>{t("contact.whatsapp")}</span>
-                <ArrowRight className="w-5 h-5 group-hover/btn:translate-x-1 transition-transform" />
+                <ArrowRight className="w-5 h-5 group-hover/btn:translate-x-1 rtl:group-hover/btn:-translate-x-1 rtl:rotate-180 transition-transform" />
               </a>
             </div>
           </section>
