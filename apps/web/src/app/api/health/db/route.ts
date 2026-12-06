@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { logger } from "@/lib/logger";
+import { timingSafeBearerMatches } from "@/lib/timing-safe-bearer";
+import { isLocalHost } from "@/lib/desktop-host";
 
 export const dynamic = "force-dynamic";
 
@@ -9,7 +11,8 @@ export const dynamic = "force-dynamic";
 // Same contract as /api/mcp: fail-closed in production without a secret.
 let healthSecretWarned = false;
 
-// spec 040: exported for unit tests — behavior unchanged.
+// spec 040: exported for unit tests — behavior unchanged apart from the
+// loopback gate + constant-time bearer comparison (security-hardening audit).
 export function isAuthorized(request: Request): boolean {
   const secret = process.env.HEALTH_CHECK_SECRET;
   if (!secret && process.env.NODE_ENV === "production") {
@@ -22,9 +25,20 @@ export function isAuthorized(request: Request): boolean {
     }
     return false;
   }
-  // Dev/preview: missing secret = open so local checks work without setup.
-  if (!secret) return true;
-  return request.headers.get("authorization") === `Bearer ${secret}`;
+  // Secret-less access is open ONLY when the server is loopback bound — the
+  // desktop spawn (MASARX_DESKTOP_LOOPBACK=1) or a request whose Host header
+  // resolves to a loopback address (next dev on localhost). A non-production
+  // deployment on a public host without a secret is now CLOSED (was: open on
+  // NODE_ENV alone) — it previously exposed DB error fields + latency to
+  // anyone holding the URL (security-hardening audit).
+  if (!secret) {
+    const host = request.headers.get("host") ?? new URL(request.url).host;
+    const loopbackBound =
+      process.env.MASARX_DESKTOP_LOOPBACK === "1" || isLocalHost(host);
+    return loopbackBound;
+  }
+  // Security-hardening audit: plain `===` became a constant-time comparison.
+  return timingSafeBearerMatches(request.headers.get("authorization"), secret);
 }
 
 /**

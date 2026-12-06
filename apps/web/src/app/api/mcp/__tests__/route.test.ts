@@ -43,11 +43,34 @@ describe('isAuthorized — env matrix', () => {
     );
   });
 
-  it('dev/preview stays OPEN without a secret (local dev convenience)', () => {
+  it('secret-less access on a public host is now CLOSED (loopback gate)', () => {
     vi.stubEnv('NODE_ENV', 'test');
     vi.stubEnv('VERCEL_MCP_BYPASS_SECRET', '');
 
+    expect(isAuthorized(req())).toBe(false);
+  });
+
+  it('secret-less access stays open on a loopback-bound request', () => {
+    vi.stubEnv('NODE_ENV', 'test');
+    vi.stubEnv('VERCEL_MCP_BYPASS_SECRET', '');
+
+    expect(isAuthorized(req('http://localhost:3000/api/mcp'))).toBe(true);
+  });
+
+  it('secret-less access opens through the desktop loopback marker', () => {
+    vi.stubEnv('NODE_ENV', 'test');
+    vi.stubEnv('VERCEL_MCP_BYPASS_SECRET', '');
+    vi.stubEnv('MASARX_DESKTOP_LOOPBACK', '1');
+
     expect(isAuthorized(req())).toBe(true);
+  });
+
+  it('the desktop loopback marker never overrides the production fail-closed gate', () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('VERCEL_MCP_BYPASS_SECRET', '');
+    vi.stubEnv('MASARX_DESKTOP_LOOPBACK', '1');
+
+    expect(isAuthorized(req())).toBe(false);
   });
 
   it('matches the configured bearer token exactly', () => {
