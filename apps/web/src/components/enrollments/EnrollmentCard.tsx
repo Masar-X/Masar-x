@@ -33,21 +33,21 @@ export function EnrollmentCard({
       case "active":
         return (
           <Badge className="bg-green-100 text-green-800">
-            <CheckCircle className="w-3 h-3 ml-1" />
+            <CheckCircle className="w-3 h-3 ms-1" />
             {t("statusActive")}
           </Badge>
         );
       case "pending":
         return (
           <Badge className="bg-yellow-100 text-yellow-800">
-            <Clock className="w-3 h-3 ml-1" />
+            <Clock className="w-3 h-3 ms-1" />
             {t("statusPending")}
           </Badge>
         );
       case "rejected":
         return (
           <Badge className="bg-red-100 text-red-800">
-            <XCircle className="w-3 h-3 ml-1" />
+            <XCircle className="w-3 h-3 ms-1" />
             {t("statusRejected")}
           </Badge>
         );
@@ -87,7 +87,7 @@ export function EnrollmentCard({
                 size="sm"
                 onClick={() => onViewImage(enrollment.payment_screenshot_url!)}
               >
-                <Eye className="w-4 h-4 ml-1" />
+                <Eye className="w-4 h-4 ms-1" />
                 {t("viewProof")}
               </Button>
             )}
@@ -101,7 +101,7 @@ export function EnrollmentCard({
                   disabled={processingId === enrollment.id}
                   onClick={() => onAction(enrollment.id, "approve")}
                 >
-                  <CheckCircle className="w-4 h-4 ml-1" />
+                  <CheckCircle className="w-4 h-4 ms-1" />
                   {t("accept")}
                 </Button>
                 <Button
@@ -110,7 +110,7 @@ export function EnrollmentCard({
                   disabled={processingId === enrollment.id}
                   onClick={() => onAction(enrollment.id, "reject")}
                 >
-                  <XCircle className="w-4 h-4 ml-1" />
+                  <XCircle className="w-4 h-4 ms-1" />
                   {t("reject")}
                 </Button>
               </>

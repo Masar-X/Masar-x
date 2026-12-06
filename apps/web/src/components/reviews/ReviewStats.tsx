@@ -52,7 +52,7 @@ export function ReviewStats({ stats }: ReviewStatsProps) {
                   style={{ width: `${data.percentage}%` }}
                 />
               </div>
-              <div className="w-12 text-left">
+              <div className="w-12 text-start">
                 <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
                   {data.percentage}%
                 </span>

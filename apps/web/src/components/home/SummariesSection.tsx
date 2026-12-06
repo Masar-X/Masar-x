@@ -64,7 +64,7 @@ export function SummariesSection({
             className="group text-brand-blue hover:text-brand-sky text-sm font-semibold transition-colors flex items-center gap-1.5"
           >
             <span>{tHome("goToSubjects")}</span>
-            <ArrowRight className={`w-4 h-4 transition-transform group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5 ${locale === 'ar' ? 'rotate-180' : ''}`} />
+            <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5 rtl:rotate-180" />
           </button>
         )}
       </div>

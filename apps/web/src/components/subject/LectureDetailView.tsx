@@ -96,7 +96,7 @@ export function LectureDetailView(props: {
           },
         },
       }}
-      className={`space-y-8 pb-20 ${isRTL ? "text-right" : "text-left"}`}
+      className={`space-y-8 pb-20 text-start`}
       dir={isRTL ? "rtl" : "ltr"}
     >
       <motion.div

@@ -35,7 +35,7 @@ export function DashboardLectureList({
       className="space-y-6"
     >
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-6">
-        <div className={`space-y-1 ${isRTL ? "text-right" : "text-left"}`}>
+        <div className={`space-y-1 text-start`}>
           <div className="flex items-center gap-2 text-brand-blue font-black text-[9px] sm:text-[10px] uppercase tracking-[0.2em] justify-start">
             {!isRTL && <div className="w-4 sm:w-6 h-[1.5px] bg-brand-blue" />}
             {tSubjectPage("educationalContent")}

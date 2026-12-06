@@ -43,9 +43,9 @@ export function AttachmentSection({
               value="file"
               checked={attachmentType === "file"}
               onChange={(e) => setAttachmentType(e.target.value as "file")}
-              className="ml-2 text-blue-600 focus:ring-blue-500"
+              className="ms-2 text-blue-600 focus:ring-blue-500"
             />
-            <span className="text-sm text-gray-700 dark:text-gray-300 mr-2">
+            <span className="text-sm text-gray-700 dark:text-gray-300 me-2">
               {t("uploadPdfRadio")}
             </span>
           </label>
@@ -57,9 +57,9 @@ export function AttachmentSection({
               value="link"
               checked={attachmentType === "link"}
               onChange={(e) => setAttachmentType(e.target.value as "link")}
-              className="ml-2 text-blue-600 focus:ring-blue-500"
+              className="ms-2 text-blue-600 focus:ring-blue-500"
             />
-            <span className="text-sm text-gray-700 dark:text-gray-300 mr-2">
+            <span className="text-sm text-gray-700 dark:text-gray-300 me-2">
               {t("googleDriveLink")}
             </span>
           </label>
