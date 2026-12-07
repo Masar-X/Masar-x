@@ -10,9 +10,9 @@ vi.mock("next-intl/routing", () => ({ defineRouting: vi.fn((r: unknown) => r) })
 import { addSecurityHeaders } from "../proxy";
 import { CONTEXT7_ASK_ENDPOINT, context7LinkHeaderValue } from "masarx-shared/context7";
 
-// Context7 Ask (spec 068), step 5: `Link … rel="search"`, appended next to any
+// Context7 Ask (spec 069), step 5: `Link … rel="search"`, appended next to any
 // existing `Link`, on every page response.
-describe("Context7 Link header (spec 068)", () => {
+describe("Context7 Link header (spec 069)", () => {
   const CONTEXT7_LINK = `<${CONTEXT7_ASK_ENDPOINT}>; rel="search"; type="text/plain"; title="Search masarx.vercel.app"`;
 
   it("context7LinkHeaderValue() builds the exact required header", () => {

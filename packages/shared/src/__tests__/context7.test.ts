@@ -21,7 +21,7 @@ import {
 // emission is derived from CONTEXT7_ASK_ENDPOINT.
 const ENDPOINT = "https://context7.com/api/v2/ask?siteKey=ask_bd484eaad3248717356cacd7";
 
-describe("Context7 Ask shared contract (spec 068)", () => {
+describe("Context7 Ask shared contract (spec 069)", () => {
   it("keeps the endpoint URL in one shared constant", () => {
     expect(CONTEXT7_ASK_ENDPOINT).toBe(ENDPOINT);
   });

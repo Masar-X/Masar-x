@@ -1,5 +1,5 @@
 /**
- * llms.txt (spec 068) — served at `/llms.txt`.
+ * llms.txt (spec 069) — served at `/llms.txt`.
  *
  * Previously a static `apps/web/public/llms.txt`. Converted to a server route
  * so the Context7 `## Search` section is BUILT FROM the one shared constant

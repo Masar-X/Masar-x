@@ -61,7 +61,7 @@ regexes = [
   # to a directory rule.
   '''cl_HYyOPBNtFMfHhaUn9L4QPfTZz6TP47bp''',
 
-  # Context7 Ask public site key (spec 068, PR #440): the `ask_…` value is a
+  # Context7 Ask public site key (spec 069, PR #440): the `ask_…` value is a
   # public site identifier, NOT a secret — Context7 site verification requires
   # it embedded verbatim in every page's verification <meta>, the sr-only
   # agent note, llms.txt and the `Link: rel="search"` header, and it is

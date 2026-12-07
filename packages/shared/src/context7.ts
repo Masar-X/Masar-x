@@ -1,5 +1,5 @@
 /**
- * Context7 Ask (spec 068) — single shared source of truth.
+ * Context7 Ask (spec 069) — single shared source of truth.
  *
  * Context7 site verification, the hidden agent note, the `## Search` section
  * in `llms.txt`, and the `Link … rel="search"` response header are ALL built

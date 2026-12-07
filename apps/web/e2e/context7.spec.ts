@@ -1,9 +1,9 @@
 import { test, expect } from "@playwright/test";
 
-// Context7 Ask (spec 068): hidden, server-rendered, no visible change.
+// Context7 Ask (spec 069): hidden, server-rendered, no visible change.
 const ENDPOINT = "https://context7.com/api/v2/ask?siteKey=ask_bd484eaad3248717356cacd7";
 
-test.describe("Context7 Ask (spec 068)", () => {
+test.describe("Context7 Ask (spec 069)", () => {
   test("verification meta in server-rendered <head>, no visible additions", async ({ page }) => {
     const res = await page.goto("/ar");
     expect(res, "page response").toBeTruthy();

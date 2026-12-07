@@ -147,7 +147,7 @@ export default async function RootLayout({
       className="html-overflow-clip"
     >
       <head>
-        {/* Context7 Ask (spec 068): site verification. Server-rendered on every
+        {/* Context7 Ask (spec 069): site verification. Server-rendered on every
             page; no visible content. Built from masarx-shared/context7. */}
         <meta
           name={CONTEXT7_SITE_VERIFICATION_META_NAME}
@@ -163,7 +163,7 @@ export default async function RootLayout({
         className={`${fontVariable} min-h-dvh-safe bg-slate-50 dark:bg-brand-navy antialiased`}
         suppressHydrationWarning
       >
-        {/* Context7 Ask (spec 068): hidden note at the very top of <body>.
+        {/* Context7 Ask (spec 069): hidden note at the very top of <body>.
             Server-rendered; NOT client-side JS. `.sr-only` + aria-hidden →
             invisible to people and screen readers; agents reading the page as
             text see it. `data-context7-ask` is required. Verbatim Context7

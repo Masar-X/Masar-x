@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import createMiddleware from "next-intl/middleware";
 import { defineRouting } from "next-intl/routing";
 
-// Context7 Ask (spec 068): append `Link … rel="search"`. Single-sourced from
+// Context7 Ask (spec 069): append `Link … rel="search"`. Single-sourced from
 // masarx-shared/context7. See addSecurityHeaders.
 import { context7LinkHeaderValue } from "masarx-shared/context7";
 
@@ -115,7 +115,7 @@ export function getCspHeader(nonce: string, host: string | null = null): string 
   return cspDirectives.join("; ");
 }
 
-// spec 040 exported-for-tests pattern; also unit-tested for Context7 (spec 068).
+// spec 040 exported-for-tests pattern; also unit-tested for Context7 (spec 069).
 export function addSecurityHeaders(response: NextResponse, nonce: string, host: string | null = null): void {
   // CSP with nonce. Pass the request Host so we can suppress
   // `upgrade-insecure-requests` for the desktop's loopback server (see
@@ -132,7 +132,7 @@ export function addSecurityHeaders(response: NextResponse, nonce: string, host: 
     "camera=(), microphone=(), geolocation=()",
   );
 
-  // Context7 Ask (spec 068): advertise the search endpoint on EVERY page
+  // Context7 Ask (spec 069): advertise the search endpoint on EVERY page
   // response. `append` (never `set`) so we sit NEXT TO any existing `Link`
   // header — next-intl emits `rel="alternate"` hreflang links and React/Next
   // emit `rel="preload"`/`rel="preconnect"`; replacing them would break i18n

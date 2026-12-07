@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
-// Root server layout (spec 068): Context7 meta + hidden note, server-rendered,
+// Root server layout (spec 069): Context7 meta + hidden note, server-rendered,
 // no client JS. Mock Next's request APIs + next-intl + next/font.
 vi.mock("next/headers", () => ({
   headers: vi.fn(async () => ({ get: () => null })),
@@ -22,7 +22,7 @@ async function renderLayout(): Promise<string> {
   return renderToStaticMarkup(await RootLayout({ children: <div id="child">x</div> }));
 }
 
-describe("Context7 Ask in shared root layout (spec 068)", () => {
+describe("Context7 Ask in shared root layout (spec 069)", () => {
   it("renders the verification <meta> in server-rendered <head>", async () => {
     const html = await renderLayout();
     expect(html).toContain(

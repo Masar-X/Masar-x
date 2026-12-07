@@ -1,4 +1,4 @@
-# Spec 068 — Install Context7 Ask on `https://masarx.vercel.app`
+# Spec 069 — Install Context7 Ask on `https://masarx.vercel.app`
 
 ## 1. Context & problem statement
 
@@ -126,5 +126,5 @@ untouched). No `global-error.tsx` change (separate `"use client"` bare
 4. `app/llms.txt/route.ts` + move `public/llms.txt`→`.trash/` + test.
 5. gates: shared + web vitest, `tsc`, eslint, `next build`, smoke; **I17**
    Playwright (no visible change; Before/After identical) + honest note in PR.
-6. spec `specs/068-context7-ask`, conventional commit `feat(web): …`, PR.
+6. spec `specs/069-context7-ask`, conventional commit `feat(web): …`, PR.
    Ledger row in `docs/spec-ledger.md` **after merge**, docs-only PR (I11).

@@ -4,9 +4,9 @@ import { CONTEXT7_ASK_ENDPOINT } from "masarx-shared/context7";
 
 import { GET } from "../route";
 
-// Context7 Ask (spec 068), step 3: `## Search` section, built from the one
+// Context7 Ask (spec 069), step 3: `## Search` section, built from the one
 // shared endpoint constant; pre-existing content preserved; text/plain.
-describe("GET /llms.txt (spec 068)", () => {
+describe("GET /llms.txt (spec 069)", () => {
   it("serves text/plain with a `## Search` section near the top, after title + summary", async () => {
     const res = GET();
     expect(res.status).toBe(200);
