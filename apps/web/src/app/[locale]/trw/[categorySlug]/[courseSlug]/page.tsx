@@ -62,7 +62,7 @@ export default function CourseDetailsPage() {
           href={`/trw/${categorySlug}`}
           className="p-2 hover:bg-accent rounded-full transition-colors"
         >
-          <ArrowLeft className="w-5 h-5" />
+          <ArrowLeft className="w-5 h-5 rtl:rotate-180" />
         </Link>
         <div>
           <h1 className="text-3xl font-bold tracking-tight">

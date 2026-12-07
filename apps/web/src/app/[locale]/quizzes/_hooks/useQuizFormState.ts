@@ -21,6 +21,8 @@ const EMPTY_FORM_DATA: QuizFormData = {
   year: "",
   semester: "",
   subject: "",
+  subjectId: "",
+  lectureId: "",
   summaryId: "",
   questions: [DEFAULT_QUESTION],
 };

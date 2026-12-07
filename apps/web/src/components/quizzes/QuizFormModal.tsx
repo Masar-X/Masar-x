@@ -14,6 +14,7 @@ import { QuizQuestionsSection } from "./quiz-form/QuizQuestionsSection";
 import type {
   AcademicLevelOption,
   DepartmentOption,
+  LectureOption,
   QuizFormData,
   QuizQuestion,
   SubjectOption,
@@ -29,6 +30,8 @@ interface QuizFormModalProps {
   filteredSubjectsForForm: SubjectOption[];
   allSubjects: SubjectOption[];
   summaries: SummaryOption[];
+  /** Spec 068 (#437): lectures of the chosen subject (optional lecture link). */
+  lectures: LectureOption[];
   onAddQuestion: () => void;
   onDeleteQuestion: (index: number) => void;
   onUpdateQuestion: (
@@ -52,6 +55,7 @@ export function QuizFormModal({
   filteredSubjectsForForm,
   allSubjects,
   summaries,
+  lectures,
   onAddQuestion,
   onDeleteQuestion,
   onUpdateQuestion,
@@ -94,6 +98,7 @@ export function QuizFormModal({
           filteredSubjectsForForm={filteredSubjectsForForm}
           allSubjects={allSubjects}
           summaries={summaries}
+          lectures={lectures}
           onOpenImport={onOpenImport}
         />
 

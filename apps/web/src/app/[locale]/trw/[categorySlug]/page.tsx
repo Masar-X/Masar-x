@@ -26,7 +26,7 @@ export default function CategoryCoursesPage() {
           href="/trw"
           className="p-2 hover:bg-accent rounded-full transition-colors"
         >
-          <ArrowLeft className="w-5 h-5" />
+          <ArrowLeft className="w-5 h-5 rtl:rotate-180" />
         </Link>
         <div>
           <h1 className="text-3xl font-bold tracking-tight capitalize">
@@ -84,10 +84,10 @@ export default function CategoryCoursesPage() {
                       </CardHeader>
                       <CardContent className="flex items-center justify-between text-sm">
                         <div className="flex items-center text-muted-foreground">
-                          <BookOpen className="w-4 h-4 mr-2" />
+                          <BookOpen className="w-4 h-4 me-2" />
                           View Modules
                         </div>
-                        <ChevronRight className="w-4 h-4 text-primary" />
+                        <ChevronRight className="w-4 h-4 text-primary rtl:rotate-180" />
                       </CardContent>
                     </Card>
                   </Link>

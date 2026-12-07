@@ -11,6 +11,7 @@ import { AddLectureModal } from "@/components/subject/AddLectureModal";
 import { inferLectureKeyFromTitle } from "@/utils/lecture-inference";
 import { useSubjectModals } from "@/hooks/useSubjectModals";
 import { useLectureContent } from "@/hooks/useLectureContent";
+import type { SubjectExamItem } from "@/components/subject/dashboard/DashboardExamsSection";
 import { useManageLectures } from "@/hooks/useManageLectures";
 import { useAnalytics } from "@/hooks/useAnalytics";
 import { trackFileDownload } from "@/lib/metrics-client";
@@ -65,6 +66,12 @@ export default function SubjectPage() {
     lecture_label?: string | null;
   } | null>(null);
   const [subjectLectures, setSubjectLectures] = useState<SubjectLecture[]>([]);
+  // Spec 068 (#437): the resolved subject row's uuid — the quizzes fetch
+  // anchors on it so exam linkage survives name/locale drift.
+  const [subjectId, setSubjectId] = useState<string | null>(null);
+  // Subject-level exams for the dashboard section (incl. lecture-less
+  // midterms/finals), fetched with the subject record.
+  const [subjectExams, setSubjectExams] = useState<SubjectExamItem[]>([]);
 
   // Video and Progress State
   const [activeVideoUrl, setActiveVideoUrl] = useState<string | null>(null);
@@ -98,6 +105,7 @@ export default function SubjectPage() {
     useLectureContent({
     show: !!selectedLectureForContent,
     subject: normalizedSubjectName,
+    subjectId,
     lecture: selectedLectureForContent,
     lecturesIndex: lecturesIndexForHook,
   });
@@ -148,6 +156,7 @@ export default function SubjectPage() {
       if (subjectError) throw subjectError;
 
       if (subjectData) {
+        setSubjectId(subjectData.id);
         setDashboardData({
           name: subjectData.name,
           nameEn: subjectData.name_en || null,
@@ -173,6 +182,33 @@ export default function SubjectPage() {
         if (lecturesError) throw lecturesError;
         const fetchedLectures = (lectures || []) as SubjectLecture[];
         setSubjectLectures(fetchedLectures);
+
+        // Spec 068 (#437): subject-level exams for the dashboard section —
+        // approved rows anchored on subject_id (incl. lecture-less exams).
+        const { data: subjectExamsData, error: subjectExamsError } =
+          await supabase
+            .from("quizzes")
+            .select("id,title,created_at,quiz_questions(count)")
+            .eq("subject_id", subjectData.id)
+            .eq("status", "approved")
+            .order("created_at", { ascending: false })
+            .limit(200);
+        if (subjectExamsError) throw subjectExamsError;
+        setSubjectExams(
+          (
+            (subjectExamsData || []) as Array<{
+              id: string;
+              title: string;
+              created_at: string | null;
+              quiz_questions?: { count: number }[];
+            }>
+          ).map((row) => ({
+            id: row.id,
+            title: row.title,
+            created_at: row.created_at,
+            questionCount: Number(row.quiz_questions?.[0]?.count ?? 0),
+          })),
+        );
 
         // If lectureIdParam is present, select that lecture automatically
         if (lectureIdParam) {
@@ -307,17 +343,25 @@ export default function SubjectPage() {
     [user, completedContent, t],
   );
 
-  const handleViewContent = useCallback((item: ContentItem) => {
-    if (item.type === "video") {
-      setActiveVideoUrl(item.url || null);
-      setActiveVideoTitle(item.title);
-      // Scroll to top to see video player
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    } else if (item.file_url) {
-      trackFileDownload({ id: item.id, title: item.title, fileUrl: item.file_url });
-      window.open(item.file_url, "_blank", "noopener,noreferrer");
-    }
-  }, []);
+  // Spec 068 (#437): quiz items previously fell through (video/file only) —
+  // the lecture panel's "Start Challenge" was a silent no-op. Route them to
+  // the same /quiz-play/[quizId] flow the global exams page uses.
+  const handleViewContent = useCallback(
+    (item: ContentItem) => {
+      if (item.type === "quiz" && item.id) {
+        router.push(`/${locale}/quiz-play/${item.id}`);
+      } else if (item.type === "video") {
+        setActiveVideoUrl(item.url || null);
+        setActiveVideoTitle(item.title);
+        // Scroll to top to see video player
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } else if (item.file_url) {
+        trackFileDownload({ id: item.id, title: item.title, fileUrl: item.file_url });
+        window.open(item.file_url, "_blank", "noopener,noreferrer");
+      }
+    },
+    [locale, router],
+  );
 
   // Shape the desktop workspace input from the subject lectures list.
   // Counts are omitted — the upstream subject fetch doesn't carry them,
@@ -479,6 +523,15 @@ export default function SubjectPage() {
           onBackToSubjects={() => router.push(`/${locale}/subjects`)}
           onEditSubject={() => {}} // Handle edit subject
           onAddLecture={() => setShowAddLectureForm(true)}
+          onAddExam={() => {
+            if (isAdmin) {
+              router.push(`/${locale}/quizzes`);
+            }
+          }}
+          onPlayExam={(examId: string) => {
+            router.push(`/${locale}/quiz-play/${examId}`);
+          }}
+          exams={subjectExams}
           onSelectLecture={(key) => {
             const lecUi = lectureIndex.find((l) => l.key === key);
             if (!lecUi) return;

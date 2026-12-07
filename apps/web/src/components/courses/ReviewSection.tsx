@@ -18,7 +18,7 @@ export function ReviewSection({ reviews }: ReviewSectionProps) {
     <Card>
       <CardHeader>
         <CardTitle className="flex items-center">
-          <Star className="w-5 h-5 ml-2 text-yellow-500" />
+          <Star className="w-5 h-5 ms-2 text-yellow-500" />
           التقييمات والآراء
         </CardTitle>
       </CardHeader>

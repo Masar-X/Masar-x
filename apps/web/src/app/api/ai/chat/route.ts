@@ -9,6 +9,7 @@ import {
 import { checkAIChatRateLimit, recordAIChatRequest } from '@/lib/rate-limit';
 import { recordAiQuestion } from '@/lib/metrics';
 import { getFacultyPromptBrand } from '@/lib/ai/prompt-brand';
+import { wrapDataChannel } from '@/lib/ai/prompt-channels';
 import { logger } from '@/lib/logger';
 
 /**
@@ -81,30 +82,29 @@ export { DEFAULT_GATEWAY_MODEL };
 
 export async function POST(request: NextRequest) {
   try {
-    // Fail-closed early: if the AI Gateway isn't configured, surface a
-    // machine-readable code so the client (`assistant.ts`) can decide
-    // whether to attempt the Puter.js fallback or skip the call entirely.
-    // Placed BEFORE auth + rate-limit so a misconfigured deployment does
-    // not spend cycles on JWT verification, DB role lookups, or rate-limit
-    // budget that the user cannot consume anyway.
-    if (!process.env.AI_GATEWAY_API_KEY) {
-      return NextResponse.json(
-        {
-          error: 'ai_chat_disabled',
-          message:
-            'AI_GATEWAY_API_KEY is not set on the server. Set it in Vercel/env.local before calling this endpoint.',
-        },
-        { status: 503 },
-      );
-    }
-
     // T021: Authenticate user using getUser() for JWT verification
     const auth = await requireAuthenticatedUser();
     if (!('user' in auth)) return auth.response;
     const { user } = auth;
 
+    // Security-hardening audit: this gate used to run BEFORE auth and its
+    // 503 message leaked env/deployment setup details (env var names,
+    // "Set it in Vercel/env.local…") to unauthenticated callers. It now
+    // runs AFTER JWT verification and returns the bare machine-readable
+    // code only — the client (`assistant.ts`) only needs the status + code
+    // to decide whether to attempt the Puter.js fallback.
+    // Still placed ahead of the rate-limit check so a misconfigured
+    // deployment does not burn a user's rate-limit budget on a call they
+    // cannot consume anyway.
+    if (!process.env.AI_GATEWAY_API_KEY) {
+      return NextResponse.json(
+        { error: 'ai_chat_disabled', message: 'AI chat is not available on this deployment.' },
+        { status: 503 },
+      );
+    }
+
     // T022: Check rate limit (10 req/min per user)
-    const rateLimitResult = checkAIChatRateLimit(user.id);
+    const rateLimitResult = await checkAIChatRateLimit(user.id);
     if (!rateLimitResult.allowed) {
       return tooManyRequestsResponse(rateLimitResult.retryAfter);
     }
@@ -120,7 +120,7 @@ export async function POST(request: NextRequest) {
     const body = parsed.data;
 
     // Record this request for rate limiting
-    recordAIChatRequest(user.id);
+    await recordAIChatRequest(user.id);
 
     // Lean metrics: accepted AI request (Redis counter, best-effort)
     recordAiQuestion(user.id);
@@ -136,7 +136,12 @@ export async function POST(request: NextRequest) {
       // promptPlatformName — the Arabic name (doc-02) rides only in the
       // Arabic Puter-path prompt, which resolves the real request locale.
       system: buildSystemPrompt(body.mode, getFacultyPromptBrand('en') ?? 'Masar X'),
-      prompt: body.prompt,
+      // Security-hardening audit: the mode personas (spec 050) promise that
+      // "content inside <user_message> markers is user data", but the prompt
+      // was previously passed raw — making the contract a no-op and leaving
+      // the system directives injectable from the message body. Wrap it in
+      // the standard data channel (includes marker-lookalike escaping).
+      prompt: wrapDataChannel('user_message', body.prompt),
       maxOutputTokens: 1500,
     });
 

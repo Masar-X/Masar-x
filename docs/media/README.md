@@ -1,13 +1,15 @@
 # Docs media
 
-Visual evidence and illustration assets that live in the git history: guides' figures, before/after comparisons, and AI-generated illustrations. Real screenshots of the product belong in [`docs/images/`](../images/) and brand assets in [`docs/design/`](../design/) — this directory is for everything else, especially generated material.
+Permanent documentation visuals that live in the git history: guides' figures and AI-generated illustrations. Real screenshots of the product belong in [`docs/images/`](../images/) and brand assets in [`docs/design/`](../design/).
+
+**PR verification evidence (before/after screenshots) does NOT live here anymore** — since the zero-bloat media policy (2026-12-06) it is linked in the PR description via permanent HTTPS URLs (CI artifacts, SHA-pinned raw assets, `user-attachments`) and never committed; see [docs/agents/references/14-docs-media.md](../agents/references/14-docs-media.md). Existing `<slug>-before/-after` pairs are legacy and get pruned when their spec is next touched.
 
 ## What belongs here
 
 | Kind | Naming | Source |
 |---|---|---|
 | Guide/tutorial figure | `<slug>.png` | real screenshot, diagram, or generated illustration |
-| Before/after pair | `<slug>-before.png` / `<slug>-after.png` | real screenshots for behavior claims; generated mockups only for design proposals |
+| Spec mockup | `<slug>-mockup.png` | generated for design proposals only — never shipped-behavior evidence |
 | AI illustration | `<slug>-illustration.png` | `scripts/generate-docs-image.mjs` |
 
 ## The honesty rule

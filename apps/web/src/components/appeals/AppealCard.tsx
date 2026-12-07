@@ -66,7 +66,7 @@ export function AppealCard({
           )}
         </div>
         {isAdmin && appeal.status === "pending" && (
-          <div className="flex flex-col gap-2 sm:flex-row sm:gap-2 ml-0 sm:ml-4">
+          <div className="flex flex-col gap-2 sm:flex-row sm:gap-2 ms-0 sm:ms-4">
             <button
               onClick={() =>
                 onAccept(
@@ -77,7 +77,7 @@ export function AppealCard({
               }
               className="px-3 py-1 rounded-lg text-sm font-medium transition-colors bg-green-600 hover:bg-green-700 text-white"
             >
-              <Check className="w-4 h-4 inline-block mr-1" /> {t("accept")}
+              <Check className="w-4 h-4 inline-block me-1" /> {t("accept")}
             </button>
             <button
               onClick={() =>
@@ -89,17 +89,17 @@ export function AppealCard({
               }
               className="px-3 py-1 rounded-lg text-sm font-medium transition-colors bg-red-600 hover:bg-red-700 text-white"
             >
-              <X className="w-4 h-4 inline-block mr-1" /> {t("reject")}
+              <X className="w-4 h-4 inline-block me-1" /> {t("reject")}
             </button>
           </div>
         )}
         {isAdmin && appeal.status !== "pending" && (
-          <div className="flex flex-col gap-2 sm:flex-row sm:gap-2 ml-0 sm:ml-4">
+          <div className="flex flex-col gap-2 sm:flex-row sm:gap-2 ms-0 sm:ms-4">
             <button
               onClick={() => onDelete(appeal.id)}
               className="px-3 py-1 rounded-lg text-sm font-medium transition-colors bg-gray-500 hover:bg-gray-600 text-white"
             >
-              <Trash className="w-4 h-4 inline-block mr-1" /> {t("delete")}
+              <Trash className="w-4 h-4 inline-block me-1" /> {t("delete")}
             </button>
           </div>
         )}

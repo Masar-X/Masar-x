@@ -87,6 +87,8 @@
   "selectDepartment": "اختر التخصص",
   "selectSubject": "اختر المادة",
   "linkSummary": "ربط بملخص (اختياري)",
+  "linkLecture": "ربط بمحاضرة (اختياري)",
+  "selectLecture": "اختر محاضرة",
   "selectSummary": "اختر ملخصاً",
   "examDescription": "وصف الامتحان (اختياري)",
   "questionPlaceholder": "اكتب السؤال هنا...",

@@ -6,6 +6,8 @@
   },
   "liveTag": "مباشر",
   "noExams": "لا توجد اختبارات لهذه المحاضرة حالياً.",
+  "noSubjectExams": "لا توجد اختبارات لهذه المادة حالياً.",
+  "questions": "أسئلة",
   "addExam": "إضافة اختبار جديد",
   "unmarkLessonCompleted": "إلغاء تحديد الدرس كمكتمل",
   "markLessonAsCompleted": "تحديد الدرس كمكتمل",

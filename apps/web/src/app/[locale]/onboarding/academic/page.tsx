@@ -129,7 +129,7 @@ export default function AcademicOnboardingPage() {
           <div>
             <label 
               htmlFor="onboarding-level"
-              className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2 mr-1"
+              className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2 me-1"
             >
               {t("academic.levelLabel")}
             </label>
@@ -150,7 +150,7 @@ export default function AcademicOnboardingPage() {
           <div>
             <label 
               htmlFor="onboarding-semester"
-              className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2 mr-1"
+              className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2 me-1"
             >
               {t("academic.semesterLabel")}
             </label>

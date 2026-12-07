@@ -22,7 +22,7 @@ export function SubjectFilters({
   return (
     <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
       <div className="flex-1 w-full md:max-w-md relative">
-        <Search className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
+        <Search className="absolute start-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
         <label htmlFor="subjects-admin-search" className="sr-only">
           {t("filters.searchLabel")}
         </label>
@@ -33,7 +33,7 @@ export function SubjectFilters({
           placeholder={t("filters.searchPlaceholder")}
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          className="w-full pr-10 pl-4 py-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 focus:ring-2 focus:ring-blue-500 transition-colors"
+          className="w-full ps-10 pe-4 py-2 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 focus:ring-2 focus:ring-blue-500 transition-colors"
         />
       </div>
 

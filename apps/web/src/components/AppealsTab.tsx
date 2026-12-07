@@ -151,7 +151,7 @@ export function AppealsTab({
                   disabled={currentPage === 1}
                   className="p-2 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                 >
-                  <ChevronRight className="w-4 h-4" />
+                  <ChevronRight className="w-4 h-4 ltr:rotate-180" />
                 </button>
 
                 <div className="flex items-center gap-1">
@@ -190,7 +190,7 @@ export function AppealsTab({
                   disabled={currentPage === totalPages}
                   className="p-2 rounded-lg border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
                 >
-                  <ChevronLeft className="w-4 h-4" />
+                  <ChevronLeft className="w-4 h-4 ltr:rotate-180" />
                 </button>
               </div>
             </div>

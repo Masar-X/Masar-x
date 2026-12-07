@@ -21,7 +21,7 @@ export function ReviewStats({ stats }: ReviewStatsProps) {
     <div className="modern-card p-6 mb-10 bg-white/50 dark:bg-slate-900/50 backdrop-blur-xs border border-slate-200 dark:border-slate-800 rounded-3xl">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-center">
         {/* Average Rating */}
-        <div className="text-center md:border-l border-slate-100 dark:border-slate-800">
+        <div className="text-center md:border-s border-slate-100 dark:border-slate-800">
           <div className="text-5xl font-black text-slate-900 dark:text-white mb-2">
             {stats.average}
           </div>
@@ -52,7 +52,7 @@ export function ReviewStats({ stats }: ReviewStatsProps) {
                   style={{ width: `${data.percentage}%` }}
                 />
               </div>
-              <div className="w-12 text-left">
+              <div className="w-12 text-start">
                 <span className="text-xs font-bold text-slate-500 dark:text-slate-400">
                   {data.percentage}%
                 </span>
