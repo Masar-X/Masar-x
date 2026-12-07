@@ -40,9 +40,19 @@ const endpointUrl = new URL(CONTEXT7_ASK_ENDPOINT);
  */
 export const CONTEXT7_SITE_KEY: string = endpointUrl.searchParams.get("siteKey") ?? "";
 
-/** Strip trailing slashes so `${site}/llms.txt` never doubles up. */
+/**
+ * Strip trailing slashes so `${site}/llms.txt` never doubles up.
+ *
+ * Loop-based, no regex: CodeQL flags `replace(/\/+$/, …)` fed request-shaped
+ * data as `js/polynomial-redos` (the PR #440 CodeQL gate), while an
+ * `endsWith` loop is behaviorally identical for a build-time site constant.
+ */
 function trimTrailingSlash(siteUrl: string): string {
-  return siteUrl.replace(/\/+$/, "");
+  let base = siteUrl;
+  while (base.endsWith("/")) {
+    base = base.slice(0, -1);
+  }
+  return base;
 }
 
 /** Endpoint plus `&query=<URL-encoded question>`. */
