@@ -61,6 +61,21 @@ regexes = [
   # to a directory rule.
   '''cl_HYyOPBNtFMfHhaUn9L4QPfTZz6TP47bp''',
 
+  # Context7 Ask public site key (spec 068, PR #440): the `ask_…` value is a
+  # public site identifier, NOT a secret — Context7 site verification requires
+  # it embedded verbatim in every page's verification <meta>, the sr-only
+  # agent note, llms.txt and the `Link: rel="search"` header, and it is
+  # hardcoded in the one shared constant `packages/shared/src/context7.ts`.
+  # Diagnosed 2026-12-07: all 19 findings in the `gitleaks-artifacts` job
+  # were generic-api-key on this value (the built `.next` server/static
+  # chunks plus the e2e/unit tests carrying the endpoint). Pinned to the
+  # exact value (`ask_` optional — the generic rule's capture may or may not
+  # keep the prefix) so the T015 artifact-scan contract still catches any
+  # real secret introduced by build-time string concatenation. If Context7
+  # rotates the key, the artifacts job fails again — update the value, do
+  # NOT widen this to a directory rule.
+  '''ask_?bd484eaad3248717356cacd7''',
+
   # (The `^"?REDACTED"?$` entry that used to live here was removed
   # 2026-09-19 — see the paths section below for the real story.)
 ]
