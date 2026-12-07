@@ -47,6 +47,7 @@ export function useLectureContent({
 
   useEffect(() => {
     if (!show || !subject || !lecture) return;
+    let ignore = false;
 
     async function fetchAll() {
       try {
@@ -124,6 +125,8 @@ export function useLectureContent({
             ),
           ]);
 
+        // A newer selection may already have started while these queries ran.
+        if (ignore) return;
 
         const lectureMatch = (row: { lecture_id?: string | null; lecture_key?: string | null; title: string; id: string }) => {
           // Tiers 1+2 (lecture_id first, then trimmed lecture_key vs the
@@ -161,17 +164,19 @@ export function useLectureContent({
 
         setQuizzes(quizzesData.map((q) => ({ ...q, type: 'quiz' as const })).filter(lectureMatch));
       } catch (e) {
+        if (ignore) return;
         logger.error("Error fetching lecture content:", e);
         setSummaries([]);
         setVideos([]);
         setFiles([]);
         setQuizzes([]);
       } finally {
-        setLoading(false);
+        if (!ignore) setLoading(false);
       }
     }
 
     fetchAll();
+    return () => { ignore = true; };
   }, [lecture, lectureKey, lecturesIndex, show, subject, subjectId]);
 
   return {

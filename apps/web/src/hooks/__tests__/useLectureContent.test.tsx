@@ -2,7 +2,7 @@
 // Supabase via the shared chain mock; logger mocked so the warn-not-throw
 // inference path is assertable; lecture-inference stays REAL.
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 
 const { chain, loggerWarn, loggerError } = await vi.hoisted(async () => {
   const { createSupabaseMock } = await import("@/test/mocks/supabase");
@@ -48,6 +48,7 @@ const tables = ["summaries", "videos", "files", "quizzes"] as const;
 beforeEach(() => {
   vi.clearAllMocks();
   chain.calls.length = 0;
+  chain.resetResponses();
 });
 
 describe("scoped fetching", () => {
@@ -129,6 +130,73 @@ describe("scoped fetching", () => {
     expect(result.current.videos.map((r) => r.id)).toEqual(["b1"]);
     expect(result.current.files.map((r) => r.id)).toEqual(["b1"]);
     expect(result.current.quizzes.map((r) => r.id)).toEqual(["b1"]);
+  });
+});
+
+describe("overlapping requests", () => {
+  it.each(["success", "error"] as const)(
+    "ignores a stale %s after switching lectures",
+    async (outcome) => {
+      let resolveFirst!: (response: SupabaseQueryResult) => void;
+      const first = new Promise<SupabaseQueryResult>((resolve) => { resolveFirst = resolve; });
+      chain.respondWith(first as unknown as SupabaseQueryResult);
+      const { result, rerender } = renderHook(
+        ({ lecture }) => useLectureContent(base({ lecture })),
+        { initialProps: { lecture: LECTURE } },
+      );
+      // Let the first four thenable queries capture their pending response.
+      await act(async () => {});
+      expect(result.current.loading).toBe(true);
+
+      const next = INDEX[1];
+      chain.respondWith({
+        data: [{ ...mkRow("latest"), lecture_id: next.id }],
+        error: null,
+      });
+      rerender({ lecture: next });
+      await waitFor(() => {
+        expect(result.current.summaries.map(({ id }) => id)).toEqual(["latest"]);
+        expect(result.current.loading).toBe(false);
+      });
+
+      await act(async () => {
+        resolveFirst(outcome === "success"
+          ? { data: [mkRow("stale")], error: null }
+          : { data: null, error: { message: "stale error" } });
+      });
+      expect(result.current.summaries.map(({ id }) => id)).toEqual(["latest"]);
+      expect(result.current.loading).toBe(false);
+    },
+  );
+
+  it("keeps loading when an old request finishes before the current one", async () => {
+    let resolveFirst!: (response: SupabaseQueryResult) => void;
+    let resolveNext!: (response: SupabaseQueryResult) => void;
+    chain.respondWith(new Promise<SupabaseQueryResult>((resolve) => {
+      resolveFirst = resolve;
+    }) as unknown as SupabaseQueryResult);
+    const { result, rerender } = renderHook(
+      ({ lecture }) => useLectureContent(base({ lecture })),
+      { initialProps: { lecture: LECTURE } },
+    );
+    await act(async () => {});
+
+    const next = INDEX[1];
+    chain.respondWith(new Promise<SupabaseQueryResult>((resolve) => {
+      resolveNext = resolve;
+    }) as unknown as SupabaseQueryResult);
+    rerender({ lecture: next });
+    await act(async () => {});
+
+    await act(async () => { resolveFirst({ data: [mkRow("stale")], error: null }); });
+    expect(result.current.loading).toBe(true);
+    expect(result.current.summaries).toEqual([]);
+
+    await act(async () => {
+      resolveNext({ data: [{ ...mkRow("latest"), lecture_id: next.id }], error: null });
+    });
+    expect(result.current.loading).toBe(false);
+    expect(result.current.summaries.map(({ id }) => id)).toEqual(["latest"]);
   });
 });
 
