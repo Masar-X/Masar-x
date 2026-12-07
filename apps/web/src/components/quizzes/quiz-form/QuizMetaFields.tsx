@@ -5,6 +5,7 @@ import { Download } from "lucide-react";
 import type {
   AcademicLevelOption,
   DepartmentOption,
+  LectureOption,
   QuizFormData,
   SubjectOption,
   SummaryOption,
@@ -19,6 +20,8 @@ export function QuizMetaFields(props: {
   filteredSubjectsForForm: SubjectOption[];
   allSubjects: SubjectOption[];
   summaries: SummaryOption[];
+  /** Spec 068 (#437): lectures of the chosen subject (optional lecture link). */
+  lectures: LectureOption[];
   onOpenImport: () => void;
 }) {
   const {
@@ -30,6 +33,7 @@ export function QuizMetaFields(props: {
     filteredSubjectsForForm,
     allSubjects,
     summaries,
+    lectures,
     onOpenImport,
   } = props;
 
@@ -115,6 +119,8 @@ export function QuizMetaFields(props: {
                   department: "",
                   semester: "",
                   subject: "",
+                  subjectId: "",
+                  lectureId: "",
                   summaryId: "",
                 })
               }
@@ -148,6 +154,8 @@ export function QuizMetaFields(props: {
                   semester: e.target.value,
                   department: "",
                   subject: "",
+                  subjectId: "",
+                  lectureId: "",
                   summaryId: "",
                 })
               }
@@ -178,6 +186,8 @@ export function QuizMetaFields(props: {
                   ...formData,
                   department: e.target.value,
                   subject: "",
+                  subjectId: "",
+                  lectureId: "",
                   summaryId: "",
                 })
               }
@@ -210,13 +220,22 @@ export function QuizMetaFields(props: {
               required
               dir="auto"
               value={formData.subject}
-              onChange={(e) =>
+              onChange={(e) => {
+                const name = e.target.value;
+                // Spec 068 (#437): capture the subject uuid alongside the name —
+                // the row anchors on subject_id; the name alone lives only in
+                // the description envelope and never reaches the sync trigger.
+                const match = (
+                  formData.year ? filteredSubjectsForForm : allSubjects
+                ).find((s) => s.name === name);
                 setFormData({
                   ...formData,
-                  subject: e.target.value,
+                  subject: name,
+                  subjectId: match?.id ?? "",
+                  lectureId: "",
                   summaryId: "",
-                })
-              }
+                });
+              }}
               disabled={
                 !formData.year || !formData.semester || !formData.department
               }
@@ -256,6 +275,34 @@ export function QuizMetaFields(props: {
               {summaries.map((summary) => (
                 <option key={summary.id} value={summary.id}>
                   {summary.title}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+
+        {formData.subjectId && (
+          <div>
+            <label
+              htmlFor="quiz-lecture"
+              className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
+            >
+              {t("linkLecture")}
+            </label>
+            <select
+              id="quiz-lecture"
+              name="lectureId"
+              dir="auto"
+              value={formData.lectureId}
+              onChange={(e) =>
+                setFormData({ ...formData, lectureId: e.target.value })
+              }
+              className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
+            >
+              <option value="">{t("selectLecture")}</option>
+              {lectures.map((lecture) => (
+                <option key={lecture.id} value={lecture.id}>
+                  {lecture.label}
                 </option>
               ))}
             </select>

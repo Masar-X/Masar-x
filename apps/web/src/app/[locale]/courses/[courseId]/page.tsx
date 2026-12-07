@@ -71,7 +71,7 @@ export default function CourseDetailPage() {
               onClick={() => router.push("/ai-assistant")}
               className="w-full bg-green-600 hover:bg-green-700"
             >
-              <MessageSquare className="w-4 h-4 ml-2" />
+              <MessageSquare className="w-4 h-4 ms-2" />
               {t("actions.startAi", { name: assistantName })}
             </Button>
             <Button
@@ -79,7 +79,7 @@ export default function CourseDetailPage() {
               onClick={() => setShowReviewForm(true)}
               className="w-full"
             >
-              <Star className="w-4 h-4 ml-2" />
+              <Star className="w-4 h-4 ms-2" />
               {t("actions.reviewCourse")}
             </Button>
           </div>

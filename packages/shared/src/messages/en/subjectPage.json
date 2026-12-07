@@ -6,6 +6,8 @@
   },
   "liveTag": "LIVE",
   "noExams": "No exams available for this lecture yet.",
+  "noSubjectExams": "No exams available for this subject yet.",
+  "questions": "Questions",
   "addExam": "Add Exam",
   "unmarkLessonCompleted": "Unmark lesson as completed",
   "markLessonAsCompleted": "Mark lesson as completed",

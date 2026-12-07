@@ -224,7 +224,7 @@ export default function LoginPage() {
             <div>
               <label
                 htmlFor="forgot-email"
-                className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2 mr-1"
+                className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2 me-1"
               >
                 {t("emailLabel")}
               </label>
@@ -272,7 +272,7 @@ export default function LoginPage() {
             <div>
               <label
                 htmlFor="login-email"
-                className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2 mr-1"
+                className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2 me-1"
               >
                 {t("emailLabel")}
               </label>
@@ -292,7 +292,7 @@ export default function LoginPage() {
             <div>
               <label
                 htmlFor="login-password"
-                className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2 mr-1"
+                className="block text-sm font-bold text-slate-700 dark:text-slate-300 mb-2 me-1"
               >
                 {t("passwordLabel")}
               </label>

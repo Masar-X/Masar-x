@@ -75,7 +75,7 @@ export async function POST(req: NextRequest) {
     const { user } = auth;
 
     // 3. Rate limit (10 req/min per user, same as the existing /api/ai/chat)
-    const rateLimitResult = checkAIChatRateLimit(user.id);
+    const rateLimitResult = await checkAIChatRateLimit(user.id);
     if (!rateLimitResult.allowed) {
       return tooManyRequestsResponse(rateLimitResult.retryAfter);
     }
@@ -155,7 +155,23 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const data = await response.json();
+    // Security-hardening audit: non-2xx upstream bodies used to be echoed
+    // verbatim — Deno/edge error text (provider names, internal URLs, stack
+    // details) flowed straight to the client. The upstream STATUS is still
+    // propagated (contract: callers must see failures, not a swallowed 200),
+    // but the body is replaced with a machine-readable proxy envelope. 2xx
+    // payloads remain contract-preserving (the edge owns the semantics).
+    const data = await response.json().catch(() => null);
+    if (!response.ok) {
+      return NextResponse.json(
+        {
+          error: 'ai_chat_upstream_error',
+          message: 'The upstream AI function returned an error.',
+          upstreamStatus: response.status,
+        },
+        { status: response.status },
+      );
+    }
     return NextResponse.json(data, { status: response.status });
   } catch (error) {
     logger.error('[api/ai-chat] error', error);

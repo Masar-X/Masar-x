@@ -15,7 +15,7 @@ export default function AiAssistantLoading() {
       </div>
       <div className="flex w-full max-w-2xl flex-col gap-3">
         <Skeleton className="h-16 w-4/5 rounded-2xl" />
-        <Skeleton className="ml-auto h-12 w-3/5 rounded-2xl" />
+        <Skeleton className="ms-auto h-12 w-3/5 rounded-2xl" />
         <Skeleton className="h-20 w-11/12 rounded-2xl" />
       </div>
       <Skeleton className="h-12 w-full max-w-2xl rounded-full" />
