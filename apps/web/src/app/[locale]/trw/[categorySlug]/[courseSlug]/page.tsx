@@ -15,6 +15,7 @@ import {
   Link as LinkIcon,
 } from "lucide-react";
 import { useParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 
 type TRWMaterial = {
   id: string;
@@ -42,6 +43,7 @@ type TRWCourseDetails = {
 type TRWProgressItem = { material_id: string };
 
 export default function CourseDetailsPage() {
+  const t = useTranslations("trw");
   const { categorySlug, courseSlug } = useParams() as {
     categorySlug: string;
     courseSlug: string;
@@ -66,10 +68,10 @@ export default function CourseDetailsPage() {
         </Link>
         <div>
           <h1 className="text-3xl font-bold tracking-tight">
-            {typedCourse?.title || "Course Details"}
+            {typedCourse?.title || t("course.titleFallback")}
           </h1>
           <p className="text-muted-foreground">
-            {typedCourse?.instructor_name || "TRW Instructor"}
+            {typedCourse?.instructor_name || t("course.instructorFallback")}
           </p>
         </div>
       </div>
@@ -125,8 +127,14 @@ export default function CourseDetailsPage() {
                                     </p>
                                     {material.duration_s && (
                                       <p className="text-xs text-muted-foreground">
-                                        {Math.floor(material.duration_s / 60)}m{" "}
-                                        {material.duration_s % 60}s
+                                        {t("course.durationMinutes", {
+                                          minutes: Math.floor(
+                                            material.duration_s / 60,
+                                          ),
+                                        })}{" "}
+                                        {t("course.durationSeconds", {
+                                          seconds: material.duration_s % 60,
+                                        })}
                                       </p>
                                     )}
                                   </div>
@@ -145,7 +153,7 @@ export default function CourseDetailsPage() {
           <div className="space-y-6">
             <Card>
               <CardHeader>
-                <CardTitle>Course Overview</CardTitle>
+                <CardTitle>{t("course.overview")}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 {(() => {
@@ -175,14 +183,16 @@ export default function CourseDetailsPage() {
                 </p>
                 <div className="pt-4 border-t space-y-2">
                   <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Modules</span>
+                    <span className="text-muted-foreground">
+                      {t("course.modules")}
+                    </span>
                     <span className="font-medium">
                       {typedCourse?.modules?.length || 0}
                     </span>
                   </div>
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">
-                      Total Materials
+                      {t("course.totalMaterials")}
                     </span>
                     <span className="font-medium">
                       {typedCourse?.modules?.reduce(
