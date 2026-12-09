@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { DynamicLogo } from "@/components/DynamicLogo";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAnalytics } from "@/hooks/useAnalytics";
+import { currentPilotSource, pilotSignupData } from "@/lib/pilot";
 import { useLocale, useTranslations } from "next-intl";
 
 export default function SignUpPage() {
@@ -93,7 +94,10 @@ export default function SignUpPage() {
     setLoading(true);
 
     try {
-      await signUp(email, password);
+      // #456: which survey link or group this student arrived from. Captured
+      // from ?src= (or the cookie PilotSourceCapture left behind) and stored
+      // as signup metadata; the DB trigger copies it into pilot_events.
+      await signUp(email, password, pilotSignupData(currentPilotSource()));
       setSuccess(t("signupConfirmationSent"));
       setEmail("");
       setPassword("");

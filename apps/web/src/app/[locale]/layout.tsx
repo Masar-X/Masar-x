@@ -1,6 +1,7 @@
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages } from "next-intl/server";
 import { AppProviders } from "@/components/AppProviders";
+import { PilotSourceCapture } from "@/components/PilotSourceCapture";
 import { getCachedUser } from "@/lib/supabase/server";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { cache } from "react";
@@ -136,6 +137,8 @@ export default async function LocaleLayout({
         isAdmin={isAdmin}
         repoStars={repoStars}
       >
+        {/* #456: remembers ?src= from a pilot survey link on any landing page. */}
+        <PilotSourceCapture />
         {children}
       </AppProviders>
     </NextIntlClientProvider>

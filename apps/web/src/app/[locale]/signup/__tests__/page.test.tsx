@@ -67,6 +67,9 @@ beforeEach(() => {
   mocks.analyticsState.logError = vi.fn();
   mocks.routerPush = vi.fn();
   sessionStorage.clear();
+  // #456: the pilot source lives in the URL and in a cookie.
+  document.cookie = "pilot_source=; Max-Age=0; Path=/";
+  window.history.replaceState({}, "", "/");
 });
 
 describe("SignUpPage", () => {
@@ -106,6 +109,34 @@ describe("SignUpPage", () => {
 
     expect(screen.getByText("authPages.passwordMinLength")).toBeInTheDocument();
     expect(mocks.authState.signUp).not.toHaveBeenCalled();
+  });
+
+  it("carries the pilot source from ?src= into the signup metadata (#456)", async () => {
+    window.history.replaceState({}, "", "/en/signup?src=group-2");
+    const user = userEvent.setup();
+    render(<SignUpPage />);
+
+    await fillForm(user);
+    await user.click(submitButton());
+
+    await waitFor(() => expect(mocks.authState.signUp).toHaveBeenCalled());
+    expect(mocks.authState.signUp).toHaveBeenCalledWith(EMAIL, "secret123", {
+      data: { pilot_source: "group-2" },
+    });
+  });
+
+  it("falls back to the captured cookie when the URL lost the source (#456)", async () => {
+    document.cookie = "pilot_source=group-7; Path=/";
+    const user = userEvent.setup();
+    render(<SignUpPage />);
+
+    await fillForm(user);
+    await user.click(submitButton());
+
+    await waitFor(() => expect(mocks.authState.signUp).toHaveBeenCalled());
+    expect(mocks.authState.signUp).toHaveBeenCalledWith(EMAIL, "secret123", {
+      data: { pilot_source: "group-7" },
+    });
   });
 
   it("successful signUp shows the confirmation, clears the fields and resets attempts", async () => {
