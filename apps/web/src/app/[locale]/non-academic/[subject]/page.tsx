@@ -24,6 +24,7 @@ type TRWCategory = {
 
 function SubjectDetailsContent() {
   const t = useTranslations("subjectPage");
+  const tTrw = useTranslations("trw");
   const params = useParams();
   const subjectSlug = params?.subject as string;
   const router = useRouter();
@@ -97,7 +98,7 @@ function SubjectDetailsContent() {
               {category?.name || normalizedSlug}
             </h1>
             <p className="text-xl text-brand-blue font-bold tracking-widest uppercase">
-              MONEY MAKING IS A SKILL
+              {tTrw("landing.title")}
             </p>
             <p className="text-lg text-slate-500 dark:text-slate-400 max-w-2xl leading-relaxed font-medium">
               {category?.description ||
