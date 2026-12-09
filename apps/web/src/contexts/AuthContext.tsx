@@ -31,7 +31,16 @@ interface AuthContextType {
   isAdmin: boolean;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<void>;
-  signUp: (email: string, password: string) => Promise<void>;
+  /**
+   * `options.data` becomes Supabase signup user metadata. The pilot (#456)
+   * uses it to carry `pilot_source`, which the database trigger copies into
+   * public.pilot_events.
+   */
+  signUp: (
+    email: string,
+    password: string,
+    options?: { data?: Record<string, unknown> },
+  ) => Promise<void>;
   signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
 }
@@ -309,10 +318,21 @@ export function AuthProvider({
     if (error) throw error;
   }, []);
 
-  const signUp = useCallback(async (email: string, password: string) => {
-    const { error } = await supabase.auth.signUp({ email, password });
-    if (error) throw error;
-  }, []);
+  const signUp = useCallback(
+    async (
+      email: string,
+      password: string,
+      options?: { data?: Record<string, unknown> },
+    ) => {
+      const { error } = await supabase.auth.signUp({
+        email,
+        password,
+        ...(options?.data ? { options: { data: options.data } } : {}),
+      });
+      if (error) throw error;
+    },
+    [],
+  );
 
   const signInWithGoogle = useCallback(async () => {
     // Desktop shell (spec 014 R034): the renderer is served from
