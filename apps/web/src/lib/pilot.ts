@@ -12,11 +12,11 @@
  * slug, and a value that does not look like one is dropped rather than stored.
  */
 
-export const PILOT_SOURCE_PARAM = "src";
+const PILOT_SOURCE_PARAM = "src";
 export const PILOT_SOURCE_COOKIE = "pilot_source";
 export const PILOT_SOURCE_MAX_LENGTH = 64;
 /** One week: a link clicked today still counts if the student signs up on Sunday. */
-export const PILOT_SOURCE_TTL_SECONDS = 7 * 24 * 60 * 60;
+const PILOT_SOURCE_TTL_SECONDS = 7 * 24 * 60 * 60;
 
 const SOURCE_SHAPE = /^[a-z0-9][a-z0-9._-]*$/;
 
