@@ -188,6 +188,19 @@ const nextConfig = {
         destination: "/:locale/privacy-policy",
         permanent: true,
       },
+      // Spec 070: the /materials Drive library was removed. Bookmarks, cached
+      // SW prefetches and indexed URLs land on the subject catalog instead of
+      // the not-found page (same reasoning as the /privacy redirect above).
+      {
+        source: "/materials",
+        destination: "/subjects",
+        permanent: true,
+      },
+      {
+        source: "/:locale/materials",
+        destination: "/:locale/subjects",
+        permanent: true,
+      },
     ];
   },
   async rewrites() {

@@ -34,9 +34,8 @@
 - `[X]` Appeal system for rejected content
 - `[!]` OCR processing — `process-pdf` Edge Function present in `supabase/functions/process-pdf/` (handler split for testability); end-to-end flow unverified
 
-## Materials Library & Schedules
-- `[X]` `/materials` exam library — subject grid, group chips, and Drive file viewer backed by a static manifest (`src/app/[locale]/materials/page.tsx`)
-- `[X]` Exam bank seeded to production via idempotent, title-guarded migrations (seed SQL withdrawn from the repository — spec 043)
+## Schedules
+- `[X]` Exam bank seeded to production via idempotent, title-guarded migrations (seed SQL withdrawn from the repository — spec 043); served on `/quizzes`, linked to subjects and lectures (spec 068)
 - `[X]` `/schedules` weekly cohort timetables (years 1–4) rendered from static gviz-extracted data (`src/app/[locale]/schedules/page.tsx`, `src/lib/schedules/`)
 
 ## Courses

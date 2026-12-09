@@ -37,7 +37,6 @@ const ROUTES = (
     "home-en|/en",
     "trw-ar|/ar/trw",
     "trw-en|/en/trw",
-    "materials-ar|/ar/materials",
   ].join(",")
 )
   .split(",")

@@ -350,12 +350,6 @@ export const AppNav = memo(function AppNav() {
       isActive: () => isMounted && currentPage === "subjects",
     },
     {
-      key: "materials",
-      page: "materials",
-      label: tNav("materials"),
-      isActive: () => isMounted && currentPage === "materials",
-    },
-    {
       key: "schedules",
       page: "schedules",
       label: tNav("schedules"),

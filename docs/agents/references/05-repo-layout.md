@@ -2,7 +2,7 @@
 
 ```text
 masarx_next/
-├── apps/                # web (Next.js — /materials, /schedules; static assets at apps/web/public/), desktop (Electron), mobile (Expo)
+├── apps/                # web (Next.js — /schedules; static assets at apps/web/public/), desktop (Electron), mobile (Expo)
 ├── packages/shared/     # cross-platform code + i18n messages + Zod
 ├── supabase/            # migrations, edge functions, tests, legacy chain archive (migrations-archive/)
 ├── tenants/              # per-faculty tenant configs (<slug>/tenant.config.json, schema in tenants/README.md)

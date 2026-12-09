@@ -126,7 +126,6 @@ jobs:
           | /en (home) | ✔ | ✔ |
           | /ar/trw | ✔ | ✔ |
           | /en/trw | ✔ | ✔ |
-          | /ar/materials | ✔ | ✔ |
 
           - **Screenshots artifact (retention: ${RETENTION_DAYS} days):** ${ARTIFACT_URL}
           - **Workflow run:** ${RUN_URL}

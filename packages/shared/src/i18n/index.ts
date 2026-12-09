@@ -52,7 +52,6 @@ import arFooter from "../messages/ar/footer.json";
 import arHeader from "../messages/ar/header.json";
 import arHome from "../messages/ar/home.json";
 import arLectureSelect from "../messages/ar/lectureSelect.json";
-import arMaterials from "../messages/ar/materials.json";
 import arMetadata from "../messages/ar/metadata.json";
 import arMobileNav from "../messages/ar/mobileNav.json";
 import arNav from "../messages/ar/nav.json";
@@ -107,7 +106,6 @@ import enFooter from "../messages/en/footer.json";
 import enHeader from "../messages/en/header.json";
 import enHome from "../messages/en/home.json";
 import enLectureSelect from "../messages/en/lectureSelect.json";
-import enMaterials from "../messages/en/materials.json";
 import enMetadata from "../messages/en/metadata.json";
 import enMobileNav from "../messages/en/mobileNav.json";
 import enNav from "../messages/en/nav.json";
@@ -166,7 +164,6 @@ const arMessages = {
   header: arHeader,
   home: arHome,
   lectureSelect: arLectureSelect,
-  materials: arMaterials,
   metadata: arMetadata,
   mobileNav: arMobileNav,
   nav: arNav,
@@ -235,7 +232,6 @@ const enMessages: Record<I18nNamespace, unknown> = {
   header: enHeader,
   home: enHome,
   lectureSelect: enLectureSelect,
-  materials: enMaterials,
   metadata: enMetadata,
   mobileNav: enMobileNav,
   nav: enNav,

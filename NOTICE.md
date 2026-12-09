@@ -31,9 +31,10 @@ permitted without prior written permission:
 - Exam and question content published on the platform (its seed data files were
   removed from this repository in spec 043; production content unchanged)
 - Course/subject catalog seed data in `supabase/seed.sql`
-- The study-materials catalog `apps/web/src/lib/materials/manifest.json`
-  (the underlying study materials themselves are the property of their original
-  owners and instructors)
+- The study-materials corpus formerly catalogued by the `/materials` page
+  (that catalog file left this repository with the page in spec 069; the study
+  materials themselves are the property of their original owners and
+  instructors)
 
 ## 3. Brand — All Rights Reserved
 
