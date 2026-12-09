@@ -29,6 +29,7 @@ type TRWCategory = {
 export default function NonAcademicPage() {
   const router = useRouter();
   const tTrwAccess = useTranslations("trwAccess");
+  const t = useTranslations("trw");
   const { data: membership, isLoading: membershipLoading } = useTRWMembership();
   const { data: categories, isLoading: isLoadingCats } = useTRWCategories();
   const [isAuthorized, setIsAuthorized] = useState<boolean | null>(null);
@@ -52,7 +53,7 @@ export default function NonAcademicPage() {
       <div className="min-h-[60vh] flex flex-col items-center justify-center gap-4">
         <Loader2 className="w-12 h-12 text-brand-blue animate-spin" />
         <p className="text-slate-500 font-bold animate-pulse">
-          Authenticating...
+          {t("auth.checking")}
         </p>
       </div>
     );
@@ -63,10 +64,10 @@ export default function NonAcademicPage() {
       <div className="min-h-[60vh] flex flex-col items-center justify-center text-center p-6">
         <ShieldAlert className="w-16 h-16 text-red-500 mb-4" />
         <h1 className="text-2xl font-black text-slate-900 dark:text-white mb-2">
-          Access Denied
+          {t("auth.denied")}
         </h1>
         <p className="text-slate-500">
-          System authentication failed. Redirecting...
+          {t("auth.deniedBody")}
         </p>
       </div>
     );
@@ -79,17 +80,17 @@ export default function NonAcademicPage() {
           <div className="inline-flex items-center justify-center mb-4">
             <Image
               src="https://framerusercontent.com/images/lVFqGPfJm0f8Q6XqNcyZnWvQUe8.webp?width=256&height=256"
-              alt="TRW Logo"
+              alt={t("landing.logoAlt")}
               width={80}
               height={80}
               className="w-20 h-20 object-contain shadow-lg rounded-2xl"
             />
           </div>
           <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mb-4 tracking-tight uppercase">
-            MONEY MAKING IS A SKILL
+            {t("landing.title")}
           </h1>
           <p className="text-slate-600 dark:text-slate-400 text-lg">
-            Here you will teach you how to master it
+            {t("landing.subtitle")}
           </p>
           {/* Wire trw/my-access (spec 042): the redeem flow had no
               discoverable "view my plan/expiry" surface — this is it. */}
@@ -133,14 +134,13 @@ export default function NonAcademicPage() {
                         <ArrowRight className="w-5 h-5 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all text-primary rtl:rotate-180" />
                       </CardTitle>
                       <CardDescription className="line-clamp-2">
-                        {category.description ||
-                          "Access premium training materials."}
+                        {category.description || t("categoryFallback")}
                       </CardDescription>
                     </CardHeader>
                     <CardContent>
                       <div className="flex items-center text-sm text-muted-foreground">
                         <BookOpen className="w-4 h-4 me-2" />
-                        Browse Courses
+                        {t("browseCourses")}
                       </div>
                     </CardContent>
                   </Card>
@@ -151,7 +151,7 @@ export default function NonAcademicPage() {
         {!isLoadingCats && categories?.length === 0 && (
           <div className="text-center py-20 border rounded-xl bg-muted/20">
             <p className="text-muted-foreground font-medium">
-              No categories available yet.
+              {t("emptyCategories")}
             </p>
           </div>
         )}
