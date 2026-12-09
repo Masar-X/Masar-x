@@ -8,7 +8,7 @@ import { scheduleSet, scheduleSheets } from '../schedules/index';
  * and fail collection). The tests pin the parsed shape.
  *
  * (The materials accessor half of this file was removed with the `/materials`
- * page in spec 069.)
+ * page in spec 070.)
  */
 describe('schedules accessor (real assets, schema-validated at import)', () => {
   it('returns exactly the 4 year sheets', () => {
@@ -23,7 +23,9 @@ describe('schedules accessor (real assets, schema-validated at import)', () => {
 
     for (const sheet of scheduleSheets) {
       expect(sheet.docId).toBeTruthy();
-      expect(sheet.sourceUrl).toMatch(new RegExp('docs\.google\.com/spreadsheets|drive\.google\.com/file/'));
+      expect(sheet.sourceUrl).toMatch(
+        /^https:\/\/(docs\.google\.com\/spreadsheets|drive\.google\.com\/file\/)/,
+      );
       expect(sheet.tab!.length).toBeGreaterThan(0);
       expect(sheet.rowCount).toBe(sheet.rows.length);
       expect(sheet.rows.length).toBeGreaterThan(0);

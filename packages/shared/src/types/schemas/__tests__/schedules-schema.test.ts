@@ -16,7 +16,7 @@ import { ScheduleSetSchema } from '../index';
 // contract.
 //
 // (The Drive manifest half of this file was removed with the `/materials` page
-// in spec 069, together with `DriveManifestSchema`.)
+// in spec 070, together with `DriveManifestSchema`.)
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 // __tests__ -> schemas -> types -> src -> shared -> packages -> repo root
