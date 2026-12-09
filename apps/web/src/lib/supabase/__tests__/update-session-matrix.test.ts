@@ -240,13 +240,13 @@ describe('protected user routes — auth required', () => {
 });
 
 describe('non-protected routes pass through', () => {
-  it('anon /ar/materials → 200 with no redirect and no PostgREST calls', async () => {
+  it('anon /ar/schedules → 200 with no redirect and no PostgREST calls', async () => {
     chain.supabase.auth.getUser.mockResolvedValue({
       data: { user: null },
       error: null,
     } as never);
 
-    const response = await updateSession(req('/ar/materials'));
+    const response = await updateSession(req('/ar/schedules'));
     expect(response.status).toBe(200);
     expect(redirectTarget(response)).toBe('');
     expect(fromCalls()).toHaveLength(0);

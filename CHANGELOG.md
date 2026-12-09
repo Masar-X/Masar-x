@@ -20,6 +20,10 @@ Installers, portable builds, and update manifests for each tagged version are pu
 - Branding: the `masnu-x` faculty preset replaces the `fcai-asnu` placeholder — MASNU-X / ماسنو اكس naming across `faculty.json`, the shared preset ids, and the ai-chat edge allowlist (#406, issue #348)
 - Performance: `ChatMessageItem` markdown components hoisted to module scope (#434)
 
+### Removed
+
+- Web: the `/materials` Drive library page (spec 033) — route, components, static manifest, `Drive*` schemas, nav/footer entries and its `materials` i18n namespace; `/materials` now permanently redirects to `/subjects` (spec 069)
+
 ### Fixed
 
 - Desktop: professional ARP (Add/Remove Programs) display name and description tagline (#416)

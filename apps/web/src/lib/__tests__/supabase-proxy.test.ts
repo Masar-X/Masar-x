@@ -187,7 +187,7 @@ describe('updateSession — route protection matrix', () => {
 
   it('lets non-protected routes through for anon users', async () => {
     supabaseImpl = makeSupabase({ user: null });
-    const response = await updateSession(req('/ar/materials'));
+    const response = await updateSession(req('/ar/schedules'));
     expect(response.status).toBe(200);
     expect(redirectTarget(response)).toBe('');
   });

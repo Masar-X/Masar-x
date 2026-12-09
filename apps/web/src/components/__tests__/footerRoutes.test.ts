@@ -23,7 +23,6 @@ describe("isFooterRoute — studying routes are footer-free", () => {
     "/quiz-play/quiz-1",
     "/quiz-attempts",
     "/schedules",
-    "/materials",
     "/courses",
     "/courses/course-1",
     "/non-academic",
