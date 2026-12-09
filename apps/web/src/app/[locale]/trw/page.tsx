@@ -13,8 +13,10 @@ import {
 import { Skeleton } from "@/components/ui/Skeleton";
 import Link from "next/link";
 import { ArrowRight, BookOpen } from "lucide-react";
+import { useTranslations } from "next-intl";
 
 export default function TRWLandingPage() {
+  const t = useTranslations("trw");
   const { data: categories, isLoading: isLoadingCats } = useTRWCategories();
 
   return (
@@ -22,10 +24,10 @@ export default function TRWLandingPage() {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 border-b pb-6">
         <div className="space-y-1">
           <h1 className="text-3xl font-bold tracking-tight uppercase">
-            MONEY MAKING IS A SKILL
+            {t("landing.title")}
           </h1>
           <p className="text-muted-foreground">
-            Here you will teach you how to master it
+            {t("landing.subtitle")}
           </p>
         </div>
       </div>
@@ -69,14 +71,13 @@ export default function TRWLandingPage() {
                           <ArrowRight className="w-5 h-5 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all text-primary rtl:rotate-180" />
                         </CardTitle>
                         <CardDescription className="line-clamp-2">
-                          {category.description ||
-                            "Access premium training materials."}
+                          {category.description || t("categoryFallback")}
                         </CardDescription>
                       </CardHeader>
                       <CardContent>
                         <div className="flex items-center text-sm text-muted-foreground">
                           <BookOpen className="w-4 h-4 me-2" />
-                          Browse Courses
+                          {t("browseCourses")}
                         </div>
                       </CardContent>
                     </Card>
@@ -88,7 +89,7 @@ export default function TRWLandingPage() {
         {!isLoadingCats && categories?.length === 0 && (
           <div className="text-center py-20 border rounded-xl bg-muted/20">
             <p className="text-muted-foreground font-medium">
-              No categories available yet.
+              {t("emptyCategories")}
             </p>
           </div>
         )}
