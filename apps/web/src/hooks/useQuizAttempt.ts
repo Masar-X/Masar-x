@@ -52,6 +52,15 @@ export function useQuizAttempt({ quizId, userId, totalQuestions, quizTitle, loca
     const [error, setError] = useState<string | null>(null);
     const [startTime, setStartTime] = useState<number | null>(null);
 
+    // Latest committed answers, mirrored into a ref so saveAnswer can restore
+    // the exact prior value when a persist fails without taking `answers` as
+    // a dependency (which would hand every consumer a new callback on every
+    // answer).
+    const answersRef = useRef<Record<string, Answer>>({});
+    useEffect(() => {
+        answersRef.current = answers;
+    }, [answers]);
+
     // Initialize attempt
     useEffect(() => {
         if (localOnly) {
@@ -151,8 +160,15 @@ export function useQuizAttempt({ quizId, userId, totalQuestions, quizTitle, loca
         }
     }, [localOnly, userId, quizId]);
 
-    // Save answer
-    const saveAnswer = useCallback(async (questionId: string, selectedOption: number, isCorrect: boolean) => {
+    // Save answer. Returns true when the answer is in the state it was meant
+    // to end in: persisted to the cloud, or kept locally on purpose
+    // (localOnly / no attempt yet / guest). Returns false when the cloud write
+    // failed and the optimistic update was rolled back.
+    //
+    // It never rejects (#419): the caller in the player is fire-and-forget, so
+    // a rejection here became an unhandled promise rejection. Failures are
+    // reported through `error` (rendered as a banner) and the false return.
+    const saveAnswer = useCallback(async (questionId: string, selectedOption: number, isCorrect: boolean): Promise<boolean> => {
         const timestamp = new Date().toISOString();
         const newAnswer: Answer = { 
             question_id: questionId, 
@@ -160,6 +176,10 @@ export function useQuizAttempt({ quizId, userId, totalQuestions, quizTitle, loca
             is_correct: isCorrect,
             updated_at: timestamp
         };
+
+        // Capture the answer this one replaces, before the optimistic write.
+        const hadPrevious = Object.prototype.hasOwnProperty.call(answersRef.current, questionId);
+        const previousAnswer = hadPrevious ? answersRef.current[questionId] : undefined;
 
         // Optimistic update - ALWAYS update local state first
         setAnswers(prev => {
@@ -172,17 +192,37 @@ export function useQuizAttempt({ quizId, userId, totalQuestions, quizTitle, loca
         });
 
         if (localOnly || !attemptId || !userId) {
-            return;
+            return true;
         }
 
         try {
             setSaving(true);
             setError(null);
             await quizService.saveAnswer(attemptId, questionId, selectedOption, isCorrect);
+            return true;
         } catch (err) {
             logger.error('Failed to save answer to DB:', err);
+            // Roll the optimistic write back (#419). Leaving it in state and
+            // in sessionStorage made an unsaved answer look saved - the next
+            // mount prefers the local copy over the DB row, and finishing the
+            // attempt re-grades from the DB, so the score and the visible
+            // selection disagreed. Restoring the previous answer (or dropping
+            // the entry when there was none) also lets the player's
+            // savedAnswers effect hand the question back to the student.
+            setAnswers(prev => {
+                const next = { ...prev };
+                if (previousAnswer) {
+                    next[questionId] = previousAnswer;
+                } else {
+                    delete next[questionId];
+                }
+                if (userId) {
+                    sessionStorage.setItem(`quiz_attempt_${quizId}_${userId}`, JSON.stringify(next));
+                }
+                return next;
+            });
             setError(err instanceof Error ? err.message : t('saveAnswerCloudError'));
-            throw err;
+            return false;
         } finally {
             setSaving(false);
         }
