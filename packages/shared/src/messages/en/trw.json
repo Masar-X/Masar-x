@@ -1,0 +1,31 @@
+{
+  "landing": {
+    "title": "MONEY MAKING IS A SKILL",
+    "subtitle": "Here you will teach you how to master it"
+  },
+  "categoryFallback": "Access premium training materials.",
+  "browseCourses": "Browse Courses",
+  "emptyCategories": "No categories available yet.",
+  "category": {
+    "title": "{category} Courses",
+    "subtitle": "Pick a course to start your journey.",
+    "viewModules": "View Modules",
+    "empty": "No courses found in this category."
+  },
+  "course": {
+    "titleFallback": "Course Details",
+    "instructorFallback": "TRW Instructor",
+    "overview": "Course Overview",
+    "modules": "Modules",
+    "totalMaterials": "Total Materials",
+    "durationMinutes": "{minutes}m",
+    "durationSeconds": "{seconds}s"
+  },
+  "gate": {
+    "verifying": "Verifying TRW membership...",
+    "accessRequired": "Access Required",
+    "accessRequiredBody": "You need an active TRW membership to view this content. If you have an access code, you can redeem it below.",
+    "redeem": "Redeem Access Code",
+    "backHome": "Back to Home"
+  }
+}

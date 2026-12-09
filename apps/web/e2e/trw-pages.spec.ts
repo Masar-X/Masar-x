@@ -24,9 +24,10 @@ import { seedAuthedSession } from "./helpers/auth";
 test.setTimeout(120_000);
 
 const ERROR_BOUNDARY = /Application error|Something went wrong|حدث شيء ما|عذراً/;
-const CATALOG_H1 = "MONEY MAKING IS A SKILL";
-const ACCESS_REQUIRED = "Access Required";
-const COURSE_OVERVIEW = "Course Overview";
+// The /ar routes assert the Arabic copy from packages/shared/src/messages/ar/trw.json.
+const CATALOG_H1 = "كسب المال مهارة";
+const ACCESS_REQUIRED = "الوصول مطلوب";
+const COURSE_OVERVIEW = "نظرة عامة على الكورس";
 const CATEGORY_SLUG = "trading-basics";
 const CATEGORY_NAME = "Trading Basics";
 const COURSE_SLUG = "reading-price-action";
@@ -162,7 +163,7 @@ test.describe("TRW pages (authed member)", () => {
     await expect(
       page.getByRole("heading", {
         level: 1,
-        name: `${CATEGORY_SLUG.replace(/-/g, " ")} Courses`,
+        name: `كورسات ${CATEGORY_SLUG.replace(/-/g, " ")}`,
       }),
     ).toBeVisible({ timeout: 20_000 });
     await expect(page.getByText(COURSE_TITLE)).toBeVisible();
