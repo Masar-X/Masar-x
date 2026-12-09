@@ -22,7 +22,7 @@ Installers, portable builds, and update manifests for each tagged version are pu
 
 ### Removed
 
-- Web: the `/materials` Drive library page (spec 033) — route, components, static manifest, `Drive*` schemas, nav/footer entries and its `materials` i18n namespace; `/materials` now permanently redirects to `/subjects` (spec 069)
+- Web: the `/materials` Drive library page (spec 033) — route, components, static manifest, `Drive*` schemas, nav/footer entries and its `materials` i18n namespace; `/materials` now permanently redirects to `/subjects` (spec 070)
 
 ### Fixed
 
