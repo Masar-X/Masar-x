@@ -14,8 +14,10 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import Link from "next/link";
 import { ArrowLeft, BookOpen, ChevronRight } from "lucide-react";
 import { useParams } from "next/navigation";
+import { useTranslations } from "next-intl";
 
 export default function CategoryCoursesPage() {
+  const t = useTranslations("trw");
   const { categorySlug } = useParams() as { categorySlug: string };
   const { data: courses, isLoading } = useTRWCourses(categorySlug);
 
@@ -30,10 +32,12 @@ export default function CategoryCoursesPage() {
         </Link>
         <div>
           <h1 className="text-3xl font-bold tracking-tight capitalize">
-            {categorySlug.replace(/-/g, " ")} Courses
+            {t("category.title", {
+              category: categorySlug.replace(/-/g, " "),
+            })}
           </h1>
           <p className="text-muted-foreground">
-            Pick a course to start your journey.
+            {t("category.subtitle")}
           </p>
         </div>
       </div>
@@ -85,7 +89,7 @@ export default function CategoryCoursesPage() {
                       <CardContent className="flex items-center justify-between text-sm">
                         <div className="flex items-center text-muted-foreground">
                           <BookOpen className="w-4 h-4 me-2" />
-                          View Modules
+                          {t("category.viewModules")}
                         </div>
                         <ChevronRight className="w-4 h-4 text-primary rtl:rotate-180" />
                       </CardContent>
@@ -98,7 +102,7 @@ export default function CategoryCoursesPage() {
         {!isLoading && courses?.length === 0 && (
           <div className="text-center py-20 border rounded-xl bg-muted/20">
             <p className="text-muted-foreground">
-              No courses found in this category.
+              {t("category.empty")}
             </p>
           </div>
         )}

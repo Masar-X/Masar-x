@@ -1,0 +1,37 @@
+{
+  "landing": {
+    "title": "كسب المال مهارة",
+    "subtitle": "هنا نعلّمك كيف تتقنها",
+    "logoAlt": "شعار TRW"
+  },
+  "categoryFallback": "احصل على مواد تدريبية متميزة.",
+  "browseCourses": "تصفح الكورسات",
+  "emptyCategories": "لا توجد تصنيفات متاحة حتى الآن.",
+  "category": {
+    "title": "كورسات {category}",
+    "subtitle": "اختر كورساً لتبدأ رحلتك.",
+    "viewModules": "عرض الوحدات",
+    "empty": "لا توجد كورسات في هذا التصنيف."
+  },
+  "course": {
+    "titleFallback": "تفاصيل الكورس",
+    "instructorFallback": "مدرب TRW",
+    "overview": "نظرة عامة على الكورس",
+    "modules": "الوحدات",
+    "totalMaterials": "إجمالي المواد",
+    "durationMinutes": "{minutes} د",
+    "durationSeconds": "{seconds} ث"
+  },
+  "gate": {
+    "verifying": "جارٍ التحقق من عضوية TRW...",
+    "accessRequired": "الوصول مطلوب",
+    "accessRequiredBody": "تحتاج إلى عضوية TRW نشطة لعرض هذا المحتوى. إذا كان لديك كود وصول، يمكنك تفعيله من الأسفل.",
+    "redeem": "تفعيل كود الوصول",
+    "backHome": "العودة للرئيسية"
+  },
+  "auth": {
+    "checking": "جارٍ التحقق من الحساب...",
+    "denied": "الوصول مرفوض",
+    "deniedBody": "فشل التحقق من النظام. جارٍ إعادة التوجيه..."
+  }
+}

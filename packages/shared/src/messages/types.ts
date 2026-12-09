@@ -72,6 +72,7 @@ export const MESSAGE_NAMESPACES = [
   "summaries",
   "theme",
   "titlebar",
+  "trw",
   "trwAccess",
   "trwRedeem",
   "waitlist",
