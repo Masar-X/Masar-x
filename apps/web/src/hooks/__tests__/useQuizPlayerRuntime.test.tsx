@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 
 import { useQuizPlayerRuntime } from "../useQuizPlayerRuntime";
+import { logger } from "../../lib/logger";
 
 type RuntimeProps = Parameters<typeof useQuizPlayerRuntime>[0];
 
@@ -304,6 +305,49 @@ describe("answering", () => {
 
     expect(result.current.selectedOption).toBe(2);
     expect(result.current.isAnswered).toBe(true);
+  });
+
+  it("catches a rejected saveAnswer so it cannot become an unhandled rejection (#419)", async () => {
+    const errorSpy = vi.spyOn(logger, "error").mockImplementation(() => {});
+    const props = baseProps({
+      saveAnswer: () => Promise.reject(new Error("rls denied")),
+    });
+    const { result } = renderRuntime(props);
+
+    act(() => result.current.handleOptionSelect(2));
+    await act(async () => {
+      result.current.handleSubmitAnswer();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    // The submit path is fire-and-forget; the rejection has to be absorbed
+    // here. Before the fix the returned promise was dropped, so this never ran
+    // and the browser reported an unhandled rejection.
+    expect(errorSpy).toHaveBeenCalledWith(
+      "Quiz answer submit failed:",
+      expect.any(Error),
+    );
+    errorSpy.mockRestore();
+  });
+
+  it("hands the question back once a failed save is rolled back (#419)", () => {
+    const props = baseProps({ saveAnswer: () => Promise.resolve(false) });
+    const { result, rerender } = renderRuntime(props);
+
+    act(() => result.current.handleOptionSelect(2));
+    act(() => result.current.handleSubmitAnswer());
+    expect(result.current.isAnswered).toBe(true);
+
+    // useQuizAttempt drops the optimistic entry on failure, so savedAnswers
+    // re-renders without this question and the player must unlock it.
+    rerender({ ...props, savedAnswers: {} });
+
+    expect(result.current.isAnswered).toBe(false);
+    expect(result.current.selectedOption).toBeNull();
+
+    act(() => result.current.handleOptionSelect(3));
+    expect(result.current.selectedOption).toBe(3);
   });
 });
 

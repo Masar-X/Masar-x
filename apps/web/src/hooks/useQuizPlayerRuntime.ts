@@ -30,7 +30,11 @@ export function useQuizPlayerRuntime(props: {
   savedAnswers: Record<string, SavedAnswer>;
   attemptStartTime: number | null;
   score: number;
-  saveAnswer: (questionId: string, selectedOption: number, isCorrect: boolean) => void;
+  saveAnswer: (
+    questionId: string,
+    selectedOption: number,
+    isCorrect: boolean,
+  ) => Promise<boolean> | void;
   saveFinishAttempt: (
     score: number,
     timeTakenSeconds?: number,
@@ -255,7 +259,14 @@ export function useQuizPlayerRuntime(props: {
         : Number(selectedOption) === Number(q.correct_answer);
 
     setIsAnswered(true);
-    saveAnswer(q.id, selectedOption, isCorrect);
+    // #419: the save is fire-and-forget, so the rejection must be absorbed
+    // here too. saveAnswer resolves false instead of throwing, and this catch
+    // only keeps a future rejection from becoming an unhandled one.
+    void Promise.resolve(saveAnswer(q.id, selectedOption, isCorrect)).catch(
+      (err) => {
+        logger.error("Quiz answer submit failed:", err);
+      },
+    );
 
     trackEvent("question_answered", {
       quiz_id: quizId,

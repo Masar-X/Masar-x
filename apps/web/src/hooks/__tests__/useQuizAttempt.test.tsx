@@ -274,17 +274,34 @@ describe("beginAttempt (#278 H26 — Start click)", () => {
 });
 
 describe("saveAnswer", () => {
-  it("writes sessionStorage first and still does when the DB save fails", async () => {
+  it("rolls the optimistic answer back to the previous one when the DB save fails", async () => {
+    // q9 was already answered (option 0) before the failed re-save.
+    defaultResume([
+      {
+        question_id: "q9",
+        selected_option: 0,
+        is_correct: false,
+        created_at: "2026-01-01T00:00:00Z",
+      },
+    ]);
     const { result } = await renderLoaded();
+    expect(result.current.answers["q9"]).toMatchObject({ selected_option: 0 });
 
     quizServiceMock.saveAnswer.mockRejectedValue({ message: "pg down" });
+    let persisted: boolean | undefined;
     await act(async () => {
-      await expect(result.current.saveAnswer("q9", 1, false)).rejects.toBeTruthy();
+      persisted = await result.current.saveAnswer("q9", 1, false);
     });
 
-    // Optimistic local write survived the DB failure.
+    // #419: the optimistic write is reverted, in state and in the local copy
+    // the next mount merges from.
+    expect(persisted).toBe(false);
+    expect(result.current.answers["q9"]).toMatchObject({
+      selected_option: 0,
+      is_correct: false,
+    });
     const stored = JSON.parse(sessionStorage.getItem(attemptKey(USER_ID)) || "{}");
-    expect(stored["q9"]).toMatchObject({ selected_option: 1, is_correct: false });
+    expect(stored["q9"]).toMatchObject({ selected_option: 0 });
 
     expect(quizServiceMock.saveAnswer).toHaveBeenCalledWith("att-1", "q9", 1, false);
     // Non-Error rejection → i18n fallback key (spec 041 i18n batch); the
@@ -293,17 +310,51 @@ describe("saveAnswer", () => {
     expect(result.current.saving).toBe(false);
   });
 
-  it("surfaces an Error rejection message verbatim and rethrows", async () => {
+  it("drops the answer entirely when the failed save had no previous answer", async () => {
+    const { result } = await renderLoaded();
+
+    quizServiceMock.saveAnswer.mockRejectedValue({ message: "pg down" });
+    await act(async () => {
+      await result.current.saveAnswer("q9", 1, false);
+    });
+
+    expect(result.current.answers["q9"]).toBeUndefined();
+    const stored = JSON.parse(sessionStorage.getItem(attemptKey(USER_ID)) || "{}");
+    expect(stored["q9"]).toBeUndefined();
+  });
+
+  it("surfaces an Error rejection message verbatim and resolves false instead of throwing", async () => {
     const { result } = await renderLoaded();
 
     quizServiceMock.saveAnswer.mockRejectedValue(new Error("rls denied"));
+    let persisted: boolean | undefined;
     await act(async () => {
-      await expect(result.current.saveAnswer("q9", 2, true)).rejects.toThrow(
-        "rls denied",
-      );
+      // No rejection escapes: the player calls this fire-and-forget, so a
+      // throw here used to surface as an unhandled promise rejection.
+      persisted = await result.current.saveAnswer("q9", 2, true);
     });
 
+    expect(persisted).toBe(false);
     expect(result.current.error).toBe("rls denied");
+    expect(result.current.answers["q9"]).toBeUndefined();
+  });
+
+  it("keeps the answer and resolves true when the save lands", async () => {
+    const { result } = await renderLoaded();
+
+    let persisted: boolean | undefined;
+    await act(async () => {
+      persisted = await result.current.saveAnswer("q9", 1, false);
+    });
+
+    expect(persisted).toBe(true);
+    expect(result.current.answers["q9"]).toMatchObject({
+      selected_option: 1,
+      is_correct: false,
+    });
+    const stored = JSON.parse(sessionStorage.getItem(attemptKey(USER_ID)) || "{}");
+    expect(stored["q9"]).toMatchObject({ selected_option: 1 });
+    expect(result.current.error).toBeNull();
   });
 
   it("toggles the saving flag while the DB call is in flight", async () => {
@@ -314,9 +365,9 @@ describe("saveAnswer", () => {
       () => new Promise((res) => { release = res as () => void; }),
     );
 
-    let pending!: Promise<void>;
+    let pending!: Promise<boolean>;
     await act(async () => {
-      pending = result.current.saveAnswer("q9", 0, false).catch(() => {});
+      pending = result.current.saveAnswer("q9", 0, false);
     });
     expect(result.current.saving).toBe(true);
 
