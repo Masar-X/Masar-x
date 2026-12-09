@@ -23,8 +23,10 @@ import { describe, expect, it } from "vitest";
  *    absolute element, where a logical value would shift geometry instead of
  *    mirroring it (the ZaneStatusAvatar centering offset and the decorative
  *    blur bleeds);
- *  - ICON_ALLOWLIST: the non-academic/[subject] back arrow, which lives inside
- *    a hardcoded dir="rtl" subtree and is therefore already direction-correct.
+ *  - ICON_ALLOWLIST: empty. The last entry (the non-academic/[subject] back
+ *    arrow) was retired with the hardcoded dir="rtl" subtree it relied on;
+ *    that page now inherits the locale's direction and the arrow carries an
+ *    ltr:rotate-180 flip of its own.
  */
 
 const SRC = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -77,10 +79,7 @@ const PHYSICAL_ALLOWLIST: Record<string, string[]> = {
 const DIRECTIONAL_ICON =
   /<(ArrowRight|ArrowLeft|ChevronRight|ChevronLeft)\b([\s\S]*?)\/>/g;
 
-const ICON_ALLOWLIST: Record<string, string> = {
-  "app/[locale]/non-academic/[subject]/page.tsx":
-    "back arrow inside a hardcoded dir=\"rtl\" subtree — already direction-correct",
-};
+const ICON_ALLOWLIST: Record<string, string> = {};
 
 describe("RTL logical-class drift guard (#430)", () => {
   const files = walk(SRC);

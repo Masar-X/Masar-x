@@ -79,13 +79,13 @@ function SubjectDetailsContent() {
   }
 
   return (
-    <div className="space-y-8 pb-12" dir="rtl">
+    <div className="space-y-8 pb-12">
       <div className="flex justify-start">
         <button
           onClick={() => router.push("/non-academic")}
           className="group flex items-center gap-3 px-6 py-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 font-black hover:border-brand-blue hover:text-brand-blue transition-all shadow-xs"
         >
-          <ArrowRight className="w-5 h-5 group-hover:-translate-x-1 transition-transform duration-300" />
+          <ArrowRight className="w-5 h-5 group-hover:-translate-x-1 rtl:group-hover:translate-x-1 transition-transform duration-300 ltr:rotate-180" />
           {t("nonAcademic.backToTrw")}
         </button>
       </div>
