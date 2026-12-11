@@ -5,8 +5,7 @@ import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import { Footer } from "./Footer";
 import { isFooterRoute } from "./footer/footerRoutes";
-import { PWAInstallPrompt } from "./PWAInstallPrompt";
-import { NotificationPrompt } from "./NotificationManager";
+import { BottomBannerStack } from "./BottomBannerStack";
 import { AcademicOnboardingGate } from "./AcademicOnboardingGate";
 import { useIsDesktopRuntime } from "@/lib/desktop/useIsDesktopRuntime";
 import { ZaneSidebarProvider } from "@/contexts/ZaneSidebarContext";
@@ -143,8 +142,9 @@ export function Layout({ children, repoStars }: LayoutProps) {
       </main>
       {/* T024 gate: every block below belongs to the web experience
           and must not leak into the Electron shell (FR-019, FR-011). */}
-      {!isDesktop && !isAdminRoute && <PWAInstallPrompt />}
-      {!isDesktop && !isAdminRoute && <NotificationPrompt />}
+      {/* Issue #447: both banners live in one fixed stack, so the install
+          card can no longer paint over the notifications card. */}
+      {!isDesktop && !isAdminRoute && <BottomBannerStack />}
       {/* Footer scope (owner decision 2026-11-20): info/utility routes only —
           studying pages ship footer-free by default (footerRoutes.ts).
           isAdminRoute / isAssistantRoute are subsumed by the allowlist. */}
