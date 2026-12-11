@@ -29,7 +29,7 @@ import {
   todayDayName,
   weekdayKeyOf,
   type WeekdayKey,
-} from "masarx-shared/schedules";
+} from "masarx-shared/schedules/all";
 
 /** Locale-neutral weekday key → shared message key (schedules namespace). */
 const DAY_MSG_KEYS: Record<WeekdayKey, string> = {
