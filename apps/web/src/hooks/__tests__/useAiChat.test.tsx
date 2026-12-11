@@ -1163,3 +1163,74 @@ describe("in-flight send guard (#423)", () => {
     expect(userMessages.map((m) => m.content)).toEqual(["one", "two"]);
   });
 });
+
+// Issue #424: a failed transcript load must never look like a genuinely empty
+// chat, and a failed switch must not throw away the transcript on screen.
+describe("load failure surface (#424)", () => {
+  const convRow = (id: string, updatedAt: string) => ({
+    id,
+    user_id: "u-1",
+    mode: MODE_A,
+    title: null as string | null,
+    created_at: "2026-01-01T00:00:00.000Z",
+    updated_at: updatedAt,
+  });
+  const msgRows = (n: number, convId: string) =>
+    Array.from({ length: n }, (_, i) => ({
+      id: `m${i}`,
+      role: i % 2 === 0 ? "user" : "assistant",
+      content: `c${i}`,
+      conversation_id: convId,
+      created_at: new Date(2026, 0, 1, 0, 0, i).toISOString(),
+    })).reverse();
+
+  it("restore failure reports an error instead of an empty chat, and retry re-fetches", async () => {
+    chain.respondWith(
+      { data: null, error: { message: "conversations unavailable" } },
+      { table: "conversations", method: "limit" },
+    );
+    const { result } = renderChat(authUser);
+    await waitFor(() => expect(result.current.isReady).toBe(true));
+
+    expect(result.current.loadError).toBe(true);
+    expect(result.current.messages).toEqual([]);
+
+    chain.resetResponses();
+    chain.respondWith(
+      { data: [convRow("c-1", "2026-01-02T00:00:00.000Z")], error: null },
+      { table: "conversations", method: "limit" },
+    );
+    chain.respondWith({ data: msgRows(2, "c-1"), error: null }, { table: "ai_chat_messages", method: "range" });
+    await act(async () => {
+      result.current.retryLoad();
+    });
+    await waitFor(() => expect(result.current.isReady).toBe(true));
+
+    expect(result.current.loadError).toBe(false);
+    expect(result.current.messages).toHaveLength(2);
+  });
+
+  it("a failed switch keeps the previous transcript and its conversation binding", async () => {
+    chain.respondWith(
+      { data: [convRow("c-a", "2026-01-02T00:00:00.000Z")], error: null },
+      { table: "conversations", method: "limit" },
+    );
+    chain.respondWith({ data: msgRows(2, "c-a"), error: null }, { table: "ai_chat_messages", method: "range" });
+    const { result } = renderChat(authUser);
+    await waitFor(() => expect(result.current.isReady).toBe(true));
+    expect(result.current.messages).toHaveLength(2);
+    const before = result.current.messages;
+
+    chain.respondWith(
+      { data: null, error: { message: "switch failed" } },
+      { table: "ai_chat_messages", method: "range" },
+    );
+    await act(async () => {
+      await result.current.switchConversation("c-b");
+    });
+
+    expect(result.current.loadError).toBe(true);
+    expect(result.current.messages).toEqual(before);
+    expect(result.current.conversationId).toBe("c-a");
+  });
+});
