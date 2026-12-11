@@ -1,6 +1,6 @@
 /**
  * Schedules tab (spec 047): weekly cohort timetables served from the
- * shared static dataset (masarx-shared/schedules — the same validated
+ * shared static dataset (masarx-shared/schedules/all — the same validated
  * JSONs the web /schedules page uses). Fully offline: no network calls.
  *
  * Structure: batch chips → department-block chips → day chips (today
@@ -29,7 +29,7 @@ import {
   todayDayName,
   weekdayKeyOf,
   type WeekdayKey,
-} from "masarx-shared/schedules";
+} from "masarx-shared/schedules/all";
 
 /** Locale-neutral weekday key → shared message key (schedules namespace). */
 const DAY_MSG_KEYS: Record<WeekdayKey, string> = {
