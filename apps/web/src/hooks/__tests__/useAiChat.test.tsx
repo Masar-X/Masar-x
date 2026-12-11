@@ -50,6 +50,22 @@ vi.mock("next-intl", () => ({
 import { useAiChat } from "../useAiChat";
 import { cannedMessagesFor } from "@/lib/ai/canned-messages";
 
+// The send path mints message ids with crypto.randomUUID(). Node's webcrypto
+// provides it; jsdom's window.crypto only guarantees getRandomValues, so make
+// the capability explicit before any send runs (stubbed only when missing).
+if (typeof globalThis.crypto?.randomUUID !== "function") {
+  const base = globalThis.crypto ?? ({} as Crypto);
+  vi.stubGlobal(
+    "crypto",
+    Object.create(base, {
+      randomUUID: {
+        value: () => `uuid-${Math.random().toString(16).slice(2)}`,
+        configurable: true,
+      },
+    }),
+  );
+}
+
 const PREFIX = "ai_assistant_chat_messages";
 const keyFor = (mode: string) => `${PREFIX}_${mode}`;
 const MODE_A = "cs_assistant";
@@ -1111,5 +1127,39 @@ describe("renameConversation (spec 067)", () => {
       ok = await result.current.renameConversation("c-1", "Renamed chat");
     });
     expect(ok).toBe(false);
+  });
+});
+
+// #423 regression lock: `isLoading` only lands on the next render, so two
+// sends issued in the same tick used to both reach runSendMessage - the
+// second aborted the first request and both minted ids from one millisecond.
+describe("in-flight send guard (#423)", () => {
+  it("two sends in the same tick start one request and keep the first intact", async () => {
+    const { result } = renderChat(guestUser);
+
+    await act(async () => {
+      const first = result.current.sendMessage("one");
+      const second = result.current.sendMessage("two");
+      await Promise.all([first, second]);
+    });
+
+    expect(generateResponseMock).toHaveBeenCalledTimes(1);
+    const userMessages = result.current.messages.filter((m) => m.type === "user");
+    expect(userMessages.map((m) => m.content)).toEqual(["one"]);
+  });
+
+  it("accepts the next send once the first one settles", async () => {
+    const { result } = renderChat(guestUser);
+
+    await act(async () => {
+      await result.current.sendMessage("one");
+    });
+    await act(async () => {
+      await result.current.sendMessage("two");
+    });
+
+    expect(generateResponseMock).toHaveBeenCalledTimes(2);
+    const userMessages = result.current.messages.filter((m) => m.type === "user");
+    expect(userMessages.map((m) => m.content)).toEqual(["one", "two"]);
   });
 });
