@@ -1,8 +1,14 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { scheduleSheets } from "@/lib/schedules";
+import {
+  SCHEDULE_COHORTS,
+  defaultScheduleSheet,
+  loadScheduleSheet,
+  type ScheduleCohortId,
+  type ScheduleSheet,
+} from "@/lib/schedules";
 import { ScheduleGrid } from "./_components/ScheduleGrid";
 import { SectionTimetable } from "./_components/SectionTimetable";
 
@@ -19,12 +25,21 @@ export default function SchedulesPage() {
   const t = useTranslations("schedules");
   const locale = useLocale();
 
-  const [activeId, setActiveId] = useState(scheduleSheets[0]?.id ?? "");
+  const [activeId, setActiveId] = useState<ScheduleCohortId>(SCHEDULE_COHORTS[0].id);
   const [view, setView] = useState<ViewMode>("timetable");
-  const active = useMemo(
-    () => scheduleSheets.find((s) => s.id === activeId) ?? scheduleSheets[0],
-    [activeId],
-  );
+  // Issue #427: only the default cohort ships with the route. Switching tabs
+  // fetches that cohort's chunk on first use; until it lands the previous
+  // sheet stays on screen, so the switch never blanks the grid.
+  const [active, setActive] = useState<ScheduleSheet>(defaultScheduleSheet);
+  useEffect(() => {
+    let cancelled = false;
+    loadScheduleSheet(activeId).then((sheet) => {
+      if (!cancelled) setActive(sheet);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeId]);
 
   const dateFmt = useMemo(
     () =>
@@ -64,23 +79,23 @@ export default function SchedulesPage() {
         </p>
       </div>
 
-      {scheduleSheets.length > 0 && active ? (
+      {active ? (
         <>
           <div className="flex flex-wrap justify-center gap-2" data-testid="schedules-tabs">
-            {scheduleSheets.map((sheet) => (
+            {SCHEDULE_COHORTS.map(({ id, sheetId }) => (
               <button
-                key={sheet.id}
+                key={id}
                 type="button"
-                onClick={() => setActiveId(sheet.id)}
-                aria-pressed={sheet.id === active.id}
+                onClick={() => setActiveId(id)}
+                aria-pressed={id === activeId}
                 data-testid="schedules-tab"
                 className={`rounded-full px-4 py-1.5 text-sm font-medium border transition-colors ${
-                  sheet.id === active.id
+                  id === activeId
                     ? "bg-brand-blue text-white border-brand-blue"
                     : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-brand-blue"
                 }`}
               >
-                {t(sheet.id)}
+                {t(sheetId)}
               </button>
             ))}
           </div>
