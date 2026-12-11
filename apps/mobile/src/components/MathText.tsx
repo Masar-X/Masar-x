@@ -18,7 +18,7 @@ import {
 } from "react-native";
 import { WebView, type WebViewMessageEvent } from "react-native-webview";
 
-const KATEX_VERSION = "0.16.11";
+const KATEX_VERSION = "0.19.1";
 const KATEX_BASE = "https://cdn.jsdelivr.net/npm/katex@" + KATEX_VERSION + "/dist";
 
 /**
