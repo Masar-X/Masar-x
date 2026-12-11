@@ -30,6 +30,7 @@ Installers, portable builds, and update manifests for each tagged version are pu
 - Security: URL-scheme allowlist, server-side AI model allowlist, TRW redeem rate limit, edge error sanitization, mobile sign-out cleanup (#432)
 - Desktop: failed update checks no longer consume the updater's rate-limit window (#433)
 - Accessibility: quiz option selection exposed to assistive tech with a non-color selected cue (#435)
+- Web: notification list and unread badge deduplicated across optimistic and Realtime inserts — user-created notifications no longer double-count (#474)
 
 ## [0.7.0] - 2026-11-29
 
