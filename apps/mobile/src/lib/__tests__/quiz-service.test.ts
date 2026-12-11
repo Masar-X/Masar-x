@@ -23,6 +23,7 @@ import {
   completeQuizAttempt,
   fetchQuizWithQuestions,
   finishAttempt,
+  formatAttemptScore,
   getGuestResult,
   listGuestResults,
   saveAnswer,
@@ -226,7 +227,7 @@ describe("completeQuizAttempt (server grading vs guest parity)", () => {
     });
   });
 
-  it("guest path saves locally with isCorrect=false, skips DB, and omits gradedAnswers", async () => {
+  it("guest path saves locally without a score, skips DB, and omits gradedAnswers (issue #425)", async () => {
     const chain = createSupabaseMock();
     const result = await completeQuizAttempt({
       supabase: chain.supabase as never,
@@ -239,8 +240,11 @@ describe("completeQuizAttempt (server grading vs guest parity)", () => {
     });
 
     expect(chain.calls).toEqual([]);
+    // Guests are never graded: the answer key never reaches the client
+    // (spec 040) and there is no server attempt to re-grade, so the result
+    // must not claim a score - a fabricated 0 is the bug in issue #425.
     expect(result).toEqual({
-      score: 0,
+      score: null,
       total: 2,
       savedToServer: false,
       isGuest: true,
@@ -250,15 +254,26 @@ describe("completeQuizAttempt (server grading vs guest parity)", () => {
     const cached = await getGuestResult("quiz-guest");
     expect(cached).toMatchObject({
       quizId: "quiz-guest",
-      score: 0,
       total: 2,
       title: "Guest Quiz",
       timeTakenSeconds: 30,
       answers: [
-        { questionId: "qq1", selected: 0, isCorrect: false },
-        { questionId: "qq2", selected: 1, isCorrect: false },
+        { questionId: "qq1", selected: 0 },
+        { questionId: "qq2", selected: 1 },
       ],
     });
+    expect(cached?.score).toBeUndefined();
+    expect(cached?.answers?.every((a) => a.isCorrect === undefined)).toBe(true);
+  });
+});
+
+describe("formatAttemptScore", () => {
+  it("renders no score for an ungraded (guest) attempt", () => {
+    expect(formatAttemptScore({ score: null, total: 5 })).toBeNull();
+  });
+
+  it("renders the server-graded score for a graded attempt", () => {
+    expect(formatAttemptScore({ score: 2, total: 5 })).toBe("2 / 5");
   });
 });
 

@@ -221,7 +221,7 @@ const applySendFailure = (params: {
     sink.endStream();
   } else {
     setMessages(prev => [...prev, {
-      id: `error_${Date.now()}`,
+      id: `error_${crypto.randomUUID()}`,
       type: "assistant",
       // i18n (spec 012 drive-by): was a hardcoded Arabic string.
       content: cannedMessagesFor(locale).genericError,
@@ -246,7 +246,7 @@ export const runSendMessage = async (
     setMessages((prev) => [
       ...prev,
       {
-        id: `assistant_${Date.now()}`,
+        id: `assistant_${crypto.randomUUID()}`,
         type: "assistant",
         // Canned guard reply (spec 041 i18n batch): user-facing assistant
         // content, translated like any other copy.
@@ -258,7 +258,7 @@ export const runSendMessage = async (
   }
 
   const userMsg: ChatMessage = {
-    id: `user_${Date.now()}`,
+    id: `user_${crypto.randomUUID()}`,
     type: "user",
     content: content.trim(),
     timestamp: new Date(),
@@ -275,7 +275,7 @@ export const runSendMessage = async (
   // deltas update its content at most once per frame. The persist effect
   // consumes pendingPersistRef once, so intermediate renders stay
   // write-free — only the finalize below persists.
-  const assistantMsgId = `assistant_${Date.now()}`;
+  const assistantMsgId = `assistant_${crypto.randomUUID()}`;
   const sink = createChatStreamSink(
     assistantMsgId,
     setMessages,
