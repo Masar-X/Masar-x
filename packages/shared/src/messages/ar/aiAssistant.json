@@ -135,5 +135,8 @@
   "showZaneAvatar": "إظهار شخصية زين",
   "hideZaneAvatar": "إخفاء شخصية زين",
   "toggleZaneChats": "إظهار أو إخفاء محادثات زين",
-  "renameFailed": "تعذّرت إعادة تسمية المحادثة."
+  "renameFailed": "تعذّرت إعادة تسمية المحادثة.",
+  "loadErrorTitle": "تعذّر تحميل المحادثة",
+  "loadErrorBody": "رسائلك محفوظة كما هي. تحقق من الاتصال ثم أعد المحاولة.",
+  "loadErrorRetry": "إعادة المحاولة"
 }
