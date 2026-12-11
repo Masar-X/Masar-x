@@ -27,8 +27,8 @@ export const browserSupabaseImportAllowlist = [
   "src/app/[locale]/profile/page.tsx", // T-011b burn-down
   "src/app/[locale]/quizzes/_hooks/useQuizzesData.ts",
   "src/app/[locale]/reset-password/page.tsx",
-  "src/app/[locale]/subjects/[subject]/page.tsx",
-  "src/app/[locale]/summaries/[summaryId]/page.tsx",
+  "src/app/[locale]/subjects/[subject]/SubjectPageClient.tsx",
+  "src/app/[locale]/summaries/[summaryId]/SummaryDetailClient.tsx",
   // components (8)
   "src/components/EnrollmentsTab.tsx",
   "src/components/HomeClient.tsx",
