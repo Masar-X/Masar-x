@@ -39,6 +39,7 @@ import type { Palette } from "../lib/theme";
 import {
   completeQuizAttempt,
   fetchQuizWithQuestions,
+  formatAttemptScore,
   type AttemptAnswerPayload,
 } from "../lib/quiz";
 import {
@@ -60,7 +61,8 @@ interface LoadedQuiz {
 type Phase = "loading" | "error" | "playing" | "finished";
 
 interface FinishResult {
-  score: number;
+  /** Null when the attempt could not be graded (guest, or a failed finish). */
+  score: number | null;
   total: number;
   savedToServer: boolean;
   isGuest: boolean;
@@ -160,7 +162,7 @@ export default function QuizPlayScreen() {
     );
     setSubmitting(true);
     let nextResult: FinishResult = {
-      score: 0,
+      score: null,
       total: questions.length,
       savedToServer: false,
       isGuest: !user,
@@ -176,8 +178,9 @@ export default function QuizPlayScreen() {
         timeTakenSeconds,
       });
     } catch {
+      // Nothing was graded, so there is no score to show (issue #425).
       nextResult = {
-        score: 0,
+        score: null,
         total: questions.length,
         savedToServer: false,
         isGuest: !user,
@@ -257,16 +260,27 @@ export default function QuizPlayScreen() {
   }
 
   if (phase === "finished" && result) {
-    const pct = result.total > 0 ? Math.round((result.score / result.total) * 100) : 0;
+    // Guests practise without a score (issue #425): formatAttemptScore
+    // returns null for an ungraded attempt, so no number is rendered.
+    const scoreLabel = formatAttemptScore(result);
+    const pct = result.score !== null && result.total > 0
+      ? Math.round((result.score / result.total) * 100)
+      : 0;
     const praiseKey = pct >= 90 ? "amazing" : pct >= 70 ? "excellent" : "goodJob";
     return (
       <SafeAreaView style={styles.screen} edges={["top", "left", "right", "bottom"]}>
         <ScrollView contentContainerStyle={[styles.center, { flexGrow: 1, padding: 24 }]}>
           <Text style={styles.doneTitle}>{t("quizzes", "completed")}</Text>
-          <Text style={styles.scoreText}>
-            {result.score} / {result.total}
-          </Text>
-          <Text style={styles.praise}>{t("quizzes", praiseKey)}</Text>
+          {scoreLabel ? (
+            <>
+              <Text style={styles.scoreText}>{scoreLabel}</Text>
+              <Text style={styles.praise}>{t("quizzes", praiseKey)}</Text>
+            </>
+          ) : (
+            <Text style={styles.praise}>
+              {t("quizzes", result.isGuest ? "guestSignInForScore" : "ungradedScore")}
+            </Text>
+          )}
           {result.isGuest ? null : (
             <Text
               style={[
@@ -306,6 +320,12 @@ export default function QuizPlayScreen() {
             <View style={styles.guestBanner}>
               <Text style={styles.guestBannerTitle}>{t("quizzes", "guestMode")}</Text>
               <Text style={styles.guestBannerBody}>{t("quizzes", "guestNotice")}</Text>
+              <Pressable
+                style={styles.guestSignInButton}
+                onPress={() => navigation.navigate("Login")}
+              >
+                <Text style={styles.guestSignInText}>{t("auth", "signIn")}</Text>
+              </Pressable>
             </View>
           ) : null}
           <Pressable style={styles.button} onPress={() => navigation.goBack()}>
@@ -573,6 +593,16 @@ const createStyles = (colors: Palette) =>
     fontSize: 12,
     lineHeight: 18,
   },
+  guestSignInButton: {
+    marginTop: 10,
+    alignSelf: "flex-start",
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: colors.bannerText,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  guestSignInText: { color: colors.bannerText, fontSize: 12, fontWeight: "700" },
   button: {
     backgroundColor: colors.primary,
     borderRadius: 12,

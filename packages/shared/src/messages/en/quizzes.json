@@ -16,6 +16,8 @@
   "timeLabel": "Time",
   "guestMode": "Guest Mode",
   "guestNotice": "Your result has been saved locally on this device only. To be able to see your results from anywhere, please log in.",
+  "guestSignInForScore": "Sign in to see your score.",
+  "ungradedScore": "This attempt was not graded.",
   "backToHome": "Back to Home",
   "questionsCount": "Questions",
   "minutes": "Minutes",

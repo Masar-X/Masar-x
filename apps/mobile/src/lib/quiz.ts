@@ -178,7 +178,14 @@ export interface CompleteQuizAttemptParams {
 }
 
 export interface CompleteQuizAttemptResult {
-  score: number;
+  /**
+   * Server-graded score, or null when the attempt could not be graded.
+   * Guest attempts are always null: the answer key never reaches the client
+   * (spec 040 column grants) and a guest has no server attempt for
+   * finish_quiz_attempt to re-grade, so there is no trustworthy number to
+   * show (issue #425).
+   */
+  score: number | null;
   total: number;
   savedToServer: boolean;
   isGuest: boolean;
@@ -203,8 +210,10 @@ function isQuestionCorrect(
  * Complete a mobile quiz attempt (web parity):
  * - Signed-in users persist answers and receive server-authoritative
  *   score/total/gradedAnswers from finish_quiz_attempt.
- * - Guests save locally via saveGuestResult without client-side answer-key
- *   grading or per-question gradedAnswers review.
+ * - Guests save locally via saveGuestResult without a score: client-side
+ *   answer-key grading is impossible (spec 040) and there is no server
+ *   attempt to re-grade, so the result carries no score rather than a
+ *   fabricated 0 (issue #425).
  */
 export async function completeQuizAttempt({
   supabase,
@@ -220,11 +229,6 @@ export async function completeQuizAttempt({
     selected_option: answers[i] ?? -1,
     is_correct: isQuestionCorrect(q, answers[i]),
   }));
-  const localScore = answersPayload.reduce(
-    (acc, entry) => acc + (entry.is_correct ? 1 : 0),
-    0,
-  );
-
   if (userId) {
     const attempt = await startAttempt(supabase, quizId, userId);
     for (let i = 0; i < questions.length; i += 1) {
@@ -250,9 +254,12 @@ export async function completeQuizAttempt({
     };
   }
 
+  // No score, and no per-question correctness: both would be fabricated.
+  // isQuestionCorrect() is false for every DB-fetched question because the
+  // answer key is withheld from clients (spec 040), which is exactly why
+  // guests used to see 0 out of N after answering correctly (issue #425).
   await saveGuestResult(quizId, {
     quizId,
-    score: localScore,
     total: questions.length,
     finishedAt: new Date().toISOString(),
     title: quizTitle,
@@ -260,22 +267,35 @@ export async function completeQuizAttempt({
     answers: answersPayload.map((a) => ({
       questionId: a.question_id,
       selected: a.selected_option,
-      isCorrect: a.is_correct,
     })),
   });
 
   return {
-    score: localScore,
+    score: null,
     total: questions.length,
     savedToServer: false,
     isGuest: true,
   };
 }
 
+/**
+ * The score label a finished attempt may render, or null when there is none.
+ * Guests practise without a score (owner decision on issue #425): their
+ * attempt is never graded, so nothing is shown or stored for them.
+ */
+export function formatAttemptScore(result: {
+  score: number | null;
+  total: number;
+}): string | null {
+  if (result.score === null) return null;
+  return `${result.score} / ${result.total}`;
+}
+
 export interface GuestAnswerEntry {
   questionId: string;
   selected: number;
-  isCorrect: boolean;
+  /** Absent when the attempt was never graded (issue #425); legacy entries carry false. */
+  isCorrect?: boolean;
 }
 
 /**
@@ -286,7 +306,8 @@ export interface GuestAnswerEntry {
  */
 interface GuestResult {
   quizId: string;
-  score: number;
+  /** Absent when the attempt was never graded (issue #425); legacy entries carry 0. */
+  score?: number;
   total: number;
   finishedAt: string;
   title?: string;

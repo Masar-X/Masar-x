@@ -53,6 +53,8 @@ import {
   loadChatHistory,
   saveChatHistory,
 } from "../lib/chat-history";
+import { createSendGate } from "../lib/send-gate";
+import { uuid4 } from "../lib/uuid";
 
 interface ChatMessage {
   id: string;
@@ -78,6 +80,9 @@ export default function AIAssistantScreen() {
   const [notice, setNotice] = useState<string | null>(null);
   const [selection, setSelection] = useState<{ start: number; end: number } | undefined>(undefined);
   const abortRef = useRef<AbortController | null>(null);
+  // #423: claimed synchronously before the first await so two taps in one
+  // tick cannot both start a send (the `sending` state lands next render).
+  const sendGateRef = useRef(createSendGate());
   const listRef = useRef<FlatList<ChatMessage> | null>(null);
 
   // Cancel any in-flight request when the screen unmounts.
@@ -118,29 +123,31 @@ export default function AIAssistantScreen() {
   const send = useCallback(
     async (rawText: string) => {
       const text = rawText.trim();
-      if (!text || sending) return;
+      if (!text || sending || !sendGateRef.current.tryAcquire()) return;
 
       if (!isAiConfigured()) {
         queuePersist();
         setMessages((prev) => [
           ...prev,
-          { id: `u${Date.now()}`, role: "user", text },
+          { id: `u${uuid4()}`, role: "user", text },
           {
-            id: `a${Date.now()}`,
+            id: `a${uuid4()}`,
             role: "assistant",
             text: t("mobile", "offline.retryWhenOnline"),
             failed: true,
             retryText: text,
           },
         ]);
+        sendGateRef.current.release();
         return;
       }
 
-      const assistantId = `a${Date.now()}`;
+      const userMessageId = `u${uuid4()}`;
+      const assistantId = `a${uuid4()}`;
       queuePersist();
       setMessages((prev) => [
         ...prev,
-        { id: `u${Date.now()}`, role: "user", text },
+        { id: userMessageId, role: "user", text },
         { id: assistantId, role: "assistant", text: "", pending: true },
       ]);
       setInput("");
@@ -178,6 +185,7 @@ export default function AIAssistantScreen() {
         );
       } finally {
         setSending(false);
+        sendGateRef.current.release();
       }
     },
     [sending, t, locale, online],
