@@ -139,34 +139,48 @@ export function useAiChat(
     saveGuestMessages(storageKey, messages);
   }, [messages, user, storageKey]);
 
+  // Synchronous in-flight guard. runSendMessage only sees `isLoading`, which
+  // React commits on the next render, so two sends issued in the same tick
+  // both passed it: the second one aborted the first request through its
+  // controller, and both minted their message ids from the same millisecond.
+  // The ref closes that window before the first await; the isLoading check
+  // inside runSendMessage stays as the rendered/UI guard.
+  const isSendingRef = useRef(false);
   const sendMessage = useCallback(
-    (content: string, modelOverride?: string) =>
-      runSendMessage(
-        {
-          supabase,
-          user,
-          isLoading,
-          mode,
-          studentSelectedSubject,
-          academic: { level: academic.level, semester: academic.semester, department_id: academic.department_id },
-          locale,
-          t,
-          trackEvent,
-          isPuterSignedIn,
-          setMessages,
-          setIsLoading,
-          messagesRef,
-          modeRef,
-          pendingPersistRef,
-          conversationIdRef,
-          conversationEnsureRef,
-          orphanConversationRef,
-          lifecycleRef,
-          setCurrentConversation,
+    async (content: string, modelOverride?: string) => {
+      if (isSendingRef.current) return;
+      isSendingRef.current = true;
+      try {
+        await runSendMessage(
+          {
+            supabase,
+            user,
+            isLoading,
+            mode,
+            studentSelectedSubject,
+            academic: { level: academic.level, semester: academic.semester, department_id: academic.department_id },
+            locale,
+            t,
+            trackEvent,
+            isPuterSignedIn,
+            setMessages,
+            setIsLoading,
+            messagesRef,
+            modeRef,
+            pendingPersistRef,
+            conversationIdRef,
+            conversationEnsureRef,
+            orphanConversationRef,
+            lifecycleRef,
+            setCurrentConversation,
         },
-        content,
-        modelOverride,
-      ),
+          content,
+          modelOverride,
+        );
+      } finally {
+        isSendingRef.current = false;
+      }
+    },
     [user, isLoading, trackEvent, isPuterSignedIn, mode, studentSelectedSubject, academic.level, academic.semester, academic.department_id, locale, t, setCurrentConversation],
   );
 
