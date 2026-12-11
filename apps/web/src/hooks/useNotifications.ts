@@ -17,6 +17,10 @@ export function useNotifications() {
   const [notifications, setNotifications] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
   const [unreadCount, setUnreadCount] = useState(0);
+  // Issue #422: ids of unread notifications already counted into unreadCount.
+  // A createNotification() optimistic insert and the matching Realtime INSERT
+  // both prepend the same row; this set makes the count increment only once.
+  const countedUnreadIdsRef = useRef<Set<string>>(new Set());
   const realtimeResubscribeTimeoutRef = useRef<ReturnType<
     typeof setTimeout
   > | null>(null);
@@ -42,6 +46,9 @@ export function useNotifications() {
         if (cached && Array.isArray(cached)) {
           setNotifications(cached);
           setUnreadCount(cached.filter((n: Notification) => !n.read).length);
+          countedUnreadIdsRef.current = new Set(
+            cached.filter((n: Notification) => !n.read).map((n) => n.id),
+          );
           setLoading(false);
           return;
         }
@@ -52,6 +59,9 @@ export function useNotifications() {
         const data = await inflightRequests.get(userId)!;
         setNotifications(data);
         setUnreadCount(data.filter((n: Notification) => !n.read).length);
+        countedUnreadIdsRef.current = new Set(
+          data.filter((n: Notification) => !n.read).map((n) => n.id),
+        );
         setLoading(false);
         return;
       }
@@ -75,6 +85,9 @@ export function useNotifications() {
       setNotifications(notificationData);
       setUnreadCount(
         notificationData.filter((n: Notification) => !n.read).length,
+      );
+      countedUnreadIdsRef.current = new Set(
+        notificationData.filter((n: Notification) => !n.read).map((n) => n.id),
       );
 
       // Cache the result
@@ -101,6 +114,7 @@ export function useNotifications() {
       setNotifications((prev) =>
         prev.map((n) => (n.id === notificationId ? { ...n, read: true } : n)),
       );
+      countedUnreadIdsRef.current.delete(notificationId);
       setUnreadCount((prev) => Math.max(0, prev - 1));
     } catch (err) {
       logger.error("markAsRead failed:", err);
@@ -122,6 +136,7 @@ export function useNotifications() {
       if (error) throw error;
 
       setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
+      countedUnreadIdsRef.current.clear();
       setUnreadCount(0);
     } catch (err) {
       logger.error("markAllAsRead failed:", err);
@@ -142,6 +157,7 @@ export function useNotifications() {
         (n) => n.id === notificationId,
       );
       setNotifications((prev) => prev.filter((n) => n.id !== notificationId));
+      countedUnreadIdsRef.current.delete(notificationId);
 
       if (deletedNotification && !deletedNotification.read) {
         setUnreadCount((prev) => Math.max(0, prev - 1));
@@ -165,8 +181,11 @@ export function useNotifications() {
 
         // إذا كان الإشعار للمستخدم الحالي، أضفه للقائمة
         if (authUser && data.user_id === authUser.id) {
-          setNotifications((prev) => [data, ...prev]);
-          if (!data.read) {
+          setNotifications((prev) =>
+            prev.some((n) => n.id === data.id) ? prev : [data, ...prev],
+          );
+          if (!data.read && !countedUnreadIdsRef.current.has(data.id)) {
+            countedUnreadIdsRef.current.add(data.id);
             setUnreadCount((prev) => prev + 1);
           }
         }
@@ -283,8 +302,11 @@ export function useNotifications() {
             },
             (payload: RealtimePostgresInsertPayload<Notification>) => {
               const newNotif = payload.new as Notification;
-              setNotifications((prev) => [newNotif, ...prev]);
-              if (!newNotif.read) {
+              setNotifications((prev) =>
+                prev.some((n) => n.id === newNotif.id) ? prev : [newNotif, ...prev],
+              );
+              if (!newNotif.read && !countedUnreadIdsRef.current.has(newNotif.id)) {
+                countedUnreadIdsRef.current.add(newNotif.id);
                 setUnreadCount((prev) => prev + 1);
               }
               // Invalidate the cache key so the next manual fetch gets fresh data
