@@ -135,5 +135,8 @@
   "showZaneAvatar": "Show ZANE avatar",
   "hideZaneAvatar": "Hide ZANE avatar",
   "toggleZaneChats": "Toggle ZANE chats",
-  "renameFailed": "Could not rename conversation."
+  "renameFailed": "Could not rename conversation.",
+  "loadErrorTitle": "We couldn't load your chat",
+  "loadErrorBody": "Your messages are still saved. Check your connection and try again.",
+  "loadErrorRetry": "Try again"
 }

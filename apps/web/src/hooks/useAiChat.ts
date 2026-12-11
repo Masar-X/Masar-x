@@ -30,6 +30,11 @@ export function useAiChat(
   messagesRef.current = messages;
   const [isLoading, setIsLoading] = useState(false);
   const [isReady, setIsReady] = useState(false); // New: tracks when everything is loaded and ready
+  // Issue #424: a failed restore/switch is an error state, not an empty chat.
+  const [loadError, setLoadError] = useState(false);
+  // Re-runs whichever transcript load failed last (restore or a switch).
+  const retryLoadRef = useRef<(() => void) | null>(null);
+  const switchConversationRef = useRef<((id: string) => Promise<void>) | null>(null);
   const isPuterSignedIn = usePuterSignInStatus();
   // Spec 011: lazy history sync — the newest page renders first; older rows
   // inside the retained window (spec 008 prune cap) load on scroll-to-top.
@@ -77,30 +82,39 @@ export function useAiChat(
   useEffect(() => {
     if (!user?.id) return;
 
-    lifecycleRef.current += 1;
-    const gen = lifecycleRef.current;
-    conversationEnsureRef.current = null; // new (user, mode) context — no stale reuse
-    orphanConversationRef.current = null;
-
-    setIsReady(false);
-    setMessages([]);
-    loadedCountRef.current = 0;
-    setHasMoreOlder(false);
-    setCurrentConversation(null);
-
     let cancelled = false;
-    // Superseded = unmounted OR a newer transcript transition (clear, switch,
-    // delete) bumped the generation while this restore was in flight.
-    const stale = () => cancelled || gen !== lifecycleRef.current;
+    // The restore body is a named closure so the error surface can re-run it
+    // (issue #424) with the same stale-guard discipline as the mount load.
+    const runRestore = () => {
+      lifecycleRef.current += 1;
+      const gen = lifecycleRef.current;
+      conversationEnsureRef.current = null; // new (user, mode) context — no stale reuse
+      orphanConversationRef.current = null;
 
-    restoreLatestTranscript(supabase, user.id, mode, {
-      isStale: stale,
-      setMessages,
-      setHasMoreOlder,
-      setIsReady,
-      loadedCountRef,
-      setCurrentConversation,
-    });
+      setIsReady(false);
+      setLoadError(false);
+      setMessages([]);
+      loadedCountRef.current = 0;
+      setHasMoreOlder(false);
+      setCurrentConversation(null);
+
+      // Superseded = unmounted OR a newer transcript transition (clear,
+      // switch, delete) bumped the generation while this restore was in flight.
+      const stale = () => cancelled || gen !== lifecycleRef.current;
+
+      void restoreLatestTranscript(supabase, user.id!, mode, {
+        isStale: stale,
+        setMessages,
+        setHasMoreOlder,
+        setIsReady,
+        loadedCountRef,
+        setCurrentConversation,
+        setLoadError,
+      });
+    };
+
+    retryLoadRef.current = runRestore;
+    runRestore();
     return () => { cancelled = true; };
   }, [user?.id, mode, setCurrentConversation]);
 
@@ -150,6 +164,10 @@ export function useAiChat(
     async (content: string, modelOverride?: string) => {
       if (isSendingRef.current) return;
       isSendingRef.current = true;
+      // A send that gets through appends a message, so the transcript is
+      // usable again: a stale load error must not outlive it (issue #424
+      // review nit - the banner could otherwise sit over a live conversation).
+      setLoadError(false);
       try {
         await runSendMessage(
           {
@@ -229,6 +247,8 @@ export function useAiChat(
 
   const switchConversation = useCallback(async (id: string) => {
     if (!user?.id) return;
+    // A failed switch is retried by re-running it for the same conversation.
+    retryLoadRef.current = () => { void switchConversationRef.current?.(id); };
     await switchToConversation(supabase, user.id, id, {
       setMessages,
       setHasMoreOlder,
@@ -236,10 +256,22 @@ export function useAiChat(
       loadedCountRef,
       lifecycleRef,
       setCurrentConversation,
+      conversationIdRef,
       orphanConversationRef,
       conversationEnsureRef,
+      setLoadError,
     });
   }, [user?.id, setCurrentConversation]);
+
+  useEffect(() => {
+    switchConversationRef.current = switchConversation;
+  }, [switchConversation]);
+
+  // Issue #424: the retry behind the error surface. It re-runs the load that
+  // failed — the restore, or the switch to the conversation that failed.
+  const retryLoad = useCallback(() => {
+    retryLoadRef.current?.();
+  }, []);
 
   // Spec 049: remove a conversation server-side (ownership FK cascade takes
   // its messages) and, when it is the one on screen, reset the transcript.
@@ -302,6 +334,8 @@ export function useAiChat(
     messagesRef,
     isLoading,
     isReady, // Changed from isInitialLoading
+    loadError,
+    retryLoad,
     sendMessage,
     clearChat,
     setMessages,
