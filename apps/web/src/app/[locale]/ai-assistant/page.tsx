@@ -63,6 +63,8 @@ export default function AiAssistantPage() {
     messagesRef,
     isLoading,
     isReady,
+    loadError,
+    retryLoad,
     sendMessage,
     clearChat,
     mode,
@@ -344,21 +346,58 @@ export default function AiAssistantPage() {
               />
             )}
 
+            {/* Issue #424: a failed switch keeps the previous transcript, so
+                the failure is reported in place instead of replacing it. */}
+            {loadError && !isInitialState && (
+              <div
+                role="alert"
+                className="mx-auto mb-2 flex w-full max-w-3xl items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-300"
+              >
+                <span>{t("loadErrorBody")}</span>
+                <button
+                  type="button"
+                  onClick={retryLoad}
+                  className="shrink-0 rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-rose-700"
+                >
+                  {t("loadErrorRetry")}
+                </button>
+              </div>
+            )}
+
             <div className="relative flex min-h-0 w-full flex-1 flex-col">
-              <ChatContainer
-                messages={messages}
-                isLoading={isLoading}
-                messagesContainerRef={messagesContainerRef}
-                messagesEndRef={messagesEndRef}
-                t={t}
-                isInitialState={isInitialState}
-                onSuggestionClick={handleSuggestionClick}
-                onUiMessage={handleUiMessage}
-                onRetry={handleRetryLast}
-                hasMoreOlder={hasMoreOlder}
-                loadingOlder={loadingOlder}
-                onLoadOlder={loadOlder}
-              />
+              {loadError && isInitialState ? (
+                <div className="flex min-h-0 flex-1 items-center justify-center p-6">
+                  <div
+                    role="alert"
+                    className="w-full max-w-md rounded-2xl border border-rose-200 bg-rose-50 p-6 text-center dark:border-rose-500/30 dark:bg-rose-500/10"
+                  >
+                    <p className="text-sm font-bold text-rose-700 dark:text-rose-300">{t("loadErrorTitle")}</p>
+                    <p className="mt-1 text-xs leading-5 text-rose-600 dark:text-rose-300/80">{t("loadErrorBody")}</p>
+                    <button
+                      type="button"
+                      onClick={retryLoad}
+                      className="mt-4 rounded-lg bg-rose-600 px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-rose-700"
+                    >
+                      {t("loadErrorRetry")}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <ChatContainer
+                  messages={messages}
+                  isLoading={isLoading}
+                  messagesContainerRef={messagesContainerRef}
+                  messagesEndRef={messagesEndRef}
+                  t={t}
+                  isInitialState={isInitialState}
+                  onSuggestionClick={handleSuggestionClick}
+                  onUiMessage={handleUiMessage}
+                  onRetry={handleRetryLast}
+                  hasMoreOlder={hasMoreOlder}
+                  loadingOlder={loadingOlder}
+                  onLoadOlder={loadOlder}
+                />
+              )}
 
               {/* Spec 011: floating jump-to-latest pill while scrolled away from
                   the bottom. Hidden while detached during the hero state. */}
