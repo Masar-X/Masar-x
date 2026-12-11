@@ -20,9 +20,10 @@
     "./i18n": "./src/i18n/index.ts",
     "./format": "./src/format/index.ts",
     "./lectures": "./src/lectures/index.ts",
-    "./quiz": "./src/quiz/index.ts"
+    "./quiz": "./src/quiz/index.ts",
+    "./schedules/all": "./src/schedules/all.ts"
   },
-  "description": "Masar X shared package — translations, types, Supabase client factory, AI client. Consumed by apps/{web,desktop,mobile} via the workspace protocol (research.md §1, §4, §5, §9; contracts/ directory).",
+  "description": "Masar X shared package \u2014 translations, types, Supabase client factory, AI client. Consumed by apps/{web,desktop,mobile} via the workspace protocol (research.md \u00a71, \u00a74, \u00a75, \u00a79; contracts/ directory).",
   "scripts": {
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "lint": "eslint .",
