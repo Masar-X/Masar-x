@@ -142,12 +142,12 @@ export default function AIAssistantScreen() {
         return;
       }
 
-      const userId = `u${uuid4()}`;
+      const userMessageId = `u${uuid4()}`;
       const assistantId = `a${uuid4()}`;
       queuePersist();
       setMessages((prev) => [
         ...prev,
-        { id: userId, role: "user", text },
+        { id: userMessageId, role: "user", text },
         { id: assistantId, role: "assistant", text: "", pending: true },
       ]);
       setInput("");
