@@ -24,6 +24,8 @@ export interface TranscriptResetApi {
   setCurrentConversation: (id: string | null) => void;
   orphanConversationRef: RefObject<string | null>;
   conversationEnsureRef: RefObject<ConversationEnsure | null>;
+  /** Present on the hook's call sites: a deliberate reset clears a stale load error. */
+  setLoadError?: Dispatch<SetStateAction<boolean>>;
 }
 
 // Shared transition for clearChat / deleteConversation-of-the-active-thread /
@@ -41,6 +43,7 @@ export const resetTranscriptForNewThread = (api: TranscriptResetApi): void => {
   api.setCurrentConversation(null);
   api.orphanConversationRef.current = null;
   api.conversationEnsureRef.current = null;
+  api.setLoadError?.(false);
 };
 
 // Newest-page restore for the authenticated path (the async body of the
@@ -53,6 +56,11 @@ export interface TranscriptRestoreApi {
   setIsReady: Dispatch<SetStateAction<boolean>>;
   loadedCountRef: RefObject<number>;
   setCurrentConversation: (id: string | null) => void;
+  /**
+   * A failed restore must not look like a genuinely empty chat (issue #424):
+   * the flag drives an error + retry surface instead of the hero empty state.
+   */
+  setLoadError: Dispatch<SetStateAction<boolean>>;
 }
 
 export const restoreLatestTranscript = async (
@@ -61,7 +69,7 @@ export const restoreLatestTranscript = async (
   mode: AiAssistantMode,
   api: TranscriptRestoreApi,
 ): Promise<void> => {
-  const { isStale, setCurrentConversation, loadedCountRef, setHasMoreOlder, setMessages, setIsReady } = api;
+  const { isStale, setCurrentConversation, loadedCountRef, setHasMoreOlder, setMessages, setIsReady, setLoadError } = api;
   try {
     // Spec 049: restore the most recently active conversation of this
     // (user, mode) — updated_at is bumped server-side on every message
@@ -84,7 +92,10 @@ export const restoreLatestTranscript = async (
     if (!current) {
       // No conversation yet for this mode — an empty, ready chat. The
       // first send creates one (event-driven, never on mount).
-      if (!isStale()) setIsReady(true);
+      if (!isStale()) {
+        setLoadError(false);
+        setIsReady(true);
+      }
       return;
     }
     setCurrentConversation(current.id);
@@ -95,10 +106,14 @@ export const restoreLatestTranscript = async (
     loadedCountRef.current = loadedMessages.length;
     setHasMoreOlder(hasMoreAfterLoad(rows.length, CHAT_PAGE_SIZE, loadedMessages.length));
     setMessages(loadedMessages);
+    setLoadError(false);
   } catch (e) {
     if (!isStale()) {
       logger.error("Failed to load Supabase messages", e);
       setMessages([]);
+      // Issue #424: the transcript is empty because the load failed, not
+      // because the chat is new. Say so, and keep a retry within reach.
+      setLoadError(true);
     }
   } finally {
     if (!isStale()) setIsReady(true);
@@ -171,21 +186,30 @@ export const loadOlderMessages = async (
 // rest). Mode-scoped lists are the caller's concern (spec 049 decision):
 // a conversation of another mode loads fine but the caller decides what is
 // listed; the next send still writes under the CURRENT mode.
+export interface TranscriptSwitchApi extends TranscriptResetApi {
+  /** The bound conversation before the switch — restored when the load fails. */
+  conversationIdRef: RefObject<string | null>;
+  setLoadError: Dispatch<SetStateAction<boolean>>;
+}
+
 export const switchToConversation = async (
   supabase: SupabaseClient,
   userId: string,
   id: string,
-  api: TranscriptResetApi,
+  api: TranscriptSwitchApi,
 ): Promise<void> => {
-  const { setMessages, setHasMoreOlder, setIsReady, loadedCountRef, lifecycleRef, setCurrentConversation, orphanConversationRef, conversationEnsureRef } = api;
+  const { setMessages, setHasMoreOlder, setIsReady, loadedCountRef, lifecycleRef, setCurrentConversation, conversationIdRef, orphanConversationRef, conversationEnsureRef, setLoadError } = api;
   // Bumping the shared generation (instead of a switch-only seq) is the
   // CodeRabbit Major fix: a pending page load must be invalidated not only
   // by another switch but by clearChat and deleteConversation too.
   const gen = ++lifecycleRef.current;
+  const previousId = conversationIdRef.current;
   setIsReady(false);
-  setMessages([]);
-  loadedCountRef.current = 0;
-  setHasMoreOlder(false);
+  setLoadError(false);
+  // Issue #424: the transcript is NOT cleared up front. isReady=false already
+  // hides it behind the loading state, and clearing here is what turned a
+  // failed switch into silent data loss — the previous conversation's rows
+  // were gone with no way back. The successful path replaces them below.
   setCurrentConversation(id);
   orphanConversationRef.current = null;
   conversationEnsureRef.current = null;
@@ -198,7 +222,10 @@ export const switchToConversation = async (
   } catch (e) {
     if (gen !== lifecycleRef.current) return;
     logger.error("Failed to switch conversation", e);
-    setMessages([]);
+    // Keep the previous transcript on screen and re-bind to its conversation,
+    // then surface the failure so the UI offers a retry (issue #424).
+    setCurrentConversation(previousId);
+    setLoadError(true);
   } finally {
     if (gen === lifecycleRef.current) setIsReady(true);
   }
