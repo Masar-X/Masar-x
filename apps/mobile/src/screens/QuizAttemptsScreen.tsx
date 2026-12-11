@@ -40,7 +40,8 @@ import type { PlayerQuestion } from "../types/quiz";
 interface AttemptAnswerLike {
   question_id: string;
   selected_option: number;
-  is_correct: boolean;
+  /** Absent on local (guest) attempts, which are never graded (issue #425). */
+  is_correct?: boolean;
 }
 
 interface AttemptEntry {
@@ -235,11 +236,16 @@ export default function QuizAttemptsScreen() {
               <MathText text={question.question} rtl={locale === "ar"} />
               {question.options.map((option, optionIndex) => {
                 const isSelected = answered && selected === optionIndex;
-                const style = isSelected
-                  ? answer?.is_correct
-                    ? styles.reviewOptionCorrect
-                    : styles.reviewOptionWrong
-                  : null;
+                // Local (guest) attempts are never graded - is_correct is
+                // unknown, not false (issue #425) - so their selected option
+                // is marked as selected, not as wrong.
+                const style = !isSelected
+                  ? null
+                  : attempt.isLocal
+                    ? styles.reviewOptionSelected
+                    : answer?.is_correct
+                      ? styles.reviewOptionCorrect
+                      : styles.reviewOptionWrong;
                 return (
                   <View key={`${question.id}:${optionIndex}`} style={[styles.reviewOption, style]}>
                     <Text style={[styles.reviewOptionText, isRTL && styles.rtlText]}>
@@ -295,9 +301,13 @@ export default function QuizAttemptsScreen() {
               {time ? <Text style={styles.attemptDate}>{time}</Text> : null}
             </View>
           </View>
-          <Text style={[styles.attemptScore, item.score / Math.max(item.total, 1) >= 0.5 ? styles.attemptScoreOk : styles.attemptScoreLow]}>
-            {item.score} / {item.total}
-          </Text>
+          {item.isLocal ? (
+            <Text style={styles.attemptScore}>{t("quizAttempts", "ungraded")}</Text>
+          ) : (
+            <Text style={[styles.attemptScore, item.score / Math.max(item.total, 1) >= 0.5 ? styles.attemptScoreOk : styles.attemptScoreLow]}>
+              {item.score} / {item.total}
+            </Text>
+          )}
         </Pressable>
         {expanded ? renderReview(item) : null}
       </View>
@@ -404,6 +414,7 @@ const createStyles = (colors: Palette) =>
   },
   reviewOptionCorrect: { borderColor: colors.success, backgroundColor: colors.successBg },
   reviewOptionWrong: { borderColor: colors.danger, backgroundColor: colors.dangerBg },
+  reviewOptionSelected: { borderColor: colors.primary },
   reviewOptionText: { color: colors.ink, fontSize: 13 },
   reviewUnsolved: { color: colors.subtle, fontSize: 12, marginTop: 6 },
   reviewExplanation: { marginTop: 8 },
