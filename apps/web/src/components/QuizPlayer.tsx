@@ -132,7 +132,15 @@ export function QuizPlayer({
     onBeginAttempt: beginAttempt,
   });
 
-  if (authLoading || quizLoading) {
+  // #288: the tree used to be gated on `authLoading || quizLoading`, and
+  // `authLoading` starts as `!initialUser`, so a guest's SSR output was the
+  // spinner and the start card only existed after hydration finished
+  // (measured LCP 4.49-4.54s at a 100KB/s mobile profile, against 0.75-0.84s
+  // once the card paints from the server). The quiz payload is the only thing
+  // the first paint actually depends on; auth gates the start *action*
+  // instead (see `disabled` below), so a session that resolves after mount
+  // can never turn a click into a local-only attempt.
+  if (quizLoading) {
     return (
       <div className="flex flex-col items-center justify-center p-12 space-y-4">
         <div className="relative w-16 h-16">
@@ -201,6 +209,7 @@ export function QuizPlayer({
         onStart={runtime.startQuiz}
         onClose={handleClose}
         t={tQuizzes}
+        disabled={authLoading}
       />
     );
   }
