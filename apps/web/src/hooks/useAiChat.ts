@@ -164,6 +164,10 @@ export function useAiChat(
     async (content: string, modelOverride?: string) => {
       if (isSendingRef.current) return;
       isSendingRef.current = true;
+      // A send that gets through appends a message, so the transcript is
+      // usable again: a stale load error must not outlive it (issue #424
+      // review nit - the banner could otherwise sit over a live conversation).
+      setLoadError(false);
       try {
         await runSendMessage(
           {
