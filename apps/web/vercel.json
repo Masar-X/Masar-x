@@ -49,5 +49,14 @@
             "destination": "https://masarx.vercel.app/$1",
             "permanent": true
         }
-    ]
+    ],
+    "git": {
+        "deploymentEnabled": {
+            "docs/*": false,
+            "docs-*": false,
+            "test/*": false,
+            "tests/*": false,
+            "chore/*": false
+        }
+    }
 }
