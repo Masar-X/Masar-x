@@ -36,7 +36,9 @@ test.describe("lecture detail (guest)", () => {
     await page.goto(`/ar/subjects/${SUBJECT_NAME.replace(/ /g, "-")}/lectures/lec-programming-1`, {
       waitUntil: "domcontentloaded",
     });
-    await page.waitForRequest("**/rest/v1/platform_settings*", { timeout: 45_000 });
+    // The dashboard is server-rendered now, so the app can hydrate (and fire
+    // its first client query) BEFORE domcontentloaded resolves — waiting for
+    // that request afterwards races. The content assertion below is the wait.
 
     await expect(
       page.getByRole("heading", { level: 1, name: LECTURE_LABEL }),
@@ -54,7 +56,9 @@ test.describe("lecture detail (guest)", () => {
       `/ar/subjects/${SUBJECT_NAME.replace(/ /g, "-")}/lectures/lecture-404`,
       { waitUntil: "domcontentloaded" },
     );
-    await page.waitForRequest("**/rest/v1/platform_settings*", { timeout: 45_000 });
+    // The dashboard is server-rendered now, so the app can hydrate (and fire
+    // its first client query) BEFORE domcontentloaded resolves — waiting for
+    // that request afterwards races. The content assertion below is the wait.
 
     await expect(
       page.getByRole("heading", { name: LECTURES_LIST }),

@@ -90,6 +90,11 @@ export function AuthProvider({
   // to the effect deps (which would resubscribe on every auth change).
   const userRef = useRef<User | SlimAuthUser | null>(initialUser);
 
+  // #421: last identity the auth listener saw, so a switch that arrives as
+  // SIGNED_IN (re-sign-in or OAuth over a live session, where auth-js fires no
+  // SIGNED_OUT) can drop the previous user's TRW cache entries.
+  const previousUserIdRef = useRef<string | null>(initialUser?.id ?? null);
+
   const triggerSync = useCallback(async (userId: string, force: boolean = false) => {
     const now = Date.now();
     if (!force && now - lastSyncTime.current < SYNC_COOLDOWN) {
@@ -198,6 +203,15 @@ export function AuthProvider({
         setUser(currentUser);
         userRef.current = currentUser;
         setLoading(false);
+
+        // #421: TRW membership/progress entries are user-scoped. Drop the
+        // previous identity's entries the moment the signed-in user changes so
+        // a switch always refetches instead of reading the old account's row.
+        if (previousUserIdRef.current !== (currentUser?.id ?? null)) {
+          previousUserIdRef.current = currentUser?.id ?? null;
+          queryClient.removeQueries({ queryKey: ["trw-membership"] });
+          queryClient.removeQueries({ queryKey: ["trw-progress"] });
+        }
 
         // Update local state based on metadata if user changed
         if (currentUser) {

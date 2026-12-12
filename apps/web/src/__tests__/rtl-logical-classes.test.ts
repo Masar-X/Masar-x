@@ -70,7 +70,7 @@ const PHYSICAL_ALLOWLIST: Record<string, string[]> = {
     // absolute top-0 right-0 … -mr-24 — decorative blur bleed.
     "-mr-24",
   ],
-  "app/[locale]/summaries/[summaryId]/page.tsx": [
+  "app/[locale]/summaries/[summaryId]/SummaryDetailClient.tsx": [
     // absolute top-0 right-0 … -mr-32 — decorative blur bleed.
     "-mr-32",
   ],
