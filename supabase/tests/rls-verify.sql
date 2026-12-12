@@ -245,37 +245,82 @@ SELECT tablename, policyname, cmd, roles
 -- That is the audience on the whole public surface, and a policy accidentally
 -- granted TO public would pass the harness unnoticed.
 --
--- Assertions, read-only, inside ROLLBACK:
---   3.0a summaries: anon sees approved rows only.
---   3.0b news: anon sees active rows only.
+-- Each table gets a pair of rows before the role switch: one that anon MUST see
+-- and one it MUST NOT. Counting zero rows of an empty table proves nothing, so
+-- the visible half is what makes the negative half meaningful.
+--
+--   3.0a summaries: anon sees the approved seed row, not the pending one.
+--   3.0b news: anon sees the active seed row, not the inactive one.
 --   3.0c admins: a table with RLS on and no anon policy returns zero rows, so
---        the table-level GRANT to anon alone exposes nothing.
+--        the table-level GRANT to anon alone exposes nothing. A row is seeded
+--        from auth.users when the table is empty; if there is no auth user to
+--        borrow, the block says so instead of passing quietly.
 --   3.0d sponsor_placements (spec 072) and sponsor_slots (spec 073): asserted
 --        only when the tables exist, so the harness runs before and after those
 --        migrations. Placements are public by design (anon sees live rows
 --        only); the slot inventory is admin-only (anon sees nothing).
+--
+-- Everything is inside BEGIN ... ROLLBACK: the seeds never persist.
 -- ----------------------------------------------------------------------------
 BEGIN;
+  INSERT INTO public.summaries (title, subject, year, department, content, status)
+  VALUES ('rls-verify anon visible',   'rls-verify', '2026', 'rls-verify', 'seed', 'approved'),
+         ('rls-verify anon forbidden', 'rls-verify', '2026', 'rls-verify', 'seed', 'pending');
+
+  INSERT INTO public.news (title, content, is_active)
+  VALUES ('rls-verify anon visible',   'seed', true),
+         ('rls-verify anon forbidden', 'seed', false);
+
+  DO $t30seed$
+  DECLARE
+    admin_rows int;
+    uid        uuid;
+  BEGIN
+    SELECT count(*) INTO admin_rows FROM public.admins;
+    IF admin_rows > 0 THEN
+      RAISE NOTICE '3.0c seed: public.admins already has % row(s)', admin_rows;
+    ELSE
+      SELECT id INTO uid FROM auth.users LIMIT 1;
+      IF uid IS NULL THEN
+        RAISE NOTICE '3.0c seed SKIP: public.admins is empty and there is no auth user to seed one, so 3.0c cannot be proven on this database';
+      ELSE
+        INSERT INTO public.admins (user_id, role) VALUES (uid, 'admin');
+        RAISE NOTICE '3.0c seed: inserted one admins row from an existing auth user';
+      END IF;
+    END IF;
+  END
+  $t30seed$;
+
   SET LOCAL ROLE anon;
   SELECT set_config('request.jwt.claims', '{"role": "anon"}', true);
 
   DO $t30$
   DECLARE
-    bad_summaries  int;
-    bad_news       int;
+    seen_approved  int;
+    seen_pending   int;
+    seen_active    int;
+    seen_inactive  int;
     visible_admins int;
   BEGIN
-    SELECT count(*) INTO bad_summaries FROM public.summaries WHERE status <> 'approved';
-    IF bad_summaries > 0 THEN
-      RAISE EXCEPTION '3.0a FAIL: anon can see % summary row(s) that are not approved', bad_summaries;
+    SELECT count(*) INTO seen_approved  FROM public.summaries WHERE title = 'rls-verify anon visible';
+    SELECT count(*) INTO seen_pending   FROM public.summaries WHERE title = 'rls-verify anon forbidden';
+    IF seen_approved <> 1 THEN
+      RAISE EXCEPTION '3.0a FAIL: anon cannot see the approved seed row (% of 1), so this assertion would pass on an empty table', seen_approved;
     END IF;
-    RAISE NOTICE '3.0a summaries PASS: anon sees approved rows only';
+    IF seen_pending <> 0 THEN
+      RAISE EXCEPTION '3.0a FAIL: anon can see % pending summary row(s)', seen_pending;
+    END IF;
+    RAISE NOTICE '3.0a summaries PASS: anon sees the approved row and not the pending one';
 
-    SELECT count(*) INTO bad_news FROM public.news WHERE is_active = false;
-    IF bad_news > 0 THEN
-      RAISE EXCEPTION '3.0b FAIL: anon can see % inactive news row(s)', bad_news;
+    SELECT count(*) INTO seen_active   FROM public.news WHERE title = 'rls-verify anon visible';
+    SELECT count(*) INTO seen_inactive FROM public.news WHERE title = 'rls-verify anon forbidden';
+    IF seen_active <> 1 THEN
+      RAISE EXCEPTION '3.0b FAIL: anon cannot see the active seed row (% of 1), so this assertion would pass on an empty table', seen_active;
     END IF;
-    RAISE NOTICE '3.0b news PASS: anon sees active rows only';
+    IF seen_inactive <> 0 THEN
+      RAISE EXCEPTION '3.0b FAIL: anon can see % inactive news row(s)', seen_inactive;
+    END IF;
+    RAISE NOTICE '3.0b news PASS: anon sees the active row and not the inactive one';
 
     SELECT count(*) INTO visible_admins FROM public.admins;
     IF visible_admins > 0 THEN
