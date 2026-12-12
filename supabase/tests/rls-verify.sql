@@ -18,6 +18,10 @@
 --   Section 3  Positive/negative behavior tests per key user-data table,
 --              executed as `authenticated` / `service_role` inside
 --              transactions that always ROLL BACK.
+--              3.0 is the anon baseline: what a visitor with no session can
+--              read, including the two sponsor tables specs 072 / 073 add.
+--              Without it a policy granted TO public passes the harness
+--              unnoticed.
 --
 -- WHERE THE TABLES COME FROM
 --   Section 1 discovers every table dynamically from pg_catalog; nothing is
@@ -59,14 +63,22 @@ DO $preflight$
 DECLARE
   has_authenticated boolean;
   has_service_role  boolean;
+  has_anon          boolean;
 BEGIN
   SELECT pg_has_role(current_user, 'authenticated', 'member'),
-         pg_has_role(current_user, 'service_role', 'member')
-    INTO has_authenticated, has_service_role;
+         pg_has_role(current_user, 'service_role', 'member'),
+         pg_has_role(current_user, 'anon', 'member')
+    INTO has_authenticated, has_service_role, has_anon;
 
   IF NOT has_authenticated THEN
     RAISE EXCEPTION
       'RLS VERIFY FAILED: role % cannot SET ROLE authenticated. Run as the Supabase postgres role or a superuser (see supabase/tests/README.md).',
+      current_user;
+  END IF;
+
+  IF NOT has_anon THEN
+    RAISE EXCEPTION
+      'RLS VERIFY FAILED: role % cannot SET ROLE anon, so the Section 3.0 anon baseline cannot run. Run as the Supabase postgres role or a superuser (see supabase/tests/README.md).',
       current_user;
   END IF;
 
@@ -75,7 +87,7 @@ BEGIN
       'PREFLIGHT WARNING: role % cannot SET ROLE service_role; block 3.8b will fail. Managed Supabase projects grant this to the postgres role.',
       current_user;
   ELSE
-    RAISE NOTICE 'PREFLIGHT PASS: % can assume authenticated and service_role', current_user;
+    RAISE NOTICE 'PREFLIGHT PASS: % can assume anon, authenticated and service_role', current_user;
   END IF;
 END
 $preflight$;
@@ -225,6 +237,129 @@ SELECT tablename, policyname, cmd, roles
 --     INSERT, so a passing seed (see README) makes the verdicts exact.
 --   * TODO(LIVE-JWT) marks spots where a real signed JWT (or a seeded
 --     fixture) is needed; CI supplies these on the disposable branch DB.
+-- ----------------------------------------------------------------------------
+-- Section 3.0: anon baseline (no session)
+--
+-- Every other block in Section 3 runs as `authenticated` or `service_role`, so
+-- until now no assertion could be written against a visitor with no session.
+-- That is the audience on the whole public surface, and a policy accidentally
+-- granted TO public would pass the harness unnoticed.
+--
+-- Each table gets a pair of rows before the role switch: one that anon MUST see
+-- and one it MUST NOT. Counting zero rows of an empty table proves nothing, so
+-- the visible half is what makes the negative half meaningful.
+--
+--   3.0a summaries: anon sees the approved seed row, not the pending one.
+--   3.0b news: anon sees the active seed row, not the inactive one.
+--   3.0c admins: a table with RLS on and no anon policy returns zero rows, so
+--        the table-level GRANT to anon alone exposes nothing. A row is seeded
+--        from auth.users when the table is empty; if there is no auth user to
+--        borrow, the block says so instead of passing quietly.
+--   3.0d sponsor_placements (spec 072) and sponsor_slots (spec 073): asserted
+--        only when the tables exist, so the harness runs before and after those
+--        migrations. Placements are public by design (anon sees live rows
+--        only); the slot inventory is admin-only (anon sees nothing).
+--
+-- Everything is inside BEGIN ... ROLLBACK: the seeds never persist.
+-- ----------------------------------------------------------------------------
+BEGIN;
+  INSERT INTO public.summaries (title, subject, year, department, content, status)
+  VALUES ('rls-verify anon visible',   'rls-verify', '2026', 'rls-verify', 'seed', 'approved'),
+         ('rls-verify anon forbidden', 'rls-verify', '2026', 'rls-verify', 'seed', 'pending');
+
+  INSERT INTO public.news (title, content, is_active)
+  VALUES ('rls-verify anon visible',   'seed', true),
+         ('rls-verify anon forbidden', 'seed', false);
+
+  DO $t30seed$
+  DECLARE
+    admin_rows int;
+    uid        uuid;
+  BEGIN
+    SELECT count(*) INTO admin_rows FROM public.admins;
+    IF admin_rows > 0 THEN
+      RAISE NOTICE '3.0c seed: public.admins already has % row(s)', admin_rows;
+    ELSE
+      SELECT id INTO uid FROM auth.users LIMIT 1;
+      IF uid IS NULL THEN
+        RAISE NOTICE '3.0c seed SKIP: public.admins is empty and there is no auth user to seed one, so 3.0c cannot be proven on this database';
+      ELSE
+        INSERT INTO public.admins (user_id, role) VALUES (uid, 'admin');
+        RAISE NOTICE '3.0c seed: inserted one admins row from an existing auth user';
+      END IF;
+    END IF;
+  END
+  $t30seed$;
+
+  SET LOCAL ROLE anon;
+  SELECT set_config('request.jwt.claims', '{"role": "anon"}', true);
+
+  DO $t30$
+  DECLARE
+    seen_approved  int;
+    seen_pending   int;
+    seen_active    int;
+    seen_inactive  int;
+    visible_admins int;
+  BEGIN
+    SELECT count(*) INTO seen_approved  FROM public.summaries WHERE title = 'rls-verify anon visible';
+    SELECT count(*) INTO seen_pending   FROM public.summaries WHERE title = 'rls-verify anon forbidden';
+    IF seen_approved <> 1 THEN
+      RAISE EXCEPTION '3.0a FAIL: anon cannot see the approved seed row (% of 1), so this assertion would pass on an empty table', seen_approved;
+    END IF;
+    IF seen_pending <> 0 THEN
+      RAISE EXCEPTION '3.0a FAIL: anon can see % pending summary row(s)', seen_pending;
+    END IF;
+    RAISE NOTICE '3.0a summaries PASS: anon sees the approved row and not the pending one';
+
+    SELECT count(*) INTO seen_active   FROM public.news WHERE title = 'rls-verify anon visible';
+    SELECT count(*) INTO seen_inactive FROM public.news WHERE title = 'rls-verify anon forbidden';
+    IF seen_active <> 1 THEN
+      RAISE EXCEPTION '3.0b FAIL: anon cannot see the active seed row (% of 1), so this assertion would pass on an empty table', seen_active;
+    END IF;
+    IF seen_inactive <> 0 THEN
+      RAISE EXCEPTION '3.0b FAIL: anon can see % inactive news row(s)', seen_inactive;
+    END IF;
+    RAISE NOTICE '3.0b news PASS: anon sees the active row and not the inactive one';
+
+    SELECT count(*) INTO visible_admins FROM public.admins;
+    IF visible_admins > 0 THEN
+      RAISE EXCEPTION '3.0c FAIL: anon can read % row(s) of public.admins, which has no anon policy', visible_admins;
+    END IF;
+    RAISE NOTICE '3.0c admins PASS: anon reads nothing from a table with no anon policy';
+  END
+  $t30$;
+
+  DO $t30d$
+  DECLARE
+    hidden int;
+  BEGIN
+    IF to_regclass('public.sponsor_placements') IS NOT NULL THEN
+      EXECUTE 'SELECT count(*) FROM public.sponsor_placements
+                WHERE NOT (is_active AND now() >= starts_at AND now() < ends_at)'
+        INTO hidden;
+      IF hidden > 0 THEN
+        RAISE EXCEPTION '3.0d FAIL: anon can see % sponsor placement row(s) outside the live window', hidden;
+      END IF;
+      RAISE NOTICE '3.0d sponsor_placements PASS: anon sees live rows only';
+    ELSE
+      RAISE NOTICE '3.0d sponsor_placements SKIP: table not in this schema yet (spec 072)';
+    END IF;
+
+    IF to_regclass('public.sponsor_slots') IS NOT NULL THEN
+      EXECUTE 'SELECT count(*) FROM public.sponsor_slots' INTO hidden;
+      IF hidden > 0 THEN
+        RAISE EXCEPTION '3.0d FAIL: anon can see % sponsor slot row(s); the inventory is admin-only', hidden;
+      END IF;
+      RAISE NOTICE '3.0d sponsor_slots PASS: anon sees nothing';
+    ELSE
+      RAISE NOTICE '3.0d sponsor_slots SKIP: table not in this schema yet (spec 073)';
+    END IF;
+  END
+  $t30d$;
+
+ROLLBACK;
+
 -- ----------------------------------------------------------------------------
 BEGIN;
   SET LOCAL ROLE authenticated;
