@@ -191,5 +191,17 @@
     "professorLabel": "{gender, select, female {دكتورة} other {دكتور}}"
   },
   "videoLanguageEn": "English",
-  "videoLanguageAr": "عربي"
+  "videoLanguageAr": "عربي",
+  "material": {
+    "segmentsLabel": "مصدر المحتوى",
+    "official": "المحتوى الرسمي",
+    "community": "مجتمع الطلاب",
+    "badges": {
+      "doctor": "معتمد من دكتور المقرر",
+      "faculty": "معتمد من الجهة الأكاديمية"
+    },
+    "communityNotice": "ملخصات وتمارين من الطلاب، غير رسمية.",
+    "officialEmpty": "لا يوجد محتوى رسمي لهذه المادة بعد",
+    "communityEmpty": "لا توجد مساهمات من الطلاب بعد"
+  }
 }

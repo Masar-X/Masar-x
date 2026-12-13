@@ -2,6 +2,7 @@ import { motion } from "framer-motion";
 import { LectureHero } from "./lecture-detail/LectureHero";
 import { LectureVideoPlayer } from "./lecture-detail/LectureVideoPlayer";
 import { LectureExplanationSection } from "./lecture-detail/LectureExplanationSection";
+import { SummariesSourceView } from "./SummariesSourceView";
 import { LectureHomeworkSection } from "./lecture-detail/LectureHomeworkSection";
 import { LectureExamsSection } from "./lecture-detail/LectureExamsSection";
 import type { ContentItem, LectureIndexItem } from "./lecture-detail/types";
@@ -61,6 +62,11 @@ export function LectureDetailView(props: {
 
   const lectureTitle =
     selectedLecture?.label || tSubjectPage("lectureDefaultTitle");
+
+  // Spec 071 (#465): summaries render in their own Official/Community section;
+  // the explanation section keeps videos and files.
+  const summaryItems = explanationItems.filter((item) => item.type === "summary");
+  const nonSummaryItems = explanationItems.filter((item) => item.type !== "summary");
 
   const formatYmd = (value: Date) => {
     const y = value.getFullYear();
@@ -153,65 +159,71 @@ export function LectureDetailView(props: {
           }}
           className="lg:col-span-8 space-y-12"
         >
-          <LectureExplanationSection
-            explanationItems={explanationItems}
-            completedContent={completedContent}
-            locale={locale}
-            user={user}
-            isAdmin={isAdmin}
-            onAddVideo={onAddVideo}
-            onAddFile={onAddFile}
-            onToggleProgress={onToggleProgress}
-            onViewContent={onViewContent}
-            title={tSubjectPage("explanationsAndLessons")}
-            videoLabel={tSubjectPage("video")}
-            fileLabel={tSubjectPage("file")}
-            noContentLabel={tSubjectPage("noExplanationContent")}
-            viewContentLabel={tSubjectPage("viewContent")}
-            contentTypeVideoLabel={tSubjectPage("contentType.video")}
-            contentTypeSummaryLabel={tSubjectPage("contentType.summary")}
-            contentTypeFileLabel={tSubjectPage("contentType.file")}
-            liveTag={tSubjectPage("liveTag")}
-            markLessonAsCompletedLabel={tSubjectPage("markLessonAsCompleted")}
-            unmarkLessonCompletedLabel={tSubjectPage("unmarkLessonCompleted")}
-            mustLoginErrorLabel={tSubjectPage("errors.mustLogin")}
-          />
+          {summaryItems.length > 0 ? (
+            <SummariesSourceView summaries={summaryItems} />
+          ) : null}
+
+          {nonSummaryItems.length > 0 || summaryItems.length === 0 ? (
+            <LectureExplanationSection
+              explanationItems={nonSummaryItems}
+              completedContent={completedContent}
+              locale={locale}
+              user={user}
+              isAdmin={isAdmin}
+              onAddVideo={onAddVideo}
+              onAddFile={onAddFile}
+              onToggleProgress={onToggleProgress}
+              onViewContent={onViewContent}
+              title={tSubjectPage("explanationsAndLessons")}
+              videoLabel={tSubjectPage("video")}
+              fileLabel={tSubjectPage("file")}
+              noContentLabel={tSubjectPage("noExplanationContent")}
+              viewContentLabel={tSubjectPage("viewContent")}
+              contentTypeVideoLabel={tSubjectPage("contentType.video")}
+              contentTypeSummaryLabel={tSubjectPage("contentType.summary")}
+              contentTypeFileLabel={tSubjectPage("contentType.file")}
+              liveTag={tSubjectPage("liveTag")}
+              markLessonAsCompletedLabel={tSubjectPage("markLessonAsCompleted")}
+              unmarkLessonCompletedLabel={tSubjectPage("unmarkLessonCompleted")}
+              mustLoginErrorLabel={tSubjectPage("errors.mustLogin")}
+            />
+          ) : null}
 
           <LectureHomeworkSection
             homeworkItems={homeworkItems}
-            completedContent={completedContent}
-            onToggleProgress={onToggleProgress}
-            title={tSubjectPage("assignmentsAndHomework")}
-            downloadHomeworkLabel={tSubjectPage("downloadHomework")}
-            markAsCompletedLabel={tSubjectPage("markAsCompleted")}
-            unmarkCompletedLabel={tSubjectPage("unmarkCompleted")}
-          />
-        </motion.div>
+              completedContent={completedContent}
+              onToggleProgress={onToggleProgress}
+              title={tSubjectPage("assignmentsAndHomework")}
+              downloadHomeworkLabel={tSubjectPage("downloadHomework")}
+              markAsCompletedLabel={tSubjectPage("markAsCompleted")}
+              unmarkCompletedLabel={tSubjectPage("unmarkCompleted")}
+            />
+          </motion.div>
 
-        <motion.div
-          variants={{
-            hidden: { opacity: 0 },
-            show: { opacity: 1 },
-          }}
-          className="lg:col-span-4 space-y-8"
-        >
-          <LectureExamsSection
-            isRTL={isRTL}
-            examItems={examItems}
-            completedContent={completedContent}
-            isAdmin={isAdmin}
-            onToggleProgress={onToggleProgress}
-            onViewContent={onViewContent}
-            onAddExam={onAddExam}
-            title={tSubjectPage("exams")}
-            noExamsLabel={tSubjectPage("noExams")}
-            markAsCompletedLabel={tSubjectPage("markAsCompleted")}
-            unmarkCompletedLabel={tSubjectPage("unmarkCompleted")}
-            startChallengeLabel={tSubjectPage("startChallenge")}
-            addExamLabel={tSubjectPage("addExam")}
-          />
-        </motion.div>
-      </div>
-    </motion.div>
-  );
-}
+          <motion.div
+            variants={{
+              hidden: { opacity: 0 },
+              show: { opacity: 1 },
+            }}
+            className="lg:col-span-4 space-y-8"
+          >
+            <LectureExamsSection
+              isRTL={isRTL}
+              examItems={examItems}
+              completedContent={completedContent}
+              isAdmin={isAdmin}
+              onToggleProgress={onToggleProgress}
+              onViewContent={onViewContent}
+              onAddExam={onAddExam}
+              title={tSubjectPage("exams")}
+              noExamsLabel={tSubjectPage("noExams")}
+              markAsCompletedLabel={tSubjectPage("markAsCompleted")}
+              unmarkCompletedLabel={tSubjectPage("unmarkCompleted")}
+              startChallengeLabel={tSubjectPage("startChallenge")}
+              addExamLabel={tSubjectPage("addExam")}
+            />
+          </motion.div>
+        </div>
+      </motion.div>
+    );
+  }
