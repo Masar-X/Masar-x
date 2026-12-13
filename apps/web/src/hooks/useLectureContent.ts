@@ -14,9 +14,34 @@ export interface ContentItem {
   language?: string;
   created_at: string;
   status?: string;
+  /** Spec 071 (#465): summaries only. Missing/unknown values are community. */
+  source?: "official" | "community" | null;
+  /** Spec 071 (#465): summaries only — who published it, for the badge. */
+  user_id?: string | null;
+  /** Spec 071 (#465): summaries only — who verified it, for the badge. */
+  verified_by?: string | null;
   lecture_key?: string | null;
   lecture_id?: string | null;
   type: "video" | "file" | "summary" | "quiz";
+}
+
+/**
+ * Spec 071 (#465): the provenance columns ship with migration
+ * 20261213120000_official_vs_community_material. A web deployment that lands
+ * before the database migration must not lose the lecture panel, so a missing
+ * column falls back to the legacy shape: every row then reads as community,
+ * which is exactly what an un-migrated database holds.
+ */
+const SUMMARY_SELECT =
+  "id,title,subject,status,created_at,lecture_key,lecture_id,source,user_id,verified_by";
+const SUMMARY_SELECT_LEGACY =
+  "id,title,subject,status,created_at,lecture_key,lecture_id";
+
+export function isMissingColumnError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const { code, message } = error as { code?: unknown; message?: unknown };
+  if (code === "42703") return true;
+  return typeof message === "string" && /column .* does not exist/i.test(message);
 }
 
 interface UseLectureContentProps {
@@ -92,14 +117,27 @@ export function useLectureContent({
           return broad.data as unknown as Omit<ContentItem, "type">[];
         };
 
+        const fetchSummaries = async () => {
+          try {
+            return await fetchTable("summaries", SUMMARY_SELECT, 400, {
+              column: "subject",
+              value: subject,
+            });
+          } catch (provenanceError) {
+            if (!isMissingColumnError(provenanceError)) throw provenanceError;
+            logger.warn(
+              "Summaries provenance columns are not migrated yet; reading the legacy shape",
+            );
+            return fetchTable("summaries", SUMMARY_SELECT_LEGACY, 400, {
+              column: "subject",
+              value: subject,
+            });
+          }
+        };
+
         const [summariesData, videosData, filesData, quizzesData] =
           await Promise.all([
-            fetchTable(
-              "summaries",
-              "id,title,subject,status,created_at,lecture_key,lecture_id",
-              400,
-              { column: "subject", value: subject },
-            ),
+            fetchSummaries(),
             fetchTable(
               "videos",
               "id,title,subject,url,language,created_at,lecture_key,lecture_id",
