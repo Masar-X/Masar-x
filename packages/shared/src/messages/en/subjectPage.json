@@ -191,5 +191,17 @@
     "professorLabel": "{gender, select, female {Dr.} other {Dr.}}"
   },
   "videoLanguageEn": "English",
-  "videoLanguageAr": "عربي"
+  "videoLanguageAr": "عربي",
+  "material": {
+    "segmentsLabel": "Material source",
+    "official": "Official Material",
+    "community": "Student Hub / Community",
+    "badges": {
+      "doctor": "Approved by the course doctor",
+      "faculty": "Approved by the faculty"
+    },
+    "communityNotice": "Unofficial student summaries and practice sets.",
+    "officialEmpty": "No official material for this course yet",
+    "communityEmpty": "No student contributions yet"
+  }
 }

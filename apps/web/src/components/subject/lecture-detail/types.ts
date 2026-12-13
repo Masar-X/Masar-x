@@ -19,5 +19,14 @@ export type LectureIndexItem = {
  */
 export type ContentItem = Pick<
   CanonicalContentItem,
-  "id" | "title" | "url" | "file_url" | "type" | "created_at"
+  | "id"
+  | "title"
+  | "url"
+  | "file_url"
+  | "type"
+  | "created_at"
+  | "status"
+  | "source"
+  | "user_id"
+  | "verified_by"
 >;
