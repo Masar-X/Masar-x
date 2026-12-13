@@ -130,7 +130,9 @@ export async function fetchStudentQuizzes(academic: StudentAcademicScope, query?
 }
 
 export async function fetchStudentSummaries(academic: StudentAcademicScope, query?: string) {
-  const cacheKey = `student_agent:summaries:lvl:${academic.level ?? "null"}:sem:${academic.semester ?? "null"}:q:${(query || "").toLowerCase()}`;
+  // Spec 071 (#465): the provenance preference is part of the key, so a result
+  // cached under the old (community-first, unlabeled) policy is never served.
+  const cacheKey = `student_agent:summaries:prov:official-first:lvl:${academic.level ?? "null"}:sem:${academic.semester ?? "null"}:q:${(query || "").toLowerCase()}`;
   const cached = queryCache.get<StudentAgentSource[]>(cacheKey);
   if (cached) return cached;
 
@@ -138,8 +140,11 @@ export async function fetchStudentSummaries(academic: StudentAcademicScope, quer
 
   let q = supabase
     .from("summaries_with_ratings")
-    .select("id,title,subject,year,department,content,created_at,avg_rating,reviews_count,status,pdf_url")
+    .select("id,title,subject,year,department,content,created_at,avg_rating,reviews_count,status,pdf_url,source")
     .eq("status", "approved")
+    // Spec 071 (#465): official material first. 'official' sorts after
+    // 'community' ascending, so a descending sort is official-first.
+    .order("source", { ascending: false })
     .order("avg_rating", { ascending: false })
     .order("created_at", { ascending: false })
     .limit(MAX_RESULTS_PER_CATEGORY);
@@ -162,6 +167,9 @@ export async function fetchStudentSummaries(academic: StudentAcademicScope, quer
       avg_rating: s.avg_rating,
       reviews_count: s.reviews_count,
       created_at: s.created_at,
+      // Spec 071 (#465): provenance travels with the hit so the answer can say
+      // where it came from. An unknown value is community, never official.
+      source: s.source === "official" ? "official" : "community",
     },
     url: s.pdf_url || undefined,
     }),

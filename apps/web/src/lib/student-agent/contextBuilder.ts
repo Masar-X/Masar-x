@@ -36,6 +36,10 @@ const formatItem = (item: StudentAgentSource) => {
   if (typeof meta.year === "string" && meta.year.trim()) metaParts.push(`السنة: ${meta.year}`);
   if (typeof meta.department === "string" && meta.department.trim()) metaParts.push(`القسم: ${meta.department}`);
 
+  // Spec 071 (#465): label provenance so ZANE can say where an answer came from.
+  if (meta.source === "official") metaParts.push("المصدر: مادة رسمية معتمدة");
+  else if (meta.source === "community") metaParts.push("المصدر: ملخص طلابي غير رسمي");
+
   const metaSuffix = metaParts.length > 0 ? ` (${metaParts.join("، ")})` : "";
   const urlSuffix = item.url ? `\nالرابط: ${item.url}` : "";
 
@@ -70,7 +74,7 @@ export async function buildStudentContext(
   const contextParts: string[] = [];
 
   contextParts.push(
-    `سياق الطالب (حسب بيانات المنصة):\n- المستوى: ${academic.level ?? "غير محدد"}\n- الترم: ${academic.semester ?? "غير محدد"}`,
+    `سياق الطالب (حسب بيانات المنصة):\n- المستوى: ${academic.level ?? "غير محدد"}\n- الترم: ${academic.semester ?? "غير محدد"}\nقواعد الاستناد:\n- قدّم المحتوى الرسمي عند تعارضه مع ملخص طلابي.\n- إذا استندت إلى ملخص طلابي فاذكر أنه غير رسمي.`,
   );
 
   contextParts.push(
@@ -89,7 +93,7 @@ export async function buildStudentContext(
 
   contextParts.push(
     safeSection(
-      "ملخصات معتمدة",
+      "ملخصات (المحتوى الرسمي أولاً؛ ملخصات الطلاب غير رسمية)",
       summaries.map(formatItem),
     ),
   );
