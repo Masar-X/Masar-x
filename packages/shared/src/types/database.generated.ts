@@ -1799,12 +1799,16 @@ export type Database = {
           lecture_id: string | null
           lecture_key: string | null
           pdf_url: string | null
+          source: string
           status: string
           subject: string
           subject_id: string | null
+          term: string | null
           title: string
           updated_at: string | null
           user_id: string | null
+          verified_at: string | null
+          verified_by: string | null
           year: string
           youtube_url: string | null
         }
@@ -1817,12 +1821,16 @@ export type Database = {
           lecture_id?: string | null
           lecture_key?: string | null
           pdf_url?: string | null
+          source?: string
           status?: string
           subject: string
           subject_id?: string | null
+          term?: string | null
           title: string
           updated_at?: string | null
           user_id?: string | null
+          verified_at?: string | null
+          verified_by?: string | null
           year: string
           youtube_url?: string | null
         }
@@ -1835,12 +1843,16 @@ export type Database = {
           lecture_id?: string | null
           lecture_key?: string | null
           pdf_url?: string | null
+          source?: string
           status?: string
           subject?: string
           subject_id?: string | null
+          term?: string | null
           title?: string
           updated_at?: string | null
           user_id?: string | null
+          verified_at?: string | null
+          verified_by?: string | null
           year?: string
           youtube_url?: string | null
         }
@@ -2668,8 +2680,11 @@ export type Database = {
           id: string | null
           pdf_url: string | null
           reviews_count: number | null
+          source: string | null
           status: string | null
           subject: string | null
+          subject_id: string | null
+          term: string | null
           title: string | null
           updated_at: string | null
           user_id: string | null
@@ -2794,7 +2809,10 @@ export type Database = {
           views_count: number
         }[]
       }
+      current_actor_id: { Args: never; Returns: string }
+      current_admin_role: { Args: never; Returns: string }
       is_admin: { Args: never; Returns: boolean }
+      is_doctor_or_admin: { Args: never; Returns: boolean }
       is_trw_member: { Args: never; Returns: boolean }
       is_trw_member_for_category: {
         Args: { p_category_id: string }
