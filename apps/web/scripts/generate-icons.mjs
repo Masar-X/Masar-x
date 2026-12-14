@@ -155,27 +155,30 @@ for (const [rel, maxKb] of budgetChecks) {
   if (m.width !== 1200 || m.height !== 630) { console.error(`  FAIL: og-image must be 1200x630, got ${m.width}x${m.height}`); failures++; }
 }
 
-// 16px silhouette probe: render mark at 16px, expect a readable tri-color knot —
-// alpha coverage in a sane band and at least 3 distinct hue families present.
+// 16px silhouette probe: render mark at 16px, expect a readable blue mark -
+// alpha coverage in a sane band and at least two distinct tone tiers present
+// (the 2026 mark is a single-hue blue family: navy, blue and cyan tiers).
 {
   const png = await renderMarkPng(64);
   const { data, info } = await sharp(png).resize(16, 16).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   let opaque = 0;
-  const hues = { blue: 0, green: 0, orange: 0 };
+  const hues = { navy: 0, blue: 0, cyan: 0 };
   for (let i = 0; i < data.length; i += 4) {
     if (data[i + 3] < 128) continue;
     opaque++;
     const [r, g, b] = [data[i], data[i + 1], data[i + 2]];
-    if (b > r && b > g) hues.blue++;
-    else if (g > r && g >= b * 0.8) hues.green++;
-    else if (r > g && g > b) hues.orange++;
+    const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    if (b < r * 1.05 || b < 80) continue;
+    if (g >= 145 && b >= 170 && r <= 120) hues.cyan++;
+    else if (luminance <= 85) hues.navy++;
+    else hues.blue++;
   }
   const total = info.width * info.height;
   const coverage = opaque / total;
   const present = Object.entries(hues).filter(([, n]) => n >= 3).map(([k]) => k);
   console.log(`\n16px probe: coverage=${(coverage * 100).toFixed(0)}% hues-present=[${present.join(", ")}]`);
   if (coverage < 0.2 || coverage > 0.85) { console.error("  FAIL: 16px coverage out of band"); failures++; }
-  if (present.length < 3) { console.error("  FAIL: 16px mark lost a color family"); failures++; }
+  if (present.length < 2) { console.error("  FAIL: 16px mark lost a color family"); failures++; }
 }
 
 console.log(failures === 0 ? "\nALL CHECKS PASSED" : `\n${failures} CHECK(S) FAILED`);

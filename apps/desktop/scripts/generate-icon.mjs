@@ -242,24 +242,26 @@ async function verify() {
   }
 
   // 16px silhouette probe (same as the web ladder): full-size mark at 16px must
-  // keep a sane alpha band and all three hue families
+  // keep a sane alpha band and at least two tone tiers (navy, blue, cyan)
   const png = await renderMark(64);
   const { data, info } = await sharp(png).resize(16, 16).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   let opaque = 0;
-  const hues = { blue: 0, green: 0, orange: 0 };
+  const hues = { navy: 0, blue: 0, cyan: 0 };
   for (let i = 0; i < data.length; i += 4) {
     if (data[i + 3] < 128) continue;
     opaque++;
     const [r, g, b] = [data[i], data[i + 1], data[i + 2]];
-    if (b > r && b > g) hues.blue++;
-    else if (g > r && g >= b * 0.8) hues.green++;
-    else if (r > g && g > b) hues.orange++;
+    const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    if (b < r * 1.05 || b < 80) continue;
+    if (g >= 145 && b >= 170 && r <= 120) hues.cyan++;
+    else if (luminance <= 85) hues.navy++;
+    else hues.blue++;
   }
   const coverage = opaque / (info.width * info.height);
   const present = Object.entries(hues).filter(([, n]) => n >= 3).map(([k]) => k);
   console.log(`\n16px probe: coverage=${(coverage * 100).toFixed(0)}% hues-present=[${present.join(", ")}]`);
   check(coverage >= 0.2 && coverage <= 0.85, `16px coverage ${(coverage * 100).toFixed(0)}% out of band`);
-  check(present.length >= 3, `16px mark lost a color family (found: ${present.join(", ")})`);
+  check(present.length >= 2, `16px mark lost a color family (found: ${present.join(", ")})`);
 }
 
 // ---------------------------------------------------------------- generate

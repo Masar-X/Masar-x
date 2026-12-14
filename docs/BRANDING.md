@@ -1,7 +1,7 @@
 # Masar X — Brand Identity (Single Source of Truth)
 
 > **القاعدة:** أي وصف للمنصة في الكود أو الوثائق أو الـ AI يجب أن يطابق هذا الملف حرفياً. ممنوع اختراع صياغات بديلة.
-> Last updated: 2026-11-19
+> Last updated: 2026-12-13
 
 ## 1. الاسم الرسمي
 
@@ -47,51 +47,110 @@
 - `apps/web/public/llms.txt`
 - الهيرو والفوتر والـ FAQ في الواجهة
 
-## 7. الهوية البصرية (Visual Identity) — مقفلة 2026-09-22
+## 7. الهوية البصرية (Visual Identity) — مقفلة 2026-12-13 (issue #464)
+
+> التعريف النصي الرسمي في §2 والسلوجان في §8 لم يتغيّرا. هذا التحديث خاص بالأصول البصرية فقط، ولا يغيّر أي نصوص أو إعدادات tenants أو ملفات قاعدة البيانات.
 
 ### 7.1 العلامة (The Mark)
 
-علامة "العقدة" ثلاثية الألوان — مسارات متشابكة تكوّن عقدة/مسارًا مغلقًا واحدًا (ترجمة بصرية لاسم «مسار»).
+العلامة الجديدة هي **مسار دائري مفتوح + سهم صاعد + قطع lightning أمامي** بتدرجات الكحلي والأزرق والسماوي. حرف **X** في الـ wordmark برتقالي. مصدر الحقيقة الرسمي هو الماسترات الـ vector الملتزمة في `promo_assets/brand-new/` (`masarx-mark.svg` للعلامة و`masarx-lockup.svg` للـ lockup)؛ لا يعتمد أي generator على صورة نقطية.
 
-**الألوان الرسمية (مستخرجة من الأصل، لا تعدَّل):**
+**الألوان الرسمية للماستر الجديد (لا تُستبدل ولا تُخمن عند التوليد):**
 
-| اللون | HEX | RGB | الاستخدام |
+| اللون / الدور | HEX | الموضع |
+|---|---|---|
+| كحلي عميق | `#071B52` | بدايات القوسين والتباين الداكن |
+| كحلي الـ wordmark | `#071E50` → `#041537` | حروف `MASAR` |
+| أزرق مسار | `#0754CF` / `#0665DF` | منتصف تدرج القوسين |
+| أزرق سهم | `#0750DC` → `#079EF4` | جسم السهم |
+| سماوي | `#079FF0` / `#08C9ED` / `#08D8ED` | أطراف القوس ورأس السهم |
+| lightning | `#061735` → `#0649B7` → `#078CF1` | القطع الأمامي |
+| برتقالي X والشرطة | `#FF8A00` → `#FF5B00` / `#FF7900` | `X` و`-` |
+| برتقالي-أحمر X | `#FF3B0B` → `#FF6500` | الذراع السفلية اليسرى لحرف X |
+
+القيم الدقيقة وإحداثيات التدرجات محفوظة داخل الـ SVG masters؛ الجدول وثائقي وليس مصدر توليد بديلًا عنها.
+
+### 7.2 الأصول المرجعية والإنتاج — `promo_assets/brand-new/`
+
+| الملف | الحالة | viewBox / النسبة | الاستخدام |
 |---|---|---|---|
-| أزرق | `#2C9CEF` | 44,156,239 | مسار العقدة الأزرق |
-| أخضر | `#86D042` | 134,208,66 | مسار العقدة الأخضر |
-| أخضر مصفر | `#B5C732` | 181,199,50 | منطقة التداخل أخضر→برتقالي |
-| عنبري | `#D7AA28` | 215,170,40 | منطقة التداخل أخضر→برتقالي |
-| برتقالي | `#F09621` | 240,150,33 | مسار العقدة البرتقالي |
+| `masarx-mark.svg` | **ماستر مُتحقق منه يدويًا** | `0 0 512 512` — مربع 1:1 | العلامة فقط؛ أساس كل favicon/PWA/desktop/mobile |
+| `masarx-lockup.svg` | **ماستر مُتحقق منه يدويًا** | `0 0 1400 320` — أفقي 4.375:1 | العلامة + `MASAR-X` أفقيًا للـ nav والـ OG |
+| `masarx-mark-mono.svg` | مشتق deterministic | مربع 1:1 | `currentColor` للإشعارات والسياقات الأحادية |
+| `masarx-wordmark.svg` | مشتق deterministic | `0 0 1040 140` | الحروف outlined فقط؛ لا font خارجي |
+| `logo.png` / `logo.svg` | أرشيف قديم | — | ممنوع استخدامهما في الإنتاج |
+| `promo_assets/brand-new/masarx-mark.svg` / `masarx-lockup.svg` | **مصدر الحقيقة الرسمي (ملتزم)** | vector 1:1 / 4.375:1 | كل الـ derivatives وأصول production تُبنى منهما عبر `build-masters.mjs` |
 
-### 7.2 الأصول المرجعية (Masters) — `promo_assets/brand-new/`
+**قواعد ثبات الماسترات:**
 
-| الملف | الوصف |
-|---|---|
-| `masarx-mark.svg` | العلامة فقط (مربعة، ~9.5KB) — أساس كل الأيقونات |
-| `masarx-wordmark.svg` | حروف «MASARX» فقط (فيكتور أصلي من التصدير) |
-| `masarx-lockup.svg` | علامة + wordmark (lockup رأسي — أرشيفي، لم يعد مستخدمًا في الإنتاج) |
-| `masarx-mark-mono.svg` | نسخة أحادية اللون (`currentColor`) للسياقات الأحادية |
-| `logo.png` / `logo.svg` | الأصول الخام الأصلية (أرشيف — لا تُستخدم في الإنتاج) |
+1. لا `<image>` أو `<text>` أو `<foreignObject>` أو script أو مورد خارجي داخل الماسترات؛ كل الحروف paths.
+2. مجموعة `#mark-art` في الـ lockup يجب أن تطابق هندسة `#mark-art` في الـ mark. يفشل `build-masters.mjs` عند أي اختلاف بدل توليد أصول غير متطابقة.
+3. الـ mark مربع فعلًا؛ لا يجوز إعادة cropping إلى viewBox طويل ثم فرض `resize(size, size)` لأن ذلك يشوّه العلامة.
+4. الـ lockup أفقي ولا يحتوي tagline. عبارة `OPENSOURCE ED PLATFORM` موجودة في تركيبة الـ JPEG فقط، ولا تدخل nav أو favicon أو OG. إضافتها في سطح كبير أو اعتماد بديل عربي يحتاج قرار owner منفصلًا؛ لا توجد ترجمة أو نسخة عربية مفترضة في هذا التحديث.
+5. `build-masters.mjs` لا يستخدم ImageTracer ولا يقرأ JPEG. هو يثبّت العقود، يشتق mono/wordmark، ينسخ production SVGs، ويُخرج preview PNGs في `sandbox/brand-work/` فقط.
 
-**أصول الإنتاج الفعلية — `apps/web/public/` (2026-09-23):**
+**أصول الويب — `apps/web/public/`:**
 
-| الملف | الوصف |
-|---|---|
-| `logo_lockup.svg` | **الـ lockup الأفقي الرسمي** (العلامة + wordmark «MASARX» أفقيًا، نسبة 2.895:1) — مُركَّب من الماسترات بتعديل transforms فقط؛ الفجوة الأفقية 48.31 وحدة = فجوة الـ lockup الرأسي الرسمي |
-| `masarx-mark.svg` | نسخة حرفية من `masarx-mark.svg` الماستر للسياقات المربعة |
+| الملف | المقاس / الخلفية | المصدر |
+|---|---|---|
+| `favicon.svg` | الماستر verbatim، شفاف | `masarx-mark.svg` |
+| `favicon.ico` | PNG frames 16/32/48 | `generate-icons.mjs` |
+| `apple-touch-icon.png` | 180×180، أبيض، mark scale `0.76` | `generate-icons.mjs` |
+| `icons/icon-{192,512}.png` | مربع، transparent `any`، scale `0.92` | `generate-icons.mjs` |
+| `icons/maskable-{192,512}.png` | مربع، أبيض، scale `0.56` داخل safe zone | `generate-icons.mjs` |
+| `og-image.png` | 1200×630، lockup على أبيض، scale `0.82` | `generate-icons.mjs` |
+| `logo_EN.webp` | 1200×880، lockup شفاف، scale `0.94` | `generate-icons.mjs` |
+| `logo_AR.webp` | 520×438، mark فقط شفاف، scale `0.94` | `generate-icons.mjs`؛ اسم legacy لا سياسة لغة جديدة |
+| `masarx-mark.svg` / `logo_lockup.svg` | نسخ production verbatim من الماسترين | `build-masters.mjs` |
 
-إعادة توليد كل أصول الويب: `node apps/web/scripts/generate-icons.mjs` (بعد `node apps/web/scripts/brand/build-masters.mjs` عند تغيير الأصل).
-إعادة توليد أيقونة الديسكتوب: `pnpm --filter desktop icons:generate` (من `apps/desktop/scripts/generate-icon.mjs` — سلّم ICO 16–256 + الماستر، علامة شفافة بنفس نمط أيقونات الويب «any» — قرار المالك 2026-11-19، المواصفة 053).
+**Desktop وMobile:**
 
-### 7.3 قواعد الاستخدام الإلزامية
+| السطح | الملفات | العقد المحفوظ |
+|---|---|---|
+| Windows | `apps/desktop/build/icon.ico` + `icon-master.png` | ICO 16/24/32/48/64/128/256؛ BMP/DIB 32bpp لكل frame ≤128 وPNG فقط عند 256 (spec 053)، الافتراضي transparent والعلامة `0.92` |
+| Expo | `apps/mobile/assets/icon.png` | 1024 opaque أبيض، scale `0.76` |
+| Android adaptive | `apps/mobile/assets/adaptive-icon.png` | 1024 transparent foreground، scale `0.56` والخلفية من `app.json` |
+| Expo splash | `apps/mobile/assets/splash.png` | 1024 أبيض، scale `0.5` مع `resizeMode: contain` |
 
-1. **flat فقط في الأحجام الصغيرة** — ممنوع أي لمعان/3D/ظلال داخل العلامة عند الاستخدام كأيقونة.
-2. **لا نص داخل العلامة** — الـ wordmark دائمًا منفصل عن العلامة.
-3. **قاعدة الـ wordmark العالمية (معدّلة 2026-09-23 بقرار المالك — ألغت قاعدة «العربية = علامة فقط»):** الـ **lockup الأفقي** (`logo_lockup.svg`: العلامة + wordmark «MASARX» اللاتيني) هو الشكل الرسمي لشريط التنقل في **اللغتين** — عالمي مثل Google/Stripe/Linear، ويُقرأ بالاتجاه LTR داخل صف RTL دون انعكاس. **العلامة المستقلة** (`masarx-mark.svg` / `getLogoPath`) للسياقات المربعة والأيقونية: الفوتر ودرج الموبايل (حيث يوجد نص براند مجاور)، بلاطات الدخول/التسجيل، أيقونات الإشعارات. الـ wordmark اللاتيني معتمد عالميًا كمعرّف براند؛ يبقى تصميم lockup عربي مطبعي مرحلة قادمة اختيارية. `logo_AR.webp` / `logo_EN.webp` أصول قديمة (legacy — يُستبدل استهلاكها تدريجيًا).
-4. **النسخة الأحادية** (`masarx-mark-mono.svg` / `currentColor`) للتبويبات والرموز الأحادية والإشعارات.
-5. **مساحة التنفس:** على الأقل 12% من عرض العلامة فارغة حولها؛ لا تُوضع العلامة على خلفيات مزدحمة بلا تباين كافٍ.
-6. **ممنوع:** إعادة رسم/إعادة توليد العلامة بالـ AI، تمديدها بشكل غير متساوٍ، تغيير الألوان خارج الجدول أعلاه، أو إضافة تأثيرات.
-7. أصول الإنتاج: `favicon.svg` + `favicon.ico` (16/32/48) + `apple-touch-icon.png` (180) + `icons/icon-{192,512}.png` + `icons/maskable-{192,512}.png` + `og-image.png` (1200×630) + أيقونة الديسكتوب `apps/desktop/build/icon.ico` (16–256) — تُدار كلها من الـ masters فقط.
+### 7.3 التوليد والتحقق (Regeneration)
+
+نفّذ من **root المستودع** بعد تثبيت dependencies، وبهذا الترتيب لأن كل مرحلة تقرأ مخرجات السابقة:
+
+```bash
+node apps/web/scripts/brand/build-masters.mjs
+node apps/web/scripts/generate-icons.mjs
+node apps/web/scripts/generate-icons.mjs --verify-only
+pnpm --filter desktop icons:generate
+pnpm --filter desktop exec node scripts/generate-icon.mjs --verify-only
+node apps/mobile/scripts/generate-assets.mjs
+```
+
+للتحقق من الماسترات دون كتابة أي ملف:
+
+```bash
+node apps/web/scripts/brand/build-masters.mjs --verify-only
+git diff --check
+```
+
+لا تتغير هندسة أو صيغ مخرجات `generate-icons.mjs` / `generate-icon.mjs` / `generate-assets.mjs`. تم فقط تحديث 16px palette probes من عائلات knot القديمة `blue/green/orange` إلى `navy/blue/cyan`؛ بقاء assertions القديمة كان سيفشل regeneration الصحيح للهوية الجديدة.
+
+### 7.4 قواعد الاستخدام الإلزامية
+
+1. **الـ lockup الأفقي الرسمي** (`logo_lockup.svg`: العلامة + `MASAR-X` اللاتيني) يُستخدم في شريط التنقل باللغتين، ويُقرأ LTR داخل RTL دون عكس. استخدم `masarx-lockup.svg` نفسه في الـ OG؛ لا تُعاد تركيبته يدويًا.
+2. **العلامة المستقلة** للسياقات المربعة: favicon/PWA، بلاطات الدخول، الفوتر ودرج الموبايل عندما يوجد اسم مجاور، أيقونة الإشعارات، Desktop وMobile.
+3. **النسخة الأحادية** `masarx-mark-mono.svg` مع `currentColor` للرموز الأحادية؛ لا تُستخرج mono من PNG.
+4. **مساحة التنفس:** اترك 12% على الأقل حول العلامة في التركيبات اليدوية. أصول maskable/adaptive تستخدم القواعد الرقمية في §7.2 ولا تُكبّر لمجرد ملء الإطار.
+5. **ممنوع:** تمديد غير متساوٍ، تدوير السهم، إضافة tagline إلى الأيقونات، ظلال/3D جديدة، إعادة توليد الشكل بالـ AI، فلاتر JPEG، أو تغيير التدرجات خارج الماستر.
+6. على الخلفيات الداكنة استخدم مساحة بيضاء/فاتحة هادئة للـ lockup لأن الحروف كحلية؛ لا تُبيّض الحروف من طرف المستهلك. يجب اجتياز QA الفاتح/الداكن قبل الدمج.
+7. `logo_AR.webp` و`logo_EN.webp` أسماء slots قديمة محفوظة للتوافق. أي تغيير لسياسة العربية أو tagline أو lockup عربي جديد يحتاج قرار owner وتحديثًا صريحًا لهذه الوثيقة.
+
+### 7.5 QA وشروط القبول
+
+- Web: فحص 16/32/48، PWA any/maskable، apple-touch، OG بالأبعاد الدقيقة، ثم login tiles وnav وfooter وnotification icon على light/dark × ar/en. شغّل `pnpm --filter web test:e2e` للـ flows الملموسة.
+- Desktop: بعد rebuild/reinstall افحص titlebar وAlt-Tab وExplorer، وتحقق من `window.masarxDesktop` stub في بيئة الويب. على Windows نفّذ `ie4uinit.exe -show` بعد install عند بقاء أيقونة قديمة (icon-cache trap، spec 053).
+- Mobile: افحص iOS launcher وAndroid adaptive masks وsplash على الجهازين؛ لا يكفي فحص ملفات PNG منفردة.
+- لا screenshots أو binary QA previews في PR (I17). اربط Vercel preview وCI artifact، واحتفظ بـ `sandbox/brand-work/` و`.icon-preview/` خارج الـ commit.
+- brand-only change: لا تعديل على `database.generated.ts` أو migrations أو tenant copy.
 
 ## 8. السلوجان الرسمي (Slogan) — مقفل 2026-09-22
 
