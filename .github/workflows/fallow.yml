@@ -52,7 +52,7 @@ jobs:
       - name: Fallow audit
         # v3, pinned to the tag's commit (spec 041 R22 — mutable tag pins are
         # a supply-chain surface; same treatment as lighthouse-ci-action).
-        uses: fallow-rs/fallow@45a4d53822246d9eaeca41e87b77a1a3698364e5 # v3.52.0
+        uses: fallow-rs/fallow@1b963786a9816c2ff87ad6caf9b43ee6d97fb9f2 # v3.56.0
         with:
           command: audit
           fail-on-issues: false

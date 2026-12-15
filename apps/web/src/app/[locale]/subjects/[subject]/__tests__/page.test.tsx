@@ -131,7 +131,7 @@ function stableNextIntlMock() {
 
 vi.mock("next-intl", () => stableNextIntlMock());
 
-import SubjectPage from "../page";
+import SubjectPage from "../SubjectPageClient";
 
 interface DashboardProps {
   normalizedSubjectName: string;

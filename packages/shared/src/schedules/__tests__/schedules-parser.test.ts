@@ -11,7 +11,7 @@ import {
   timeSlotHour,
   todayDayName,
   weekdayKeyOf,
-} from "../index";
+} from "../all";
 
 /**
  * Spec 047 — structural parser over the 4 real cohort sheets, now the

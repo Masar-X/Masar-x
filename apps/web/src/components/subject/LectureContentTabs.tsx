@@ -1,8 +1,10 @@
+import type { ReactNode } from "react";
 import { ExternalLink, Trash2 } from "lucide-react";
 import { useLocale } from "next-intl";
 import { formatDate } from "masarx-shared/format";
 import { trackFileDownload } from "@/lib/metrics-client";
 import type { ContentItem } from "@/hooks/useLectureContent";
+import type { MaterialSummaryRow } from "./material";
 
 type TranslationValues = Record<string, string | number | Date>;
 type TranslationFn = (key: string, values?: TranslationValues) => string;
@@ -62,16 +64,27 @@ export function VideosList({ videos, onDelete, t }: VideosListProps) {
 }
 
 interface SummariesListProps {
-  summaries: ContentItem[];
+  summaries: MaterialSummaryRow[];
   t: TranslationFn;
+  /** Spec 071 (#465): segment-specific empty copy; defaults to the generic one. */
+  emptyLabel?: string;
+  /** Spec 071 (#465): per-row provenance badge; returns null when a row has none. */
+  badgeLabel?: (row: MaterialSummaryRow) => string | null;
+  badgeIcon?: ReactNode;
 }
 
-export function SummariesList({ summaries, t }: SummariesListProps) {
+export function SummariesList({
+  summaries,
+  t,
+  emptyLabel,
+  badgeLabel,
+  badgeIcon,
+}: SummariesListProps) {
   const locale = useLocale();
   if (summaries.length === 0) {
     return (
       <div className="text-center py-10 text-gray-500 dark:text-gray-400 border-2 border-dashed border-gray-100 dark:border-gray-800 rounded-2xl">
-        {t("noLecturesYet")}
+        {emptyLabel ?? t("noLecturesYet")}
       </div>
     );
   }
@@ -90,6 +103,15 @@ export function SummariesList({ summaries, t }: SummariesListProps) {
             <span className="text-xs text-gray-500 dark:text-gray-400">
               {t("lectureForm.status")}: {s.status}
             </span>
+            {badgeLabel?.(s) ? (
+              <span
+                data-testid="provenance-badge"
+                className="mt-1 inline-flex w-fit items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-800 dark:border-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-200"
+              >
+                {badgeIcon}
+                {badgeLabel(s)}
+              </span>
+            ) : null}
           </div>
           <span className="text-xs text-gray-400">
             {s.created_at ? formatDate(s.created_at, { locale, withTime: true }) : ""}

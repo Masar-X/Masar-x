@@ -1,16 +1,4 @@
-"use client";
-
-import { Suspense } from "react";
-import SubjectPage from "../../page";
-
-export default function LecturePage() {
-  return (
-    <Suspense fallback={
-      <div className="flex items-center justify-center min-h-dvh-safe">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-blue"></div>
-      </div>
-    }>
-      <SubjectPage />
-    </Suspense>
-  );
-}
+// Issue #428 prototype: the lecture route re-exported the subject page from
+// inside a client Suspense boundary, which cannot wrap a server component.
+// The folder-level loading.tsx already provides the spinner.
+export { default } from "../../page";

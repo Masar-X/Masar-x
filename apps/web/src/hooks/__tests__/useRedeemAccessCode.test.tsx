@@ -4,13 +4,22 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { waitFor } from "@testing-library/react";
 
-const { chain, authUser } = await vi.hoisted(async () => {
+const { chain, authState } = await vi.hoisted(async () => {
   const { createSupabaseMock } = await import("@/test/mocks/supabase");
-  return { chain: createSupabaseMock(), authUser: { id: "user-1" } };
+  return {
+    chain: createSupabaseMock(),
+    authState: { user: { id: "user-1" } } as { user: { id: string } | null },
+  };
 });
 
 vi.mock("@/lib/supabase/client", () => ({
   createClient: () => chain.supabase,
+}));
+
+// #421: the TRW hooks read the signed-in user from AuthContext so their query
+// keys can be user-scoped. Tests drive identity by swapping authState.user.
+vi.mock("@/contexts/AuthContext", () => ({
+  useAuth: () => ({ user: authState.user }),
 }));
 
 import useRedeemAccessCode from "../trw/useRedeemAccessCode";
@@ -21,8 +30,9 @@ import { renderHookWithProviders } from "@/test/utils/render";
 
 beforeEach(() => {
   chain.calls.length = 0;
+  authState.user = { id: "user-1" };
   vi.mocked(chain.supabase.auth.getUser).mockResolvedValue({
-    data: { user: authUser },
+    data: { user: authState.user },
     error: null,
   } as never);
 });
@@ -58,7 +68,7 @@ describe("useRedeemAccessCode", () => {
     await waitFor(() => expect(result.current.isError).toBe(true));
   });
 
-  it("success invalidates the trw-membership query key", async () => {
+  it("success invalidates only the signed-in user's trw-membership entry", async () => {
     chain.respondWith(
       { data: { ok: true }, error: null },
       { table: "rpc:trw_redeem_access_code" },
@@ -66,16 +76,21 @@ describe("useRedeemAccessCode", () => {
     const { result, queryClient } = renderHookWithProviders(() =>
       useRedeemAccessCode(),
     );
-    queryClient.setQueryData(["trw-membership"], { plan: "p1" });
-    expect(queryClient.getQueryState(["trw-membership"])?.isInvalidated).toBe(
-      false,
-    );
+    queryClient.setQueryData(["trw-membership", "user-1"], { plan: "p1" });
+    queryClient.setQueryData(["trw-membership", "user-2"], { plan: "p2" });
+    expect(
+      queryClient.getQueryState(["trw-membership", "user-1"])?.isInvalidated,
+    ).toBe(false);
 
     await result.current.mutateAsync("CODE-1");
 
-    expect(queryClient.getQueryState(["trw-membership"])?.isInvalidated).toBe(
-      true,
-    );
+    expect(
+      queryClient.getQueryState(["trw-membership", "user-1"])?.isInvalidated,
+    ).toBe(true);
+    // Another account cached in this tab keeps its fresh entry.
+    expect(
+      queryClient.getQueryState(["trw-membership", "user-2"])?.isInvalidated,
+    ).toBe(false);
   });
 });
 
@@ -163,10 +178,7 @@ describe("useTRWCourseDetails (nested modules → materials)", () => {
 
 describe("useTRWProgress (auth gate)", () => {
   it("returns [] without querying progress for anonymous users", async () => {
-    vi.mocked(chain.supabase.auth.getUser).mockResolvedValue({
-      data: { user: null },
-      error: null,
-    } as never);
+    authState.user = null;
 
     const { result } = renderHookWithProviders(() => useTRWProgress());
     await waitFor(() => expect(result.current.data).toEqual([]));

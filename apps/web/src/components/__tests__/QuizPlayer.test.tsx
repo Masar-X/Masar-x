@@ -131,11 +131,34 @@ beforeEach(() => {
 });
 
 describe("QuizPlayer orchestration", () => {
-  it("shows the preparing spinner while auth or quiz data is loading", () => {
-    states.authState.loading = true;
+  it("shows the preparing spinner while the quiz payload is loading", () => {
+    states.dataState.loading = true;
     render(<QuizPlayer quizId="qz" />);
     expect(screen.getByText("quizzes.preparing")).toBeInTheDocument();
     expect(screen.queryByText("quizzes.startNow")).toBeNull();
+  });
+
+  // #288: auth is not a first-paint dependency. The card paints from the server
+  // payload while the session resolves; only the start action waits.
+  it("paints the start card while auth is still resolving and gates the start action", async () => {
+    const user = userEvent.setup();
+    states.authState.loading = true;
+    primeLoadedQuiz();
+    const startQuiz = vi.fn();
+    setRuntime({ hasStarted: false, durationMinutes: 8, startQuiz });
+    const { rerender } = render(<QuizPlayer quizId="qz" />);
+
+    expect(screen.queryByText("quizzes.preparing")).toBeNull();
+    expect(screen.getByText("Final Exam")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "quizzes.startNow" })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "quizzes.startNow" }));
+    expect(startQuiz).not.toHaveBeenCalled();
+
+    states.authState.loading = false;
+    rerender(<QuizPlayer quizId="qz" />);
+    expect(screen.getByRole("button", { name: "quizzes.startNow" })).toBeEnabled();
+    await user.click(screen.getByRole("button", { name: "quizzes.startNow" }));
+    expect(startQuiz).toHaveBeenCalledTimes(1);
   });
 
   it("renders the failure card and retries via loadQuiz", async () => {

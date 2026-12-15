@@ -14,8 +14,16 @@ export function QuizPlayerStart(props: {
   onStart: () => void;
   onClose?: () => void;
   t: (key: string, values?: Record<string, string | number | Date>) => string;
+  /**
+   * #288: the card paints before auth resolves (the guest path used to render
+   * a spinner until hydration), so the start action stays disabled until the
+   * session is known. A guest is a guest either way; this only closes the
+   * window where a signed-in viewer with an in-flight session could start a
+   * local-only attempt by clicking before auth lands.
+   */
+  disabled?: boolean;
 }) {
-  const { quiz, questionsCount, durationMinutes, onStart, onClose, t } = props;
+  const { quiz, questionsCount, durationMinutes, onStart, onClose, t, disabled = false } = props;
 
   const descriptionText = (() => {
     if (!quiz.description) return undefined;
@@ -82,8 +90,10 @@ export function QuizPlayerStart(props: {
       <div className="flex flex-col gap-4">
         <button
           onClick={onStart}
+          disabled={disabled}
+          aria-disabled={disabled || undefined}
           data-testid="quiz-start-button"
-          className="flex items-center justify-center gap-3 px-10 py-5 bg-blue-600 text-white rounded-2xl font-black text-xl hover:bg-blue-700 transition-[background-color,transform,box-shadow] hover:shadow-2xl hover:shadow-blue-500/40 active:scale-95 group"
+          className="flex items-center justify-center gap-3 px-10 py-5 bg-blue-600 text-white rounded-2xl font-black text-xl hover:bg-blue-700 transition-[background-color,transform,box-shadow] hover:shadow-2xl hover:shadow-blue-500/40 active:scale-95 group disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:bg-blue-600 disabled:hover:shadow-none disabled:active:scale-100"
         >
           <span>{t("startNow")}</span>
           <ArrowRight className="w-6 h-6 rtl:rotate-180 group-hover:translate-x-1 rtl:group-hover:-translate-x-1 transition-transform" />

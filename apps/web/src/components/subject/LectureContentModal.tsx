@@ -9,12 +9,8 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { useLectureContent } from "@/hooks/useLectureContent";
-import {
-  SummariesList,
-  VideosList,
-  FilesList,
-  QuizzesList,
-} from "./LectureContentTabs";
+import { VideosList, FilesList, QuizzesList } from "./LectureContentTabs";
+import { SummariesSourceView } from "./SummariesSourceView";
 import { confirmToast } from "@/lib/confirmToast";
 import { supabase } from "@/lib/supabase";
 import { queryCache, cacheKeys } from "@/lib/queryCache";
@@ -214,7 +210,7 @@ export function LectureContentModal({
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600 mx-auto"></div>
             </div>
           ) : activeTab === "summaries" ? (
-            <SummariesList summaries={summaries} t={t} />
+            <SummariesSourceView summaries={summaries} />
           ) : activeTab === "videos" ? (
             <VideosList videos={videos} onDelete={handleDeleteVideo} t={t} />
           ) : activeTab === "files" ? (

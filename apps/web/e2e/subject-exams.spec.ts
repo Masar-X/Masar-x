@@ -69,9 +69,9 @@ test.describe("subject exams (spec 068, guest)", () => {
     await page.goto(`/ar/subjects/${SUBJECT_SLUG}`, {
       waitUntil: "domcontentloaded",
     });
-    await page.waitForRequest("**/rest/v1/platform_settings*", {
-      timeout: 45_000,
-    });
+    // The dashboard is server-rendered now, so the app can hydrate (and fire
+    // its first client query) BEFORE domcontentloaded resolves — waiting for
+    // that request afterwards races. The content assertion below is the wait.
 
     const examsHeading = page.getByRole("heading", {
       level: 2,
@@ -94,9 +94,9 @@ test.describe("subject exams (spec 068, guest)", () => {
     await page.goto(`/en/subjects/${SUBJECT_SLUG}`, {
       waitUntil: "domcontentloaded",
     });
-    await page.waitForRequest("**/rest/v1/platform_settings*", {
-      timeout: 45_000,
-    });
+    // The dashboard is server-rendered now, so the app can hydrate (and fire
+    // its first client query) BEFORE domcontentloaded resolves — waiting for
+    // that request afterwards races. The content assertion below is the wait.
 
     await expect(
       page.getByRole("heading", { level: 2, name: "Exams" }),
@@ -112,9 +112,9 @@ test.describe("subject exams (spec 068, guest)", () => {
     await page.goto(`/ar/subjects/${SUBJECT_SLUG}/lectures/lec-programming-1`, {
       waitUntil: "domcontentloaded",
     });
-    await page.waitForRequest("**/rest/v1/platform_settings*", {
-      timeout: 45_000,
-    });
+    // The dashboard is server-rendered now, so the app can hydrate (and fire
+    // its first client query) BEFORE domcontentloaded resolves — waiting for
+    // that request afterwards races. The content assertion below is the wait.
 
     await expect(
       page.getByText("اختبار المحاضرة — مقدمة في البرمجة"),
@@ -130,9 +130,9 @@ test.describe("subject exams (spec 068, guest)", () => {
     await page.goto(`/ar/subjects/${SUBJECT_SLUG}/lectures/lec-programming-2`, {
       waitUntil: "domcontentloaded",
     });
-    await page.waitForRequest("**/rest/v1/platform_settings*", {
-      timeout: 45_000,
-    });
+    // The dashboard is server-rendered now, so the app can hydrate (and fire
+    // its first client query) BEFORE domcontentloaded resolves — waiting for
+    // that request afterwards races. The content assertion below is the wait.
 
     await expect(
       page.getByText("لا توجد اختبارات لهذه المحاضرة حالياً."),

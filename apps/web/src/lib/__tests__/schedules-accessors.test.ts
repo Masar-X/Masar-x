@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { scheduleSet, scheduleSheets } from '../schedules/index';
+import { scheduleSet, scheduleSheets } from 'masarx-shared/schedules/all';
 
 /**
  * The schedules accessor parses real build-time JSON assets at import
