@@ -87,7 +87,9 @@ function NewsClient({
     const validatedNews = news.map((item) => {
       const validation = NewsSchema.safeParse(item);
       if (!validation.success) {
-        logger.error(`Validation failed for news item ${item.id}:`, validation.error.format());
+        logger.warn(`Validation failed for news item ${item.id}`, {
+          fieldErrors: validation.error.flatten().fieldErrors,
+        });
         return item as NewsItem;
       }
       return validation.data as NewsItem;

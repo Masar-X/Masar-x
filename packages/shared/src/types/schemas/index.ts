@@ -60,12 +60,17 @@ export const NewsSchema = z.object({
   content: z.string(),
   type: z.string(),
   priority: z.number().int().default(0),
-  created_at: dateSchema,
-  image_urls: z.array(z.string()).default([]),
+  created_at: dateSchema.nullable().optional(),
+  image_urls: z
+    .array(z.string())
+    .nullable()
+    .optional()
+    .transform((val) => val ?? []),
+  file_url: z.string().nullable().optional(),
   custom_category: z.string().nullable().optional(),
   subject: z.string().nullable().optional(),
   department: z.string().nullable().optional(),
-  year: z.string().regex(/^\d{4}$/).nullable().optional(),
+  year: z.string().min(1).nullable().optional(),
   is_active: z.boolean().default(true),
 });
 

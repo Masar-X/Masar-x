@@ -102,17 +102,30 @@ describe("NewsSchema", () => {
     created_at: "2025-03-01",
   };
 
-  it("defaults priority/image_urls/is_active", () => {
+  it("defaults priority/image_urls/is_active and accepts null image_urls", () => {
     const parsed = NewsSchema.parse(base);
     expect(parsed.priority).toBe(0);
     expect(parsed.image_urls).toEqual([]);
     expect(parsed.is_active).toBe(true);
+
+    const withNullImages = NewsSchema.parse({ ...base, image_urls: null });
+    expect(withNullImages.image_urls).toEqual([]);
   });
 
-  it("enforces the 4-digit year regex when year is provided", () => {
-    expect(NewsSchema.safeParse({ ...base, year: "25" }).success).toBe(false);
+  it("accepts academic level year strings, nullable created_at, and file_url", () => {
+    expect(NewsSchema.safeParse({ ...base, year: "Level 1" }).success).toBe(true);
+    expect(NewsSchema.safeParse({ ...base, year: "2" }).success).toBe(true);
     expect(NewsSchema.safeParse({ ...base, year: "2025" }).success).toBe(true);
     expect(NewsSchema.safeParse({ ...base, year: null }).success).toBe(true);
+    expect(NewsSchema.safeParse({ ...base, year: "" }).success).toBe(false);
+
+    const nullableDates = NewsSchema.parse({
+      ...base,
+      created_at: null,
+      file_url: "https://cdn.example.com/schedule.pdf",
+    });
+    expect(nullableDates.created_at).toBeNull();
+    expect(nullableDates.file_url).toBe("https://cdn.example.com/schedule.pdf");
   });
 });
 
