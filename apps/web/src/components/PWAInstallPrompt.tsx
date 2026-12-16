@@ -11,7 +11,17 @@ interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
 }
 
-export function PWAInstallPrompt() {
+interface PWAInstallPromptProps {
+  /**
+   * Reports whether the install card is on screen (issue #503). The stack uses
+   * it to hold the notifications card back while this one owns the slot.
+   */
+  onVisibilityChange?: (visible: boolean) => void;
+}
+
+export function PWAInstallPrompt({
+  onVisibilityChange,
+}: PWAInstallPromptProps = {}) {
   const t = useTranslations("pwa");
   const [deferredPrompt, setDeferredPrompt] =
     useState<BeforeInstallPromptEvent | null>(null);
@@ -79,8 +89,17 @@ export function PWAInstallPrompt() {
     localStorage.setItem("pwa-install-dismissed", "true");
   };
 
+  // `showPrompt` short-circuits before localStorage is read, so the server
+  // render never touches it.
+  const visible =
+    showPrompt && localStorage.getItem("pwa-install-dismissed") !== "true";
+
+  useEffect(() => {
+    onVisibilityChange?.(visible);
+  }, [visible, onVisibilityChange]);
+
   // Don't show if user already dismissed or if prompt not available
-  if (!showPrompt || localStorage.getItem("pwa-install-dismissed")) {
+  if (!visible) {
     return null;
   }
 
