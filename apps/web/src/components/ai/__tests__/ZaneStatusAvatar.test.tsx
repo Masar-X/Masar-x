@@ -87,11 +87,11 @@ function triggerDragEnd(
 }
 
 describe("ZaneStatusAvatar (spec 048 / 061)", () => {
-  it("renders a compact h-12 w-12 mobile-only avatar with emerald idle dot and accessible label", () => {
+  it("renders a compact h-12 w-12 floating avatar with emerald idle dot, ZANE badge, and accessible label across viewports", () => {
     const { container } = render(<ZaneStatusAvatar status="idle" />);
     const root = container.firstElementChild as HTMLElement;
     expect(root.className).toContain("pointer-events-none");
-    expect(root.className).toContain("lg:hidden");
+    expect(root.className).not.toContain("lg:hidden");
 
     const draggable = screen.getByTestId("zane-status-avatar");
     expect(draggable.className).toContain("pointer-events-auto");
@@ -99,11 +99,13 @@ describe("ZaneStatusAvatar (spec 048 / 061)", () => {
     expect(draggable.className).toContain("top-3");
     expect(draggable).toHaveAttribute("data-dock-state", "top-center");
 
-    // Compact 48x48 circular avatar with no 2-line text pill underneath
+    // Compact 48x48 circular avatar with compact ZANE badge underneath
     const avatar = draggable.querySelector("video")?.parentElement as HTMLElement | null;
     expect(avatar?.className).toContain("h-12");
     expect(avatar?.className).toContain("w-12");
     expect(draggable.querySelector(".rounded-2xl")).toBeNull();
+    const badge = screen.getByTestId("zane-status-badge");
+    expect(badge).toHaveTextContent("aiAssistant.assistantName");
 
     // Status dot: emerald when idle
     const dot = screen.getByTestId("zane-status-dot");
@@ -156,10 +158,11 @@ describe("ZaneStatusAvatar (spec 048 / 061)", () => {
     expect(draggable).toHaveAttribute("data-dock-state", "left");
     expect(screen.queryByTestId("zane-peek-handle")).toBeNull();
 
-    // Drag further past left edge -> enters "peek-left"
+    // Drag further past left edge -> enters "peek-left" (badge hides while peeked)
     triggerDragEnd({ x: -120, y: 10 });
     expect(draggable).toHaveAttribute("data-dock-state", "peek-left");
     expect(screen.getByTestId("zane-peek-handle")).toBeInTheDocument();
+    expect(screen.queryByTestId("zane-status-badge")).toBeNull();
 
     // Accessible label switches to localized restore label while peeked
     const button = screen.getByRole("button");
@@ -169,6 +172,7 @@ describe("ZaneStatusAvatar (spec 048 / 061)", () => {
     fireEvent.click(button);
     expect(draggable).toHaveAttribute("data-dock-state", "left");
     expect(screen.queryByTestId("zane-peek-handle")).toBeNull();
+    expect(screen.getByTestId("zane-status-badge")).toBeInTheDocument();
     expect(button).toHaveAttribute(
       "aria-label",
       "aiAssistant.assistantName - aiAssistant.statusConnected",

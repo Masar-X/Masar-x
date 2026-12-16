@@ -165,6 +165,19 @@ test.describe("Spec 067 — ZANE unified sidebar (desktop)", () => {
     // Legacy right-hand ConversationPanel must be completely gone.
     await expect(page.getByTestId("conversation-panel")).toHaveCount(0);
 
+    // Floating ZANE status avatar + badge appear at top-center on desktop too.
+    const desktopAvatar = page.getByTestId("zane-status-avatar");
+    await expect(desktopAvatar).toBeVisible();
+    await expect(desktopAvatar).toHaveAttribute("data-dock-state", "top-center");
+    await expect(page.getByTestId("zane-status-badge")).toHaveText("ZANE");
+    const activeVideos = desktopAvatar.locator("video");
+    await expect(activeVideos).toHaveCount(2);
+    expect(
+      await activeVideos.evaluateAll((els) =>
+        els.some((el) => el.getAttribute("src")?.includes("zane-typing-close.mp4")),
+      ),
+    ).toBe(true);
+
     const rail = page.getByRole("complementary");
     await expect(rail).toBeVisible();
     await expect(rail.getByTestId("zane-sidenav-status-dot")).toBeVisible();
@@ -243,6 +256,7 @@ test.describe("Spec 067 — ZANE mobile floating logo & compact draggable avatar
     const avatar = page.getByTestId("zane-status-avatar");
     await expect(avatar).toBeVisible();
     await expect(avatar).toHaveAttribute("data-dock-state", "top-center");
+    await expect(page.getByTestId("zane-status-badge")).toHaveText("ZANE");
     const avatarBox = await avatar.boundingBox();
     expect(avatarBox?.width).toBeCloseTo(48, 1);
     expect(avatarBox?.height).toBeCloseTo(48, 1);

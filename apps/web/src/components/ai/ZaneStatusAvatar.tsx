@@ -99,12 +99,13 @@ export function resolveZaneDockTarget({
 }
 
 /**
- * Mobile-only compact floating ZANE status avatar (spec 048, refined in
- * spec 067).
+ * Compact floating ZANE status avatar (spec 048, refined in spec 067, extended
+ * to desktop in #feat-zane-desktop-avatar).
  *
- * - Renders only below `lg` during active conversations (`messages.length > 0`).
+ * - Renders across mobile and desktop during active conversations
+ *   (`messages.length > 0`).
  * - Compact 48x48 circular avatar with an integrated status dot on the corner
- *   (no 2-line text pill underneath).
+ *   and a compact `ZANE` pill badge underneath while docked in view.
  * - Outer bounds overlay stays `pointer-events-none` so chat messages remain
  *   scrollable and interactive; only the draggable avatar handle captures
  *   pointer/touch input (`pointer-events-auto touch-none`).
@@ -225,7 +226,7 @@ export function ZaneStatusAvatar({ status }: { status: ZaneStatus }) {
   return (
     <div
       ref={boundsRef}
-      className="pointer-events-none absolute inset-0 z-20 overflow-hidden lg:hidden"
+      className="pointer-events-none absolute inset-0 z-20 overflow-hidden"
     >
       <motion.div
         drag
@@ -285,6 +286,19 @@ export function ZaneStatusAvatar({ status }: { status: ZaneStatus }) {
           )}
           <span className="sr-only">{accessibleLabel}</span>
         </button>
+        {!isPeeked && (
+          <span
+            data-testid="zane-status-badge"
+            aria-hidden="true"
+            className={`pointer-events-none absolute top-full left-1/2 mt-1.5 -translate-x-1/2 whitespace-nowrap rounded-full border px-2 py-0.5 text-[10px] font-semibold tracking-wider shadow-xs backdrop-blur-md transition-colors ${
+              status === "working"
+                ? "border-cyan-400/50 bg-cyan-950/85 text-cyan-200 dark:border-cyan-400/40 dark:bg-slate-900/90 dark:text-cyan-300"
+                : "border-slate-200/80 bg-white/90 text-slate-700 dark:border-white/10 dark:bg-slate-900/90 dark:text-slate-200"
+            }`}
+          >
+            {t("assistantName")}
+          </span>
+        )}
       </motion.div>
     </div>
   );
