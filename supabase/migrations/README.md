@@ -29,6 +29,15 @@ A fresh environment (local dev, a new Supabase project, CI) is built as:
    `supabase/migrations-archive/numbered-chain-001-019/` for archaeology only:
    it could not rebuild production (hard breaks at 010–013, ~30 production
    tables had no DDL in it at all).
+4. **SECURITY DEFINER functions revoke `PUBLIC` and `anon`.** Postgres grants
+   `EXECUTE` on a new function to `PUBLIC` by default, and a revoke that names
+   only `anon` leaves that inherited grant in place, so a signed-out caller
+   keeps reaching the body. Every SECURITY DEFINER function ships, in the
+   migration that creates it, with `REVOKE ALL ON FUNCTION ... FROM PUBLIC,
+   anon;` followed by the explicit grants it needs. A function that really must
+   be callable while signed out gets a written-out `GRANT ... TO anon`, so the
+   exception is reviewable rather than implicit. `supabase/tests/rls-verify.sql`
+   block 3.13 fails `db-verify` when this is missed.
 
 ## Withdrawn seed migrations (spec 043)
 
