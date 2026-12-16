@@ -1000,6 +1000,43 @@ BEGIN;
     END IF;
   END
   $t312b$;
+  -- 3.13 SECURITY DEFINER functions must not be anon-executable --------------
+  -- Postgres grants EXECUTE on a new function to PUBLIC by default, and a
+  -- REVOKE that names only `anon` leaves that inherited grant in place. For a
+  -- SECURITY DEFINER function that means a signed-out caller can run the body
+  -- with the definer's rights, with only the body's own guard in the way.
+  -- Convention (supabase/migrations/README.md, rule 4): a new SECURITY DEFINER
+  -- function ships with `REVOKE ALL ON FUNCTION ... FROM PUBLIC, anon;` and the
+  -- explicit grants it needs. This block fails the harness when one does not.
+  -- Trigger functions are exempt: Postgres refuses to call them directly, so
+  -- their default grant is inert.
+  DO $t313$
+  DECLARE
+    v_offenders text;
+  BEGIN
+    SELECT string_agg(
+             format('%I.%I(%s)', n.nspname, p.proname,
+                    pg_get_function_identity_arguments(p.oid)),
+             ', ' ORDER BY p.proname)
+      INTO v_offenders
+      FROM pg_proc p
+      JOIN pg_namespace n ON n.oid = p.pronamespace
+     WHERE n.nspname = 'public'
+       AND p.prosecdef
+       AND p.prorettype NOT IN ('pg_catalog.trigger'::regtype,
+                                'pg_catalog.event_trigger'::regtype)
+       AND has_function_privilege('anon', p.oid, 'EXECUTE');
+
+    IF v_offenders IS NOT NULL THEN
+      RAISE EXCEPTION
+        'RLS VERIFY FAILED: SECURITY DEFINER function(s) executable by anon, add REVOKE ... FROM PUBLIC, anon: %',
+        v_offenders;
+    END IF;
+
+    RAISE NOTICE '3.13 PASS: no SECURITY DEFINER function in public is executable by anon';
+  END
+  $t313$;
+
 ROLLBACK;
 
 DO $summary$
