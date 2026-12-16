@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { getTextDirection } from "@/utils/textDirection";
+import { BOTTOM_BANNER_STACK_HEIGHT_VAR } from "@/lib/bannerStackHeight";
 import {
   shouldWrapAsAttachment,
   type PastedAttachment,
@@ -220,7 +221,15 @@ export function ChatInput({
   const placeholder = getInputPlaceholder();
 
   return (
-    <div className="shrink-0 p-2 sm:p-4 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+    // Issue #503: reserve the bottom-banner stack's height while it is on
+    // screen, so the Send button is never underneath it. The variable is
+    // absent when no banner is mounted, leaving the original padding.
+    <div
+      className="shrink-0 p-2 sm:p-4"
+      style={{
+        paddingBottom: `calc(max(0.75rem, env(safe-area-inset-bottom)) + var(${BOTTOM_BANNER_STACK_HEIGHT_VAR}, 0px))`,
+      }}
+    >
       <div className="mx-auto w-full max-w-4xl space-y-2 sm:space-y-3">
         {/* Input area */}
         <motion.div

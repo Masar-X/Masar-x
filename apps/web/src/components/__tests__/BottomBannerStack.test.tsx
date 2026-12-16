@@ -1,12 +1,10 @@
-// Issue #447: the PWA install banner and the notifications-permission banner
-// used to position themselves independently (`fixed bottom-4 ... z-50` vs
-// `fixed bottom-20 ... z-40`), so the install card painted over the
-// notifications card whenever both were visible. They now share one fixed
-// bottom stack, and this suite pins that: a single fixed wrapper owns the
-// bottom anchor, both messages are on screen at the same time, and neither
-// banner positions itself.
+// Issues #447 and #503: the PWA install banner and the notifications-permission
+// banner share one fixed bottom stack (#447). Since #503 the stack shows one
+// banner at a time, and publishes its height as a CSS variable so that
+// bottom-pinned content (the chat composer) can stay clear of it instead of
+// being covered.
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { nextIntlMockFactory } from "@/test/mocks/next-intl";
 
 vi.mock("next-intl", () => nextIntlMockFactory());
@@ -23,9 +21,32 @@ vi.mock("@/components/notifications/NotificationProvider", () => ({
 }));
 
 import { BottomBannerStack } from "../BottomBannerStack";
+import { BOTTOM_BANNER_STACK_HEIGHT_VAR } from "@/lib/bannerStackHeight";
 
 const INSTALL_TITLE = "pwa.title";
 const NOTIFICATIONS_TITLE = "notifications.promptTitle";
+
+/** jsdom has no ResizeObserver; this one lets a test push a height in. */
+class FakeResizeObserver {
+  static instances: FakeResizeObserver[] = [];
+  private callback: ResizeObserverCallback;
+
+  constructor(callback: ResizeObserverCallback) {
+    this.callback = callback;
+    FakeResizeObserver.instances.push(this);
+  }
+
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+
+  emit(height: number) {
+    this.callback(
+      [{ contentRect: { height } } as unknown as ResizeObserverEntry],
+      this as unknown as ResizeObserver,
+    );
+  }
+}
 
 /** Fire the event Chromium emits on a PWA-eligible page. */
 function fireInstallPrompt() {
@@ -54,19 +75,40 @@ function renderStack() {
 
 beforeEach(() => {
   localStorage.clear();
+  FakeResizeObserver.instances = [];
+  vi.stubGlobal("ResizeObserver", FakeResizeObserver);
 });
 
-describe("BottomBannerStack (issue #447)", () => {
-  it("shows both banners at once inside a single fixed stack", () => {
+afterEach(() => {
+  vi.unstubAllGlobals();
+  document.documentElement.style.removeProperty(BOTTOM_BANNER_STACK_HEIGHT_VAR);
+});
+
+describe("BottomBannerStack (issues #447, #503)", () => {
+  it("shows the install banner alone while it owns the slot", () => {
     renderStack();
 
-    const installRoot = bannerRootOf(screen.getByText(INSTALL_TITLE));
-    const notificationsRoot = bannerRootOf(screen.getByText(NOTIFICATIONS_TITLE));
+    expect(screen.getByText(INSTALL_TITLE)).toBeDefined();
+    // #503: the notifications card no longer queues up behind it, so the two
+    // never stack into a taller block over the page.
+    expect(screen.queryByText(NOTIFICATIONS_TITLE)).toBeNull();
+  });
 
-    // Both messages are on screen together: neither banner replaces the other.
-    expect(installRoot).not.toBe(notificationsRoot);
-    expect(installRoot.parentElement).toBe(stack());
+  it("hands the slot to the notifications banner once the install card is dismissed", () => {
+    renderStack();
+
+    fireEvent.click(screen.getByText("pwa.later"));
+
+    expect(screen.queryByText(INSTALL_TITLE)).toBeNull();
+    const notificationsRoot = bannerRootOf(screen.getByText(NOTIFICATIONS_TITLE));
     expect(notificationsRoot.parentElement).toBe(stack());
+  });
+
+  it("shows the notifications banner straight away when no install prompt is available", () => {
+    render(<BottomBannerStack />);
+
+    expect(screen.queryByText(INSTALL_TITLE)).toBeNull();
+    expect(screen.getByText(NOTIFICATIONS_TITLE)).toBeDefined();
   });
 
   it("keeps all fixed positioning in the stack, so the banners cannot overlap", () => {
@@ -80,37 +122,53 @@ describe("BottomBannerStack (issue #447)", () => {
     // The stack is the only fixed element in the subtree.
     expect(container.querySelectorAll(".fixed")).toHaveLength(0);
 
-    // No banner offsets or layers itself any more.
-    for (const title of [INSTALL_TITLE, NOTIFICATIONS_TITLE]) {
-      const root = bannerRootOf(screen.getByText(title));
-      expect(root.className).not.toMatch(/\bfixed\b/);
-      expect(root.className).not.toMatch(/\bbottom-\d/);
-      expect(root.className).not.toMatch(/\bz-\d/);
-      expect(root.className).toMatch(/\bw-full\b/);
-    }
-  });
-
-  it("keeps the notifications banner above the install banner", () => {
-    renderStack();
-
-    // Precedence: notifications first (upper slot), install last (bottom
-    // anchor), so the install card does not move when the deferred
-    // notifications prompt appears.
-    const container = stack();
-    expect(container.firstElementChild).toBe(
-      bannerRootOf(screen.getByText(NOTIFICATIONS_TITLE)),
-    );
-    expect(container.lastElementChild).toBe(
-      bannerRootOf(screen.getByText(INSTALL_TITLE)),
-    );
-  });
-
-  it("does not take the notifications banner down with the install banner", () => {
-    renderStack();
+    // Neither banner offsets or layers itself, whichever one is showing.
+    const installRoot = bannerRootOf(screen.getByText(INSTALL_TITLE));
+    expect(installRoot.className).not.toMatch(/\bfixed\b/);
+    expect(installRoot.className).not.toMatch(/\bbottom-\d/);
+    expect(installRoot.className).not.toMatch(/\bz-\d/);
+    expect(installRoot.className).toMatch(/\bw-full\b/);
 
     fireEvent.click(screen.getByText("pwa.later"));
 
-    expect(screen.queryByText(INSTALL_TITLE)).toBeNull();
-    expect(screen.getByText(NOTIFICATIONS_TITLE)).toBeDefined();
+    const notificationsRoot = bannerRootOf(screen.getByText(NOTIFICATIONS_TITLE));
+    expect(notificationsRoot.className).not.toMatch(/\bfixed\b/);
+    expect(notificationsRoot.className).not.toMatch(/\bbottom-\d/);
+    expect(notificationsRoot.className).not.toMatch(/\bz-\d/);
+    expect(notificationsRoot.className).toMatch(/\bw-full\b/);
+  });
+
+  it("publishes its height for bottom-pinned content and clears it on unmount", () => {
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+      height: 120,
+    } as DOMRect);
+
+    const { unmount } = render(<BottomBannerStack />);
+    fireInstallPrompt();
+
+    // #503: the composer reads this to reserve the stack's space.
+    expect(
+      document.documentElement.style.getPropertyValue(
+        BOTTOM_BANNER_STACK_HEIGHT_VAR,
+      ),
+    ).toBe("120px");
+
+    act(() => {
+      FakeResizeObserver.instances[
+        FakeResizeObserver.instances.length - 1
+      ]?.emit(148);
+    });
+    expect(
+      document.documentElement.style.getPropertyValue(
+        BOTTOM_BANNER_STACK_HEIGHT_VAR,
+      ),
+    ).toBe("148px");
+
+    unmount();
+    expect(
+      document.documentElement.style.getPropertyValue(
+        BOTTOM_BANNER_STACK_HEIGHT_VAR,
+      ),
+    ).toBe("");
   });
 });
