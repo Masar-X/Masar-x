@@ -38,6 +38,12 @@ A fresh environment (local dev, a new Supabase project, CI) is built as:
    be callable while signed out gets a written-out `GRANT ... TO anon`, so the
    exception is reviewable rather than implicit. `supabase/tests/rls-verify.sql`
    block 3.13 fails `db-verify` when this is missed.
+   A policy that applies to `anon` (no `TO` clause, or `TO anon`) must not call
+   a SECURITY DEFINER helper unless that helper is granted to `anon`: the policy
+   expression runs as the caller, so an anon request would fail with 42501
+   instead of returning no rows. Block 3.13 reads schema `public` only, which is
+   the only schema PostgREST exposes today; a second exposed schema needs the
+   same sweep written for it.
 
 ## Withdrawn seed migrations (spec 043)
 
