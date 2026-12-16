@@ -21,6 +21,7 @@ const states = vi.hoisted(() => ({
   notifyAllUsers: undefined as unknown as Mock<(...args: unknown[]) => unknown>,
   routerPush: undefined as unknown as Mock<(...args: unknown[]) => unknown>,
   logError: undefined as unknown as Mock<(...args: unknown[]) => unknown>,
+  logWarn: undefined as unknown as Mock<(...args: unknown[]) => unknown>,
   addModalProps: { current: null as unknown },
   appealProps: { current: null as unknown },
 }));
@@ -65,7 +66,10 @@ vi.mock("@/components/AddNewsModal", async () => {
   };
 });
 vi.mock("@/lib/logger", () => ({
-  logger: { error: (...args: unknown[]) => states.logError(...args) },
+  logger: {
+    error: (...args: unknown[]) => states.logError(...args),
+    warn: (...args: unknown[]) => states.logWarn(...args),
+  },
 }));
 vi.mock("@/navigation", () => ({
   useRouter: () => ({ push: (...args: unknown[]) => states.routerPush(...args) }),
@@ -122,6 +126,7 @@ beforeEach(() => {
   states.notifyAllUsers = vi.fn();
   states.routerPush = vi.fn();
   states.logError = vi.fn();
+  states.logWarn = vi.fn();
   states.addModalProps.current = null;
   states.appealProps.current = null;
 });
@@ -249,5 +254,49 @@ describe("NewsClient", () => {
       );
     });
     expect(states.logError).toHaveBeenCalledTimes(1);
+  });
+
+  it("renders a news item with image_urls: null, file_url, level year, and null created_at without logging validation errors", async () => {
+    states.news = [
+      {
+        id: "fc73c8ee-620f-4ec7-9ccf-12323f0a2a22",
+        title: "Exam timetable update",
+        content: "Updated PDF attached",
+        type: "announcement",
+        priority: 0,
+        created_at: null,
+        image_urls: null,
+        file_url: "https://cdn.example.com/timetable.pdf",
+        year: "Level 1",
+        is_active: true,
+      },
+    ];
+    render(<NewsClient />);
+    expect(await screen.findByText("Exam timetable update")).toBeInTheDocument();
+    expect(screen.getByText("news.attachedFile")).toBeInTheDocument();
+    expect(screen.getByTitle("news.previewFile")).toHaveAttribute(
+      "href",
+      "https://cdn.example.com/timetable.pdf",
+    );
+    expect(states.logError).not.toHaveBeenCalled();
+    expect(states.logWarn).not.toHaveBeenCalled();
+  });
+
+  it("warns with structured fieldErrors and falls back gracefully when a news item is invalid", async () => {
+    states.news = [
+      {
+        ...NEWS_A,
+        title: "",
+      },
+    ];
+    render(<NewsClient />);
+    expect(await screen.findByText("Semester starts soon")).toBeInTheDocument();
+    expect(states.logError).not.toHaveBeenCalled();
+    expect(states.logWarn).toHaveBeenCalledWith(
+      `Validation failed for news item ${NEWS_A.id}`,
+      expect.objectContaining({
+        fieldErrors: expect.objectContaining({ title: expect.any(Array) }),
+      }),
+    );
   });
 });
