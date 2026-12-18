@@ -17,6 +17,7 @@ import { AcademicPathSection } from "@/components/profile/AcademicPathSection";
 import { ExtraAssetsSection } from "@/components/profile/ExtraAssetsSection";
 import { NotificationsSection } from "@/components/profile/NotificationsSection";
 import { ActivityLogSection } from "@/components/profile/ActivityLogSection";
+import { MyNumbersSection } from "@/components/profile/MyNumbersSection";
 import { useProfileEditor } from "@/components/profile/useProfileEditor";
 import { useAdminRoleRefresh } from "@/components/profile/useAdminRoleRefresh";
 
@@ -151,6 +152,9 @@ export default function ProfilePage() {
             optionsLoading={optionsLoading}
             setUserAcademic={setUserAcademic}
           />
+
+          {/* My numbers — student progress aggregation (#500, spec 074) */}
+          <MyNumbersSection />
 
           {/* Special Settings Section */}
           {showExtraAssets && (
