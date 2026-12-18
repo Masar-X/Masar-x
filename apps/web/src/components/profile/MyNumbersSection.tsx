@@ -1,0 +1,167 @@
+"use client";
+
+import { useMemo } from "react";
+import { useTranslations } from "next-intl";
+import { useSubjects } from "@/hooks/useSubjects";
+import useMyNumbers from "@/hooks/useMyNumbers";
+import useSubjectLectureCounts from "@/hooks/useSubjectLectureCounts";
+import {
+  completionRatio,
+  distinctSubjects,
+  summarizeAttempts,
+  weeklyTrend,
+} from "masarx-shared/progress";
+
+// Oldest bucket first, matching weeklyTrend's ordering.
+const WEEK_KEYS = ["week3", "week2", "week1", "week0"] as const;
+
+const DASH = "—";
+
+function percentOrDash(percent: number | null): string {
+  return percent === null ? DASH : percent + "%";
+}
+
+function StatTile({
+  label,
+  value,
+  hint,
+}: {
+  label: string;
+  value: string;
+  hint?: string;
+}) {
+  return (
+    <div className="p-7 bg-slate-50 dark:bg-white/[0.02] rounded-[2.5rem] border border-slate-100 dark:border-white/5">
+      <p className="text-[11px] font-black text-slate-400 uppercase tracking-[0.2em] mb-2">
+        {label}
+      </p>
+      <p className="font-black text-slate-900 dark:text-white text-xl tracking-tight">
+        {value}
+      </p>
+      {hint ? (
+        <p className="text-xs font-bold text-slate-400 dark:text-slate-500 mt-1">
+          {hint}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/**
+ * "My numbers" section of the profile page (#500, spec 074): finished
+ * attempts, average/best score, subjects attempted against the student's
+ * level+semester catalog, material ratio, and the four-week trend. Visuals
+ * follow the ActivityLogSection tile conventions (T-011b split).
+ *
+ * Data comes from user-scoped hooks (#421 keys) plus the shared useSubjects
+ * cache; aggregation is memoized (spec 063). Loading and error render
+ * em-dash placeholders — the sibling sections have no spinners, and the page
+ * already gates on authLoading. The material ratio may exceed 100% (units
+ * note in masarx-shared/progress), so both counts stay visible beside it.
+ */
+export function MyNumbersSection() {
+  const t = useTranslations("profile");
+  const { data, isLoading, isError } = useMyNumbers();
+  const { subjects } = useSubjects();
+
+  const catalogNames = useMemo(
+    () => subjects.map((subject) => subject.name),
+    [subjects],
+  );
+  const lectureCounts = useSubjectLectureCounts(catalogNames);
+
+  const attempts = useMemo(() => data?.attempts ?? [], [data]);
+  const summary = useMemo(() => summarizeAttempts(attempts), [attempts]);
+  const covered = useMemo(() => distinctSubjects(attempts), [attempts]);
+  const trend = useMemo(() => weeklyTrend(attempts), [attempts]);
+
+  const progressCount = data?.progressIds.length ?? 0;
+  const lectureTotal = useMemo(
+    () =>
+      catalogNames.reduce(
+        (sum, name) => sum + (lectureCounts.data?.[name] ?? 0),
+        0,
+      ),
+    [catalogNames, lectureCounts.data],
+  );
+  const materialPercent = completionRatio(progressCount, lectureTotal);
+
+  const numbersPending =
+    isLoading || isError || lectureCounts.isLoading || lectureCounts.isError;
+  const isEmpty = !numbersPending && attempts.length === 0 && progressCount === 0;
+
+  const materialHint =
+    t("myNumbers.itemsCompleted", { count: progressCount }) +
+    " · " +
+    t("myNumbers.lecturesAvailable", { count: lectureTotal });
+
+  return (
+    <section>
+      <h2 className="text-xl font-black text-slate-900 dark:text-white mb-6 flex items-center gap-3">
+        <span className="w-2 h-8 bg-brand-blue rounded-full shadow-[0_0_15px_rgba(var(--brand-blue),0.5)]" />
+        {t("myNumbers.heading")}
+      </h2>
+      {isEmpty ? (
+        <div className="p-7 bg-slate-50 dark:bg-white/[0.02] rounded-[2.5rem] border border-slate-100 dark:border-white/5 font-bold text-slate-500 dark:text-slate-400">
+          {t("myNumbers.noData")}
+        </div>
+      ) : (
+        <div className="space-y-5">
+          <div className="grid sm:grid-cols-3 gap-5">
+            <StatTile
+              label={t("myNumbers.examsFinished")}
+              value={numbersPending ? DASH : String(summary.finishedCount)}
+            />
+            <StatTile
+              label={t("myNumbers.averageScore")}
+              value={numbersPending ? DASH : percentOrDash(summary.averagePercent)}
+            />
+            <StatTile
+              label={t("myNumbers.bestScore")}
+              value={numbersPending ? DASH : percentOrDash(summary.bestPercent)}
+            />
+          </div>
+          <div className="grid sm:grid-cols-2 gap-5">
+            <StatTile
+              label={t("myNumbers.subjectsCovered")}
+              value={numbersPending ? DASH : String(covered.length)}
+              hint={t("myNumbers.subjectsThisTerm", { count: subjects.length })}
+            />
+            <StatTile
+              label={t("myNumbers.materialProgress")}
+              value={numbersPending ? DASH : percentOrDash(materialPercent)}
+              hint={materialHint}
+            />
+          </div>
+          <div className="p-7 bg-slate-50 dark:bg-white/[0.02] rounded-[2.5rem] border border-slate-100 dark:border-white/5">
+            <p className="text-[11px] font-black text-slate-400 uppercase tracking-[0.2em] mb-4">
+              {t("myNumbers.trend")}
+            </p>
+            <ul className="space-y-3">
+              {trend.map((bucket, position) => (
+                <li
+                  key={bucket.weeksAgo}
+                  className="flex items-center justify-between gap-4 text-sm font-bold text-slate-600 dark:text-slate-300"
+                >
+                  <span>{t("myNumbers." + WEEK_KEYS[position])}</span>
+                  <span className="flex items-center gap-3">
+                    <span>
+                      {t("myNumbers.attemptsCount", { count: bucket.attempts })}
+                    </span>
+                    <span className="text-slate-400 dark:text-slate-500">
+                      {bucket.averagePercent === null
+                        ? t("notSpecified")
+                        : t("myNumbers.averagePercent", {
+                            percent: bucket.averagePercent,
+                          })}
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}

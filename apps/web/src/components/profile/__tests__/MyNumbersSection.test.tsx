@@ -1,0 +1,180 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { render, screen } from "@testing-library/react";
+import { setMockIntlLocale, nextIntlMockFactory } from "@/test/mocks/next-intl";
+import type { AttemptInput } from "masarx-shared/progress";
+
+/** The useMyNumbers payload shape (attempts as the shared helper input). */
+type MyNumbersFixture = { attempts: AttemptInput[]; progressIds: string[] };
+
+const { hookState } = vi.hoisted(() => ({
+  hookState: {
+    data: null as MyNumbersFixture | null,
+    isLoading: false,
+    isError: false,
+    subjects: [] as Array<{ id: string; name: string }>,
+    lectureCounts: {} as Record<string, number>,
+    lectureCountsLoading: false,
+  },
+}));
+
+vi.mock("@/hooks/useMyNumbers", () => ({
+  default: () => ({
+    data: hookState.data,
+    isLoading: hookState.isLoading,
+    isError: hookState.isError,
+  }),
+}));
+vi.mock("@/hooks/useSubjects", () => ({
+  useSubjects: () => ({ subjects: hookState.subjects }),
+}));
+vi.mock("@/hooks/useSubjectLectureCounts", () => ({
+  default: () => ({
+    data: hookState.lectureCounts,
+    isLoading: hookState.lectureCountsLoading,
+  }),
+}));
+vi.mock("next-intl", () => nextIntlMockFactory());
+
+import { MyNumbersSection } from "../MyNumbersSection";
+
+const DAY_MS = 86_400_000;
+
+function fixtureData(): MyNumbersFixture {
+  const now = Date.now();
+  return {
+    attempts: [
+      {
+        score: 8,
+        total_questions: 10,
+        finished_at: new Date(now - 2 * DAY_MS).toISOString(),
+        created_at: new Date(now - 2 * DAY_MS).toISOString(),
+        subject: "Math",
+      },
+      {
+        score: 6,
+        total_questions: 10,
+        finished_at: new Date(now - 3 * DAY_MS).toISOString(),
+        created_at: new Date(now - 3 * DAY_MS).toISOString(),
+        subject: "Math",
+      },
+      {
+        score: 9,
+        total_questions: 10,
+        finished_at: new Date(now - 10 * DAY_MS).toISOString(),
+        created_at: new Date(now - 10 * DAY_MS).toISOString(),
+        subject: "Science",
+      },
+      {
+        score: 0,
+        total_questions: 10,
+        finished_at: null,
+        created_at: new Date(now - 1 * DAY_MS).toISOString(),
+        subject: "Math",
+      },
+    ],
+    progressIds: ["i-1", "i-2", "i-3"],
+  };
+}
+
+beforeEach(() => {
+  setMockIntlLocale("en");
+  hookState.data = fixtureData();
+  hookState.isLoading = false;
+  hookState.isError = false;
+  hookState.subjects = [
+    { id: "s-1", name: "Math" },
+    { id: "s-2", name: "Science" },
+    { id: "s-3", name: "History" },
+    { id: "s-4", name: "Art" },
+  ];
+  hookState.lectureCounts = { Math: 10, Science: 2 };
+  hookState.lectureCountsLoading = false;
+});
+
+describe("MyNumbersSection (#500, spec 074)", () => {
+  it("renders the heading and the exam stats from the fixture", () => {
+    render(<MyNumbersSection />);
+    expect(screen.getByText("profile.myNumbers.heading")).toBeInTheDocument();
+    // finished = 3; average = round((80 + 60 + 90) / 3) = 77; best = 90.
+    expect(screen.getByText("3")).toBeInTheDocument();
+    expect(screen.getByText("77%")).toBeInTheDocument();
+    expect(screen.getByText("90%")).toBeInTheDocument();
+    expect(screen.getByText("profile.myNumbers.examsFinished")).toBeInTheDocument();
+    expect(screen.getByText("profile.myNumbers.averageScore")).toBeInTheDocument();
+    expect(screen.getByText("profile.myNumbers.bestScore")).toBeInTheDocument();
+  });
+
+  it("shows subjects attempted against the level+semester catalog", () => {
+    render(<MyNumbersSection />);
+    // distinct attempted subjects = Math + Science = 2; catalog = 4.
+    expect(screen.getByText("2")).toBeInTheDocument();
+    expect(
+      screen.getByText('profile.myNumbers.subjectsThisTerm {"count":4}'),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the material percentage with both counts visible", () => {
+    render(<MyNumbersSection />);
+    // 3 items completed / 12 lectures available = 25%.
+    expect(screen.getByText("25%")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'profile.myNumbers.itemsCompleted {"count":3} · profile.myNumbers.lecturesAvailable {"count":12}',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("renders the four-week trend buckets oldest-first", () => {
+    render(<MyNumbersSection />);
+    for (const key of ["week3", "week2", "week1", "week0"]) {
+      expect(screen.getByText("profile.myNumbers." + key)).toBeInTheDocument();
+    }
+    // Attempts per bucket: weeksAgo 1 (10d ago) = 1; weeksAgo 0 (1-3d) = 3.
+    expect(
+      screen.getByText('profile.myNumbers.attemptsCount {"count":3}'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('profile.myNumbers.attemptsCount {"count":1}'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('profile.myNumbers.averagePercent {"percent":70}'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('profile.myNumbers.averagePercent {"percent":90}'),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the honest empty state when there are no attempts and no progress", () => {
+    hookState.data = { attempts: [], progressIds: [] };
+    render(<MyNumbersSection />);
+    expect(screen.getByText("profile.myNumbers.noData")).toBeInTheDocument();
+    expect(screen.queryByText("profile.myNumbers.examsFinished")).toBeNull();
+  });
+
+  it("renders em-dash placeholders while data is loading", () => {
+    hookState.isLoading = true;
+    render(<MyNumbersSection />);
+    expect(screen.getAllByText("—").length).toBeGreaterThan(0);
+    expect(screen.queryByText("profile.myNumbers.noData")).toBeNull();
+  });
+
+  it("renders em-dash placeholders on error", () => {
+    hookState.isError = true;
+    render(<MyNumbersSection />);
+    expect(screen.getAllByText("—").length).toBeGreaterThan(0);
+  });
+
+  it("keeps the tiles honest while lecture counts are loading", () => {
+    hookState.lectureCountsLoading = true;
+    render(<MyNumbersSection />);
+    expect(screen.getAllByText("—").length).toBeGreaterThan(0);
+  });
+
+  it("renders under the ar locale without crashing (RTL inherits the page dir)", () => {
+    setMockIntlLocale("ar");
+    render(<MyNumbersSection />);
+    expect(screen.getByText("profile.myNumbers.heading")).toBeInTheDocument();
+    expect(screen.getByText("profile.myNumbers.week3")).toBeInTheDocument();
+    expect(screen.getByText("profile.myNumbers.week0")).toBeInTheDocument();
+  });
+});
