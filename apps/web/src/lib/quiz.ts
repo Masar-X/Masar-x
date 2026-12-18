@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
 import { startOrResumeQuizAttempt } from 'masarx-shared/quiz';
+import type { AttemptInput } from 'masarx-shared/progress';
 
 // quiz_attempts row shape (generated schema); startOrResumeAttempt's RPC
 // returns jsonb and is cast to this.
@@ -341,6 +342,79 @@ export class QuizService {
         } catch (error) {
             throw error;
         }
+    }
+    // #500 (spec 074): user-scoped reads behind the profile "My numbers"
+    // section — quiz_attempts (own rows + quizzes(subject) embed),
+    // user_progress (own rows) and one subject_lectures lecture-count read.
+    // Existing RLS serves all three; no RPC, no migration.
+
+    /** Finished + unfinished attempts of one student, mapped for the
+     * masarx-shared/progress helpers (subject from the quizzes embed;
+     * null when the quiz row is gone or has no subject). */
+    async getMyAttempts(userId: string): Promise<AttemptInput[]> {
+        const { data, error } = await supabase
+            .from('quiz_attempts')
+            .select(
+                'id, quiz_id, score, total_questions, finished_at, created_at, quizzes(subject)',
+            )
+            .eq('user_id', userId)
+            .order('created_at', { ascending: false });
+
+        if (error) throw error;
+
+        // PostgREST resolves the quiz_attempts -> quizzes FK as an object (or
+        // null); the client's row typing is unshaped, so bridge via unknown.
+        const rows = ((data ?? []) as unknown) as Array<{
+            id: string;
+            quiz_id: string | null;
+            score: number;
+            total_questions: number;
+            finished_at: string | null;
+            created_at: string;
+            quizzes: { subject: string | null } | null;
+        }>;
+
+        return rows.map((row) => ({
+            score: row.score,
+            total_questions: row.total_questions,
+            finished_at: row.finished_at,
+            created_at: row.created_at,
+            subject: row.quizzes?.subject ?? null,
+        }));
+    }
+
+    /** The student's own user_progress content ids (#500 block 3 numerator). */
+    async getMyProgressIds(userId: string): Promise<string[]> {
+        const { data, error } = await supabase
+            .from('user_progress')
+            .select('content_id')
+            .eq('user_id', userId);
+
+        if (error) throw error;
+
+        const rows = ((data ?? []) as unknown) as Array<{ content_id: string }>;
+        return rows.map((row) => row.content_id);
+    }
+
+    /** Lecture counts per subject in ONE subject_lectures read — never a
+     * per-subject loop (N+1, spec 074 §6). */
+    async getSubjectLectureCounts(
+        subjectNames: string[],
+    ): Promise<Record<string, number>> {
+        if (subjectNames.length === 0) return {};
+
+        const { data, error } = await supabase
+            .from('subject_lectures')
+            .select('subject')
+            .in('subject', subjectNames);
+
+        if (error) throw error;
+
+        const rows = ((data ?? []) as unknown) as Array<{ subject: string }>;
+        return rows.reduce<Record<string, number>>((counts, row) => {
+            counts[row.subject] = (counts[row.subject] ?? 0) + 1;
+            return counts;
+        }, {});
     }
 }
 
