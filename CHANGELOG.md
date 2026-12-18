@@ -14,6 +14,7 @@ Installers, portable builds, and update manifests for each tagged version are pu
 - Desktop: Downloads gate in the desktop shell, ZANE bot icon, and a unified settings popover (#409)
 - AI: ZANE unified sidebar — the chat-history side menu moved into `SideNav`/`MobileNav` with inline rename/delete, plus the mobile floating logo + draggable avatar (#398)
 - Tenants: BIS X tenant registry entry in `tenants/` (#412)
+- Web: "My numbers" progress section on the profile page (#500)
 
 ### Changed
 
