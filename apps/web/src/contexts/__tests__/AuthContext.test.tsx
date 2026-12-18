@@ -547,7 +547,7 @@ describe("TRW cache is user-scoped (#421)", () => {
     user: { id, app_metadata: { role: "student", provider: "email" } },
   });
 
-  it("drops the previous identity's TRW entries when a different user signs in", async () => {
+  it("drops the previous identity's user-scoped entries when a different user signs in", async () => {
     renderAuth();
     const cb = getAuthStateChangeCb();
     await act(async () => {
@@ -555,6 +555,7 @@ describe("TRW cache is user-scoped (#421)", () => {
     });
     queryClient.setQueryData(["trw-membership", "u-1"], { id: "m-1" });
     queryClient.setQueryData(["trw-progress", "u-1"], [{ material_id: "mt-1" }]);
+    queryClient.setQueryData(["my-numbers", "u-1"], { attempts: [], progressIds: [] });
 
     // Re-sign-in as another account: auth-js emits SIGNED_IN only, never
     // SIGNED_OUT, so the blanket clear on sign-out never runs here.
@@ -564,6 +565,7 @@ describe("TRW cache is user-scoped (#421)", () => {
 
     expect(queryClient.getQueryData(["trw-membership", "u-1"])).toBeUndefined();
     expect(queryClient.getQueryData(["trw-progress", "u-1"])).toBeUndefined();
+    expect(queryClient.getQueryData(["my-numbers", "u-1"])).toBeUndefined();
   });
 
   it("keeps TRW entries when the same identity signs in again", async () => {

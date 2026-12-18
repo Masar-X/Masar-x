@@ -167,6 +167,15 @@ describe("ProfilePage", () => {
     expect(screen.getByText("profile.academicPath")).toBeInTheDocument();
   });
 
+  it("renders the My numbers section slot (#500)", async () => {
+    render(<ProfilePage />);
+    expect(
+      await screen.findByText("profile.myNumbers.heading"),
+    ).toBeInTheDocument();
+    // Empty fixture data -> the honest empty state, not zero-tiles.
+    expect(screen.getByText("profile.myNumbers.noData")).toBeInTheDocument();
+  });
+
   it("shows the doctor rank for admin accounts", async () => {
     states.isAdmin = true;
     states.user = { ...(states.user as Record<string, unknown>), app_metadata: { role: "doctor" } };
