@@ -27,6 +27,14 @@ Masar X is a comprehensive learning platform that combines crowdsourced academic
 
 Success looks like: students completing courses, contributing summaries, engaging with the AI assistant, and returning consistently as their primary academic resource.
 
+## Product boundary
+
+Masar X is a study hub — "study materials, lectures, summaries, quizzes & AI tutor" — that sits beside the university's administrative system and Moodle, not in place of them (#459). Every faculty already runs an admin system and an LMS; a replacement starts a procurement fight nobody wins, while a hub beside them is a smaller ask and a shorter decision. The product therefore keeps no grades, registration, or attendance surface and does not replace the LMS — where a student needs the official system, the platform links out to it rather than rebuilding it. Today this holds by absence rather than by a feature: no grade, registration, or attendance code exists anywhere in the app or its backend, the only "enrollment" is enrollment in a Masar X course, and the schedules tool is the student's own timetable, not the registrar's. The link-out itself is not built yet — the boundary above is the decision recorded here, and the links remain to be added where a student needs them (#459).
+
+## AI cost model
+
+The assistant runs on bring-your-own-key (#459): the student supplies the key, the platform never pays per token, and the platform's marginal cost per student stays near zero. On the web the AI tutor runs client-side through Puter.js on the student's own Puter account — the platform holds no key for this path, and quota messages point at the student's own usage ("top up the Puter account"). When no account is set, the assistant says plainly what it needs: a "Sign in to Puter to enable this model" message with a Sign In button in the chat. A student without an account still gets the whole study hub — materials, summaries, question banks, quizzes, and courses work exactly as before, because nothing outside the assistant requires a key. One gap, recorded plainly: the web fallback route (used when Puter.js is unavailable) and the desktop/mobile path still run on platform-held keys (`AI_GATEWAY_API_KEY` on the gateway fallback, `GEMINI_API_KEY` in the `ai-chat` edge function), both rate-limited per user — so "the platform never pays per token" is the decision recorded here, not yet fully enforced in code.
+
 ## Brand Personality
 
 **Modern, Intelligent, Seamless**
