@@ -211,6 +211,9 @@ export function AuthProvider({
           previousUserIdRef.current = currentUser?.id ?? null;
           queryClient.removeQueries({ queryKey: ["trw-membership"] });
           queryClient.removeQueries({ queryKey: ["trw-progress"] });
+          // #500 (spec 074): the profile "My numbers" aggregation is
+          // user-scoped the same way — drop it on identity switch.
+          queryClient.removeQueries({ queryKey: ["my-numbers"] });
         }
 
         // Update local state based on metadata if user changed

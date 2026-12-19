@@ -57,6 +57,7 @@ export default defineConfig({
     alias: [
       { find: /^masarx-shared\/types\/schemas$/, replacement: shared('types/schemas/index.ts') },
       { find: /^masarx-shared\/format$/, replacement: shared('format/index.ts') },
+      { find: /^masarx-shared\/progress$/, replacement: shared('progress/index.ts') },
       { find: /^masarx-shared\/supabase$/, replacement: shared('supabase/index.ts') },
       { find: /^masarx-shared\/types$/, replacement: shared('types/index.ts') },
       { find: /^masarx-shared\/ai$/, replacement: shared('ai/index.ts') },
