@@ -60,16 +60,16 @@
     "averageScore": "متوسط الدرجات",
     "bestScore": "أفضل درجة",
     "subjectsCovered": "مواد بها محاولات",
-    "subjectsThisTerm": "من أصل {count} مواد هذا الترم",
+    "subjectsThisTerm": "من أصل {count, plural, zero {# مواد} one {مادة واحدة} two {مادتين} few {# مواد} many {# مادة} other {# مادة}} هذا الترم",
     "materialProgress": "المحتوى المنجز",
-    "itemsCompleted": "{count} عنصر مكتمل",
-    "lecturesAvailable": "{count} محاضرة متاحة",
+    "itemsCompleted": "{count, plural, zero {لا عناصر مكتملة} one {عنصر واحد مكتمل} two {عنصران مكتملان} few {# عناصر مكتملة} many {# عنصراً مكتمل} other {# عنصر مكتمل}}",
+    "lecturesAvailable": "{count, plural, zero {لا محاضرات متاحة} one {محاضرة واحدة متاحة} two {محاضرتان متاحتان} few {# محاضرات متاحة} many {# محاضرة متاحة} other {# محاضرة متاحة}}",
     "trend": "آخر أربعة أسابيع",
     "week3": "قبل ثلاثة أسابيع",
     "week2": "قبل أسبوعين",
     "week1": "الأسبوع الماضي",
     "week0": "هذا الأسبوع",
-    "attemptsCount": "{count} محاولة",
+    "attemptsCount": "{count, plural, zero {لا محاولات} one {محاولة واحدة} two {محاولتان} few {# محاولات} many {# محاولة} other {# محاولة}}",
     "averagePercent": "بمتوسط {percent}%"
   }
 }

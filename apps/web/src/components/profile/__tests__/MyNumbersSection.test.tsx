@@ -147,6 +147,14 @@ describe("MyNumbersSection (#500, spec 074)", () => {
     ).toBeInTheDocument();
   });
 
+  it("renders a dash for an empty week, not the profile form's fallback (#517)", () => {
+    render(<MyNumbersSection />);
+    // weeksAgo 2 and 3 hold no attempts in the fixture: their average slots
+    // show the section dash, not the generic notSpecified copy.
+    expect(screen.queryByText("profile.notSpecified")).toBeNull();
+    expect(screen.getAllByText("—")).toHaveLength(2);
+  });
+
   it("shows the honest empty state when there are no attempts and no progress", () => {
     hookState.data = { attempts: [], progressIds: [] };
     render(<MyNumbersSection />);

@@ -60,16 +60,16 @@
     "averageScore": "Average score",
     "bestScore": "Best score",
     "subjectsCovered": "Subjects attempted",
-    "subjectsThisTerm": "of {count} subjects this term",
+    "subjectsThisTerm": "of {count, plural, one {# subject} other {# subjects}} this term",
     "materialProgress": "Material completed",
-    "itemsCompleted": "{count} items completed",
-    "lecturesAvailable": "{count} lectures available",
+    "itemsCompleted": "{count, plural, one {# item completed} other {# items completed}}",
+    "lecturesAvailable": "{count, plural, one {# lecture available} other {# lectures available}}",
     "trend": "Last four weeks",
     "week3": "Three weeks ago",
     "week2": "Two weeks ago",
     "week1": "Last week",
     "week0": "This week",
-    "attemptsCount": "{count} attempts",
+    "attemptsCount": "{count, plural, one {# attempt} other {# attempts}}",
     "averagePercent": "average {percent}%"
   }
 }

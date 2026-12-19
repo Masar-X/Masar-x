@@ -169,7 +169,7 @@ export function MyNumbersSection() {
                     </span>
                     <span className="text-slate-400 dark:text-slate-500">
                       {bucket.averagePercent === null
-                        ? t("notSpecified")
+                        ? DASH
                         : t("myNumbers.averagePercent", {
                             percent: bucket.averagePercent,
                           })}
