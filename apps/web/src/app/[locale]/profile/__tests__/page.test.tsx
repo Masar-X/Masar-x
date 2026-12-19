@@ -62,6 +62,46 @@ vi.mock("sonner", () => ({
   },
 }));
 vi.mock("next-intl", () => nextIntlMockFactory());
+vi.mock("@/hooks/useSubjects", () => ({
+  useSubjects: () => ({
+    subjects: [
+      {
+        id: "s-1",
+        name: "Math",
+        name_en: "Math",
+        semester: 1,
+        level: 2,
+        show_on_home: true,
+        created_at: "2026-01-01T00:00:00Z",
+        status: "approved",
+        is_academic: null,
+        professor: null,
+        professor_ar: null,
+        professor_gender: null,
+        description: null,
+        description_ar: null,
+        schedule: null,
+        location: null,
+      },
+    ],
+    loading: false,
+    fetchSubjects: vi.fn(),
+    updateSubjectVisibility: vi.fn(),
+    updateSubject: vi.fn(),
+    createSubject: vi.fn(),
+    deleteSubject: vi.fn(),
+  }),
+}));
+vi.mock("@/hooks/useMyNumbers", () => ({
+  default: () => ({
+    data: { attempts: [], progressIds: [] },
+    isLoading: false,
+    isError: false,
+  }),
+}));
+vi.mock("@/hooks/useSubjectLectureCounts", () => ({
+  default: () => ({ data: { Math: 4 }, isLoading: false }),
+}));
 
 import ProfilePage from "../page";
 
@@ -125,6 +165,15 @@ describe("ProfilePage", () => {
     expect(screen.getAllByText("profile.user").length).toBeGreaterThan(0);
     expect(screen.getByText("profile.personalInfo")).toBeInTheDocument();
     expect(screen.getByText("profile.academicPath")).toBeInTheDocument();
+  });
+
+  it("renders the My numbers section slot (#500)", async () => {
+    render(<ProfilePage />);
+    expect(
+      await screen.findByText("profile.myNumbers.heading"),
+    ).toBeInTheDocument();
+    // Empty fixture data -> the honest empty state, not zero-tiles.
+    expect(screen.getByText("profile.myNumbers.noData")).toBeInTheDocument();
   });
 
   it("shows the doctor rank for admin accounts", async () => {
