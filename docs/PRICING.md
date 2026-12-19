@@ -1,6 +1,6 @@
 # Pricing
 
-How the platform is paid for, recorded from the owner decisions in #457 and #452: a faculty runs a free pilot semester, then pays a one-time setup fee if it converts, and the recurring layer is per-tenant sponsorships plus optional exam-prep bundles sold to students. Prices and commercial terms are agreed with each faculty and each sponsor outside the repo; nothing in this document is a price.
+How the platform is paid for, recorded in #457 and #452 and pending owner confirmation: a faculty runs a free pilot semester, then pays a one-time setup fee if it converts, and the recurring layer is per-tenant sponsorships plus optional exam-prep bundles sold to students. Prices and commercial terms are agreed with each faculty and each sponsor outside the repo; nothing in this document is a price.
 
 ## The model
 
