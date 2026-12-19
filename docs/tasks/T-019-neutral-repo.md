@@ -60,3 +60,4 @@ Revert the PR.
 ## Open questions
 
 - Owner decision: `AGENTS.md` and the other tool-facing files listed under Non-goals — keep them tracked, untrack them locally (`.gitignore`), or move them out of the repository?
+- [ANSWERED 2026-12-20] `.windsurf/`: owner directed moving it out of the repository; untracked on branch `chore/remove-windsurf`, full local archive at `.trash/windsurf-removal-2026-12-20/`. `AGENTS.md` and `.specify/` remain open.
