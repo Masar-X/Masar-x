@@ -7,7 +7,7 @@ lives in the GitHub UI / API (Rulesets are not stored in the repo).
 
 > **Ruleset ID:** `20299668` &nbsp;·&nbsp; **Name:** `Main Branch Protection` &nbsp;·&nbsp; **Enforcement:** `active` &nbsp;·&nbsp; **Target:** `refs/heads/main`
 >
-> **Snapshot taken:** 2026-11-25 with `gh api repos/Masar-X/Masar-x/rulesets/20299668` (admin token)
+> **Snapshot taken:** 2026-12-19, from a read-only admin read of `repos/Masar-X/Masar-x/rulesets/20299668` (no writes). The previous snapshot was 2026-11-25.
 
 > If you change a rule in the GitHub UI, please update this file in the same
 > PR that triggered the change so the docs stay in sync.
@@ -21,7 +21,6 @@ checks report `success` from the latest commit on the PR head:
 
 | Check name    | Source                                | Notes |
 |---------------|---------------------------------------|-------|
-| `Vercel`      | Vercel GitHub App (integration `8329`) | Production build + preview deploy |
 | `ESLint`      | GitHub Actions — workflow `CI` (`ESLint` job) | Lint via `pnpm lint` |
 | `next build`  | GitHub Actions — workflow `CI` (`next-build` job) | Build via `pnpm build` (with placeholder env vars) |
 | `ai-endpoint-grep` | GitHub Actions — workflow `CI` (`ai-endpoint-grep` job) | Spec 004 T014 — no direct AI provider endpoints |
@@ -31,7 +30,8 @@ checks report `success` from the latest commit on the PR head:
 
 > **Both `e2e` and `workflow-lint` were added by the owner via the GitHub UI on
 > 2026-09-20** and verified via `gh api repos/Masar-X/Masar-x/rulesets/20299668`
-> (enforcement `active`, 7 required contexts total — the same 7 as today).
+> (enforcement `active`, 6 required contexts total — the same set as today;
+> the Vercel context is not part of the ruleset).
 > Background: writes to the ruleset need owner admin credentials; the classic
 > `repo`-scope token gets `404` (2026-09-17 and 2026-09-19). The
 > `workflow-lint` gate catches unparseable workflow YAML on the introducing PR
@@ -39,16 +39,18 @@ checks report `success` from the latest commit on the PR head:
 > 5/6) — proven 2026-09-19 against the actual pre-fix `lighthouse.yml`
 > (`d2b4e3a^`).
 
-- `strict_required_status_checks_policy`: `false` — a missing check on a PR
-  does not block the merge; the requirement is only enforced once a check
-  has been reported.
+- `strict_required_status_checks_policy`: `true` — a PR whose branch is behind
+  `main` cannot merge until the branch is up to date and every required check
+  passes again on the updated head. Verified 2026-12-19; the 2026-11-25
+  snapshot recorded `false`.
 - `do_not_enforce_on_create`: `false` — the rule is enforced on the initial
   push that creates a matching branch.
 
 ### Pending change (T-002, tracked in #312)
 
-**Not applied yet.** On 2026-11-25 the live ruleset still had the 7 checks
-above with the strict policy off. Applying the change below is a manual step
+**Not applied yet.** On 2026-11-25 the live ruleset still had the checks listed
+above, without `workspaces` and the rest, and with the strict policy off.
+Applying the change below is a manual step
 for the repository owner (#312); merging the PR that adds this section
 changes nothing on GitHub. Once it is applied, move these rows into the table
 above, set the strict policy line to `true` and delete this section.
@@ -81,16 +83,16 @@ above, set the strict policy line to `true` and delete this section.
 | `deletion`                    | Enabled — `main` cannot be deleted. |
 | `non_fast_forward`            | Enabled — force pushes to `main` are blocked. |
 | `required_linear_history`     | Enabled — merges must be linear (squash or rebase). |
-| `required_signatures`         | Enabled — commits must be GPG/SSH signed. |
+| `required_signatures`         | Not set — the ruleset carries no signature requirement, so unsigned commits merge. Signing is welcome but not gated (2026-12-19 read). |
 | `pull_request`                | `required_approving_review_count: 0`, `dismiss_stale_reviews_on_push: true`, `required_review_thread_resolution: true`, `require_extra_approval_for_unattributed_changes: true`, allowed merge methods: `merge`, `squash`, `rebase`. |
 
 ---
 
 ## Bypass actors
 
-None. The live ruleset lists no bypass actors (`bypass_actors: []`,
-`current_user_can_bypass: never` in the admin `GET` of 2026-11-25), so
-administrators are held to the same rules.
+The repository admin role bypasses the ruleset, always: `bypass_actors`
+carries the admin role with `bypass_mode: always` in the 2026-12-19 read. The
+2026-11-25 snapshot recorded no bypass actors; the 2026-12-19 read is current.
 
 ---
 
