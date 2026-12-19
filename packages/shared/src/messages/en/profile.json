@@ -52,5 +52,24 @@
   "avatarTooLarge": "Image size must be under 5 MB",
   "avatarUploadError": "Image upload failed",
   "tryAgain": "Please try again.",
-  "avatarAlt": "Profile picture"
+  "avatarAlt": "Profile picture",
+  "myNumbers": {
+    "heading": "My numbers",
+    "noData": "Nothing here yet — finish an exam or mark material complete to see your numbers.",
+    "examsFinished": "Exams finished",
+    "averageScore": "Average score",
+    "bestScore": "Best score",
+    "subjectsCovered": "Subjects attempted",
+    "subjectsThisTerm": "of {count} subjects this term",
+    "materialProgress": "Material completed",
+    "itemsCompleted": "{count} items completed",
+    "lecturesAvailable": "{count} lectures available",
+    "trend": "Last four weeks",
+    "week3": "Three weeks ago",
+    "week2": "Two weeks ago",
+    "week1": "Last week",
+    "week0": "This week",
+    "attemptsCount": "{count} attempts",
+    "averagePercent": "average {percent}%"
+  }
 }
