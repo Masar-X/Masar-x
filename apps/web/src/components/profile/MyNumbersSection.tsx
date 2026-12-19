@@ -8,6 +8,7 @@ import useSubjectLectureCounts from "@/hooks/useSubjectLectureCounts";
 import {
   completionRatio,
   distinctSubjects,
+  splitSubjectsByTerm,
   summarizeAttempts,
   weeklyTrend,
 } from "masarx-shared/progress";
@@ -49,9 +50,10 @@ function StatTile({
 
 /**
  * "My numbers" section of the profile page (#500, spec 074): finished
- * attempts, average/best score, subjects attempted against the student's
- * level+semester catalog, material ratio, and the four-week trend. Visuals
- * follow the ActivityLogSection tile conventions (T-011b split).
+ * attempts, average/best score, subjects covered this term (catalog subjects
+ * attempted, with out-of-term subjects shown beside it, #516), material
+ * ratio, and the four-week trend. Visuals follow the ActivityLogSection tile
+ * conventions (T-011b split).
  *
  * Data comes from user-scoped hooks (#421 keys) plus the shared useSubjects
  * cache; aggregation is memoized (spec 063). Loading and error render
@@ -77,6 +79,12 @@ export function MyNumbersSection() {
   const attempts = useMemo(() => data?.attempts ?? [], [data]);
   const summary = useMemo(() => summarizeAttempts(attempts), [attempts]);
   const covered = useMemo(() => distinctSubjects(attempts), [attempts]);
+  // #516: the tile measures this term's coverage — only catalog subjects
+  // count in the numerator; the rest stay visible as a separate hint.
+  const { inTerm, outsideTerm } = useMemo(
+    () => splitSubjectsByTerm(covered, catalogNames),
+    [covered, catalogNames],
+  );
   const trend = useMemo(() => weeklyTrend(attempts), [attempts]);
 
   const progressCount = data?.progressIds.length ?? 0;
@@ -139,8 +147,16 @@ export function MyNumbersSection() {
           <div className="grid sm:grid-cols-2 gap-5">
             <StatTile
               label={t("myNumbers.subjectsCovered")}
-              value={attemptsPending ? DASH : String(covered.length)}
-              hint={t("myNumbers.subjectsThisTerm", { count: subjects.length })}
+              value={attemptsPending ? DASH : String(inTerm.length)}
+              hint={
+                t("myNumbers.subjectsThisTerm", { count: subjects.length }) +
+                (outsideTerm.length > 0
+                  ? " · " +
+                    t("myNumbers.subjectsOutsideTerm", {
+                      count: outsideTerm.length,
+                    })
+                  : "")
+              }
             />
             <StatTile
               label={t("myNumbers.materialProgress")}

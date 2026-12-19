@@ -61,6 +61,7 @@
     "bestScore": "أفضل درجة",
     "subjectsCovered": "مواد بها محاولات",
     "subjectsThisTerm": "من أصل {count, plural, zero {# مواد} one {مادة واحدة} two {مادتين} few {# مواد} many {# مادة} other {# مادة}} هذا الترم",
+    "subjectsOutsideTerm": "{count, plural, zero {# مواد خارج الترم} one {مادة واحدة خارج الترم} two {مادتان خارج الترم} few {# مواد خارج الترم} many {# مادة خارج الترم} other {# مادة خارج الترم}}",
     "materialProgress": "المحتوى المنجز",
     "itemsCompleted": "{count, plural, zero {لا عناصر مكتملة} one {عنصر واحد مكتمل} two {عنصران مكتملان} few {# عناصر مكتملة} many {# عنصراً مكتمل} other {# عنصر مكتمل}}",
     "lecturesAvailable": "{count, plural, zero {لا محاضرات متاحة} one {محاضرة واحدة متاحة} two {محاضرتان متاحتان} few {# محاضرات متاحة} many {# محاضرة متاحة} other {# محاضرة متاحة}}",

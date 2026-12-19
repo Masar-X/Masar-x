@@ -61,6 +61,7 @@
     "bestScore": "Best score",
     "subjectsCovered": "Subjects attempted",
     "subjectsThisTerm": "of {count, plural, one {# subject} other {# subjects}} this term",
+    "subjectsOutsideTerm": "{count, plural, one {# subject outside this term} other {# subjects outside this term}}",
     "materialProgress": "Material completed",
     "itemsCompleted": "{count, plural, one {# item completed} other {# items completed}}",
     "lecturesAvailable": "{count, plural, one {# lecture available} other {# lectures available}}",

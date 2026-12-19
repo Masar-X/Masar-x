@@ -116,6 +116,25 @@ describe("MyNumbersSection (#500, spec 074)", () => {
     ).toBeInTheDocument();
   });
 
+  it("scopes the subjects tile to the term catalog and keeps out-of-term subjects visible (#516)", () => {
+    hookState.subjects = [
+      { id: "s-1", name: "Math" },
+      { id: "s-3", name: "History" },
+      { id: "s-4", name: "Art" },
+    ];
+    render(<MyNumbersSection />);
+    // Attempted = Math + Science; only Math is in this term's catalog.
+    expect(screen.getByText("1")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'profile.myNumbers.subjectsThisTerm {"count":3} · profile.myNumbers.subjectsOutsideTerm {"count":1}',
+      ),
+    ).toBeInTheDocument();
+    // Every finished attempt still counts in Exams, catalog subject or not.
+    expect(screen.getByText("3")).toBeInTheDocument();
+    expect(screen.getByText("77%")).toBeInTheDocument();
+  });
+
   it("shows the material percentage with both counts visible", () => {
     render(<MyNumbersSection />);
     // 3 items completed / 12 lectures available = 25%.
