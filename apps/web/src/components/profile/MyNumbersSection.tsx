@@ -56,8 +56,12 @@ function StatTile({
  * Data comes from user-scoped hooks (#421 keys) plus the shared useSubjects
  * cache; aggregation is memoized (spec 063). Loading and error render
  * em-dash placeholders — the sibling sections have no spinners, and the page
- * already gates on authLoading. The material ratio may exceed 100% (units
- * note in masarx-shared/progress), so both counts stay visible beside it.
+ * already gates on authLoading. The two reads fail separately (#518): the
+ * attempts read gates the exam and subjects tiles, while the lecture-count
+ * read gates only the material tile — its percentage dashes, the completed
+ * count stays visible and the unavailable lectures hint is omitted. The
+ * material ratio may exceed 100% (units note in masarx-shared/progress), so
+ * both counts stay visible beside it.
  */
 export function MyNumbersSection() {
   const t = useTranslations("profile");
@@ -86,14 +90,25 @@ export function MyNumbersSection() {
   );
   const materialPercent = completionRatio(progressCount, lectureTotal);
 
-  const numbersPending =
-    isLoading || isError || lectureCounts.isLoading || lectureCounts.isError;
-  const isEmpty = !numbersPending && attempts.length === 0 && progressCount === 0;
+  // #518: the two reads fail separately. The attempts read (isLoading/
+  // isError) gates the exam and subjects tiles; the lecture-count read gates
+  // only the material tile. The empty state waits for both to settle.
+  const attemptsPending = isLoading || isError;
+  const lecturePending =
+    lectureCounts.isLoading || lectureCounts.isError;
+  const isEmpty =
+    !attemptsPending &&
+    !lecturePending &&
+    attempts.length === 0 &&
+    progressCount === 0;
 
-  const materialHint =
-    t("myNumbers.itemsCompleted", { count: progressCount }) +
-    " · " +
-    t("myNumbers.lecturesAvailable", { count: lectureTotal });
+  const materialHint = attemptsPending
+    ? ""
+    : lecturePending
+      ? t("myNumbers.itemsCompleted", { count: progressCount })
+      : t("myNumbers.itemsCompleted", { count: progressCount }) +
+        " · " +
+        t("myNumbers.lecturesAvailable", { count: lectureTotal });
 
   return (
     <section>
@@ -110,26 +125,30 @@ export function MyNumbersSection() {
           <div className="grid sm:grid-cols-3 gap-5">
             <StatTile
               label={t("myNumbers.examsFinished")}
-              value={numbersPending ? DASH : String(summary.finishedCount)}
+              value={attemptsPending ? DASH : String(summary.finishedCount)}
             />
             <StatTile
               label={t("myNumbers.averageScore")}
-              value={numbersPending ? DASH : percentOrDash(summary.averagePercent)}
+              value={attemptsPending ? DASH : percentOrDash(summary.averagePercent)}
             />
             <StatTile
               label={t("myNumbers.bestScore")}
-              value={numbersPending ? DASH : percentOrDash(summary.bestPercent)}
+              value={attemptsPending ? DASH : percentOrDash(summary.bestPercent)}
             />
           </div>
           <div className="grid sm:grid-cols-2 gap-5">
             <StatTile
               label={t("myNumbers.subjectsCovered")}
-              value={numbersPending ? DASH : String(covered.length)}
+              value={attemptsPending ? DASH : String(covered.length)}
               hint={t("myNumbers.subjectsThisTerm", { count: subjects.length })}
             />
             <StatTile
               label={t("myNumbers.materialProgress")}
-              value={numbersPending ? DASH : percentOrDash(materialPercent)}
+              value={
+                attemptsPending || lecturePending
+                  ? DASH
+                  : percentOrDash(materialPercent)
+              }
               hint={materialHint}
             />
           </div>

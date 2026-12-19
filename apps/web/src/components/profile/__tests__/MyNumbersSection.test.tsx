@@ -14,6 +14,7 @@ const { hookState } = vi.hoisted(() => ({
     subjects: [] as Array<{ id: string; name: string }>,
     lectureCounts: {} as Record<string, number>,
     lectureCountsLoading: false,
+    lectureCountsError: false,
   },
 }));
 
@@ -31,6 +32,7 @@ vi.mock("@/hooks/useSubjectLectureCounts", () => ({
   default: () => ({
     data: hookState.lectureCounts,
     isLoading: hookState.lectureCountsLoading,
+    isError: hookState.lectureCountsError,
   }),
 }));
 vi.mock("next-intl", () => nextIntlMockFactory());
@@ -89,6 +91,7 @@ beforeEach(() => {
   ];
   hookState.lectureCounts = { Math: 10, Science: 2 };
   hookState.lectureCountsLoading = false;
+  hookState.lectureCountsError = false;
 });
 
 describe("MyNumbersSection (#500, spec 074)", () => {
@@ -164,9 +167,44 @@ describe("MyNumbersSection (#500, spec 074)", () => {
     expect(screen.getAllByText("—").length).toBeGreaterThan(0);
   });
 
-  it("keeps the tiles honest while lecture counts are loading", () => {
+  it("keeps the exam tiles live while lecture counts are still loading (#518)", () => {
     hookState.lectureCountsLoading = true;
     render(<MyNumbersSection />);
+    // The attempts read is settled, so the exam tiles keep their values.
+    expect(screen.getByText("3")).toBeInTheDocument();
+    expect(screen.getByText("77%")).toBeInTheDocument();
+    expect(screen.getByText("90%")).toBeInTheDocument();
+    // The material tile needs the denominator, so it dashes.
+    expect(screen.queryByText("25%")).toBeNull();
+    expect(screen.getAllByText("—").length).toBeGreaterThan(0);
+  });
+
+  it("renders exam and subjects tiles when only the lecture-count read fails (#518)", () => {
+    hookState.lectureCountsError = true;
+    render(<MyNumbersSection />);
+    // Exam and subjects tiles render from the attempts query alone.
+    expect(screen.getByText("3")).toBeInTheDocument();
+    expect(screen.getByText("77%")).toBeInTheDocument();
+    expect(screen.getByText("90%")).toBeInTheDocument();
+    // The material percentage dashes while its completed count stays visible
+    // and the unavailable lectures hint is omitted.
+    expect(screen.queryByText("25%")).toBeNull();
+    expect(
+      screen.getByText('profile.myNumbers.itemsCompleted {"count":3}'),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(
+        'profile.myNumbers.itemsCompleted {"count":3} · profile.myNumbers.lecturesAvailable {"count":12}',
+      ),
+    ).toBeNull();
+  });
+
+  it("blanks the attempt-side tiles when the attempts read fails (#518)", () => {
+    hookState.isError = true;
+    render(<MyNumbersSection />);
+    expect(screen.queryByText("77%")).toBeNull();
+    expect(screen.queryByText("90%")).toBeNull();
+    expect(screen.queryByText("25%")).toBeNull();
     expect(screen.getAllByText("—").length).toBeGreaterThan(0);
   });
 
