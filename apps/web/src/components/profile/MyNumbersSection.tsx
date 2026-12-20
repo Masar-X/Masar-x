@@ -68,12 +68,19 @@ function StatTile({
 export function MyNumbersSection() {
   const t = useTranslations("profile");
   const { data, isLoading, isError } = useMyNumbers();
-  const { subjects } = useSubjects();
+  const { subjects, loading: subjectsLoading } = useSubjects();
 
   const catalogNames = useMemo(
     () => subjects.map((subject) => subject.name),
     [subjects],
   );
+  // #521 follow-up: the subjects tile is only meaningful against a catalog
+  // that has settled. While the catalog read is in flight, or when it comes
+  // back empty (a student with a declared term always has one, so empty means
+  // the read failed), the tile dashes instead of reporting 0 with every
+  // attempted subject pushed into the "outside this term" hint.
+  const catalogPending = subjectsLoading;
+  const catalogUnavailable = !subjectsLoading && catalogNames.length === 0;
   const lectureCounts = useSubjectLectureCounts(catalogNames);
 
   const attempts = useMemo(() => data?.attempts ?? [], [data]);
@@ -110,13 +117,16 @@ export function MyNumbersSection() {
     attempts.length === 0 &&
     progressCount === 0;
 
-  const materialHint = attemptsPending
-    ? ""
-    : lecturePending
-      ? t("myNumbers.itemsCompleted", { count: progressCount })
-      : t("myNumbers.itemsCompleted", { count: progressCount }) +
-        " · " +
-        t("myNumbers.lecturesAvailable", { count: lectureTotal });
+  const materialHint =
+    attemptsPending || catalogUnavailable
+      ? attemptsPending
+        ? ""
+        : t("myNumbers.itemsCompleted", { count: progressCount })
+      : lecturePending
+        ? t("myNumbers.itemsCompleted", { count: progressCount })
+        : t("myNumbers.itemsCompleted", { count: progressCount }) +
+          " · " +
+          t("myNumbers.lecturesAvailable", { count: lectureTotal });
 
   return (
     <section>
@@ -147,15 +157,21 @@ export function MyNumbersSection() {
           <div className="grid sm:grid-cols-2 gap-5">
             <StatTile
               label={t("myNumbers.subjectsCovered")}
-              value={attemptsPending ? DASH : String(inTerm.length)}
+              value={
+                attemptsPending || catalogPending || catalogUnavailable
+                  ? DASH
+                  : String(inTerm.length)
+              }
               hint={
-                t("myNumbers.subjectsThisTerm", { count: subjects.length }) +
-                (outsideTerm.length > 0
-                  ? " · " +
-                    t("myNumbers.subjectsOutsideTerm", {
-                      count: outsideTerm.length,
-                    })
-                  : "")
+                catalogPending || catalogUnavailable
+                  ? undefined
+                  : t("myNumbers.subjectsThisTerm", { count: subjects.length }) +
+                    (outsideTerm.length > 0
+                      ? " · " +
+                        t("myNumbers.subjectsOutsideTerm", {
+                          count: outsideTerm.length,
+                        })
+                      : "")
               }
             />
             <StatTile

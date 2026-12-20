@@ -12,6 +12,7 @@ const { hookState } = vi.hoisted(() => ({
     isLoading: false,
     isError: false,
     subjects: [] as Array<{ id: string; name: string }>,
+    subjectsLoading: false,
     lectureCounts: {} as Record<string, number>,
     lectureCountsLoading: false,
     lectureCountsError: false,
@@ -26,7 +27,10 @@ vi.mock("@/hooks/useMyNumbers", () => ({
   }),
 }));
 vi.mock("@/hooks/useSubjects", () => ({
-  useSubjects: () => ({ subjects: hookState.subjects }),
+  useSubjects: () => ({
+    subjects: hookState.subjects,
+    loading: hookState.subjectsLoading,
+  }),
 }));
 vi.mock("@/hooks/useSubjectLectureCounts", () => ({
   default: () => ({
@@ -90,6 +94,7 @@ beforeEach(() => {
     { id: "s-4", name: "Art" },
   ];
   hookState.lectureCounts = { Math: 10, Science: 2 };
+  hookState.subjectsLoading = false;
   hookState.lectureCountsLoading = false;
   hookState.lectureCountsError = false;
 });
@@ -133,6 +138,27 @@ describe("MyNumbersSection (#500, spec 074)", () => {
     // Every finished attempt still counts in Exams, catalog subject or not.
     expect(screen.getByText("3")).toBeInTheDocument();
     expect(screen.getByText("77%")).toBeInTheDocument();
+  });
+
+  it("waits for the catalog read instead of reporting 0 in-term with everything outside (#521)", () => {
+    hookState.subjectsLoading = true;
+    render(<MyNumbersSection />);
+    // A pending catalog has no subject names yet, so an ungated tile would
+    // read 0 in-term with every attempted subject pushed into the
+    // outside-this-term hint. It dashes instead, and shows no hint.
+    expect(screen.queryByText(/subjectsThisTerm/)).toBeNull();
+    expect(screen.queryByText(/subjectsOutsideTerm/)).toBeNull();
+    // The exam tiles do not depend on the catalog.
+    expect(screen.getByText("77%")).toBeInTheDocument();
+  });
+
+  it("dashes the subjects tile when the catalog settles empty (#521)", () => {
+    hookState.subjects = [];
+    render(<MyNumbersSection />);
+    // A student with a declared term always has a catalog, so an empty one
+    // means the read failed: dash rather than "0 of 0 this term".
+    expect(screen.queryByText(/subjectsThisTerm/)).toBeNull();
+    expect(screen.queryByText(/subjectsOutsideTerm/)).toBeNull();
   });
 
   it("shows the material percentage with both counts visible", () => {
