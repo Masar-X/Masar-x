@@ -4,7 +4,7 @@ Checklist for the implementation carried on `feat/500-student-progress-numbers` 
 
 ## 0. Owner defaults (approved via the #500 brief)
 
-- [x] Subjects coverage default: distinct attempted subjects vs the level+semester catalog (spec §7.1, amendable).
+- [x] Subjects coverage default: distinct attempted subjects vs the level+semester catalog (spec §7.1, amendable). Amended by #516: only catalog subjects count in the numerator, out-of-term subjects show as a separate hint.
 - [x] Week-bucket default: rolling 7-day buckets ending now (spec §7.2, amendable).
 - [x] Material units default: briefed items÷lectures ratio with both counts visible (spec §7.3, amendable).
 
