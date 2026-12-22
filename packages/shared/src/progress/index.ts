@@ -74,6 +74,30 @@ export function distinctSubjects(attempts: AttemptInput[]): string[] {
 }
 
 /**
+ * Split the distinct attempted subjects into this term's catalog and the rest
+ * (#516). The subjects tile counts only catalog subjects the student actually
+ * attempted (the "N of M this term" coverage signal); subjects outside the
+ * declared level+semester catalog stay visible as a separate hint, and
+ * attempts outside the catalog still count in Exams.
+ */
+export function splitSubjectsByTerm(
+  attemptedSubjects: string[],
+  catalog: string[],
+): { inTerm: string[]; outsideTerm: string[] } {
+  const catalogSet = new Set(catalog);
+  const inTerm: string[] = [];
+  const outsideTerm: string[] = [];
+  for (const subject of attemptedSubjects) {
+    if (catalogSet.has(subject)) {
+      inTerm.push(subject);
+    } else {
+      outsideTerm.push(subject);
+    }
+  }
+  return { inTerm, outsideTerm };
+}
+
+/**
  * Material completion ratio as a percentage (#500 block 3). UNITS NOTE:
  * user_progress.content_id is a raw content-item id (summaries/videos/
  * files/exams) while the denominator is the lecture count of the student's
