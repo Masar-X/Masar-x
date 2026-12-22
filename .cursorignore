@@ -20,7 +20,6 @@ supabase/audited-files/
 
 # AI Editor Internals
 .cursor/
-.windsurf/
 .opencode/
 .agents/
 .specify/
