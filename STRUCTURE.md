@@ -50,7 +50,6 @@ masarx_next/                          # Full-stack Next.js monorepo
 ├── contributors/                        # Contributor recognition assets
 ├── .github/                          # GitHub Actions workflows, templates, scripts
 ├── .specify/                         # Specify workspace config (templates, memory, integrations)
-├── .windsurf/                        # Windsurf workflows (shared)
 │
 │   --- Configuration files (stay at root) ---
 ├── package.json                      # Monorepo manifest
@@ -107,7 +106,7 @@ masarx_next/                          # Full-stack Next.js monorepo
 | `.stylelintrc.json`, `.markdownlint.jsonc`, `.gitleaks.toml` | Linters / scanners read from root |
 | `.fallowrc.json` | Fallow static analysis reads from root |
 | `apps/web/vercel.json` | Vercel reads it from `apps/web` (web app deployment config) |
-| `.github/`, `.windsurf/` | Tooling / CI reads these from root |
+| `.github/` | Tooling / CI reads these from root |
 | `.specify/` | Specify tooling reads from root |
 | `.cursorignore`, `.windsurfignore`, `.zcodeignore` | AI tool ignore files |
 | `README.md`, `LICENSE`, `NOTICE.md`, `CHANGELOG.md`, `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`, `SECURITY.md` | Standard project metadata |

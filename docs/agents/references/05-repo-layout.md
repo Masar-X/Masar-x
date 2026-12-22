@@ -13,4 +13,4 @@ masarx_next/
 ├── scripts/             # utility scripts
 ├── .agents/             # machine-local agent files + skills (owner primary checkout only; gitignored, never committed)
 ├── .github/             # CI workflows
-├── .windsurf/           # Windsurf workflows (tracked); .vscode/ .cursor/ .opencode/ are machine-local, untracked
+├── .vscode/ .cursor/ .opencode/  # machine-local tool dirs, untracked
