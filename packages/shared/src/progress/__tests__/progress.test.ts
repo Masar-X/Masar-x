@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   completionRatio,
   distinctSubjects,
+  splitSubjectsByTerm,
   summarizeAttempts,
   weeklyTrend,
   type AttemptInput,
@@ -83,6 +84,37 @@ describe("distinctSubjects", () => {
         attempt({ subject: "Science" }),
       ]),
     ).toEqual(["Math", "Science"]);
+  });
+});
+
+describe("splitSubjectsByTerm", () => {
+  it("splits attempted subjects into the term catalog and the rest", () => {
+    expect(
+      splitSubjectsByTerm(["Math", "Science", "Biology"], ["Math", "History"]),
+    ).toEqual({ inTerm: ["Math"], outsideTerm: ["Science", "Biology"] });
+  });
+
+  it("keeps every attempted subject outside an empty catalog", () => {
+    expect(splitSubjectsByTerm(["Math"], [])).toEqual({
+      inTerm: [],
+      outsideTerm: ["Math"],
+    });
+  });
+
+  it("puts every attempted subject in the term when the catalog covers them all", () => {
+    expect(
+      splitSubjectsByTerm(["Math", "History"], ["Math", "History", "Art"]),
+    ).toEqual({
+      inTerm: ["Math", "History"],
+      outsideTerm: [],
+    });
+  });
+
+  it("returns empty sides when nothing was attempted", () => {
+    expect(splitSubjectsByTerm([], ["Math"])).toEqual({
+      inTerm: [],
+      outsideTerm: [],
+    });
   });
 });
 

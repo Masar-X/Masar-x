@@ -8,6 +8,7 @@ import useSubjectLectureCounts from "@/hooks/useSubjectLectureCounts";
 import {
   completionRatio,
   distinctSubjects,
+  splitSubjectsByTerm,
   summarizeAttempts,
   weeklyTrend,
 } from "masarx-shared/progress";
@@ -49,30 +50,48 @@ function StatTile({
 
 /**
  * "My numbers" section of the profile page (#500, spec 074): finished
- * attempts, average/best score, subjects attempted against the student's
- * level+semester catalog, material ratio, and the four-week trend. Visuals
- * follow the ActivityLogSection tile conventions (T-011b split).
+ * attempts, average/best score, subjects covered this term (catalog subjects
+ * attempted, with out-of-term subjects shown beside it, #516), material
+ * ratio, and the four-week trend. Visuals follow the ActivityLogSection tile
+ * conventions (T-011b split).
  *
  * Data comes from user-scoped hooks (#421 keys) plus the shared useSubjects
  * cache; aggregation is memoized (spec 063). Loading and error render
  * em-dash placeholders — the sibling sections have no spinners, and the page
- * already gates on authLoading. The material ratio may exceed 100% (units
- * note in masarx-shared/progress), so both counts stay visible beside it.
+ * already gates on authLoading. The two reads fail separately (#518): the
+ * attempts read gates the exam and subjects tiles, while the lecture-count
+ * read gates only the material tile — its percentage dashes, the completed
+ * count stays visible and the unavailable lectures hint is omitted. The
+ * material ratio may exceed 100% (units note in masarx-shared/progress), so
+ * both counts stay visible beside it.
  */
 export function MyNumbersSection() {
   const t = useTranslations("profile");
   const { data, isLoading, isError } = useMyNumbers();
-  const { subjects } = useSubjects();
+  const { subjects, loading: subjectsLoading } = useSubjects();
 
   const catalogNames = useMemo(
     () => subjects.map((subject) => subject.name),
     [subjects],
   );
+  // #521 follow-up: the subjects tile is only meaningful against a catalog
+  // that has settled. While the catalog read is in flight, or when it comes
+  // back empty (a student with a declared term always has one, so empty means
+  // the read failed), the tile dashes instead of reporting 0 with every
+  // attempted subject pushed into the "outside this term" hint.
+  const catalogPending = subjectsLoading;
+  const catalogUnavailable = !subjectsLoading && catalogNames.length === 0;
   const lectureCounts = useSubjectLectureCounts(catalogNames);
 
   const attempts = useMemo(() => data?.attempts ?? [], [data]);
   const summary = useMemo(() => summarizeAttempts(attempts), [attempts]);
   const covered = useMemo(() => distinctSubjects(attempts), [attempts]);
+  // #516: the tile measures this term's coverage — only catalog subjects
+  // count in the numerator; the rest stay visible as a separate hint.
+  const { inTerm, outsideTerm } = useMemo(
+    () => splitSubjectsByTerm(covered, catalogNames),
+    [covered, catalogNames],
+  );
   const trend = useMemo(() => weeklyTrend(attempts), [attempts]);
 
   const progressCount = data?.progressIds.length ?? 0;
@@ -86,14 +105,28 @@ export function MyNumbersSection() {
   );
   const materialPercent = completionRatio(progressCount, lectureTotal);
 
-  const numbersPending =
-    isLoading || isError || lectureCounts.isLoading || lectureCounts.isError;
-  const isEmpty = !numbersPending && attempts.length === 0 && progressCount === 0;
+  // #518: the two reads fail separately. The attempts read (isLoading/
+  // isError) gates the exam and subjects tiles; the lecture-count read gates
+  // only the material tile. The empty state waits for both to settle.
+  const attemptsPending = isLoading || isError;
+  const lecturePending =
+    lectureCounts.isLoading || lectureCounts.isError;
+  const isEmpty =
+    !attemptsPending &&
+    !lecturePending &&
+    attempts.length === 0 &&
+    progressCount === 0;
 
   const materialHint =
-    t("myNumbers.itemsCompleted", { count: progressCount }) +
-    " · " +
-    t("myNumbers.lecturesAvailable", { count: lectureTotal });
+    attemptsPending || catalogUnavailable
+      ? attemptsPending
+        ? ""
+        : t("myNumbers.itemsCompleted", { count: progressCount })
+      : lecturePending
+        ? t("myNumbers.itemsCompleted", { count: progressCount })
+        : t("myNumbers.itemsCompleted", { count: progressCount }) +
+          " · " +
+          t("myNumbers.lecturesAvailable", { count: lectureTotal });
 
   return (
     <section>
@@ -110,26 +143,44 @@ export function MyNumbersSection() {
           <div className="grid sm:grid-cols-3 gap-5">
             <StatTile
               label={t("myNumbers.examsFinished")}
-              value={numbersPending ? DASH : String(summary.finishedCount)}
+              value={attemptsPending ? DASH : String(summary.finishedCount)}
             />
             <StatTile
               label={t("myNumbers.averageScore")}
-              value={numbersPending ? DASH : percentOrDash(summary.averagePercent)}
+              value={attemptsPending ? DASH : percentOrDash(summary.averagePercent)}
             />
             <StatTile
               label={t("myNumbers.bestScore")}
-              value={numbersPending ? DASH : percentOrDash(summary.bestPercent)}
+              value={attemptsPending ? DASH : percentOrDash(summary.bestPercent)}
             />
           </div>
           <div className="grid sm:grid-cols-2 gap-5">
             <StatTile
               label={t("myNumbers.subjectsCovered")}
-              value={numbersPending ? DASH : String(covered.length)}
-              hint={t("myNumbers.subjectsThisTerm", { count: subjects.length })}
+              value={
+                attemptsPending || catalogPending || catalogUnavailable
+                  ? DASH
+                  : String(inTerm.length)
+              }
+              hint={
+                catalogPending || catalogUnavailable
+                  ? undefined
+                  : t("myNumbers.subjectsThisTerm", { count: subjects.length }) +
+                    (outsideTerm.length > 0
+                      ? " · " +
+                        t("myNumbers.subjectsOutsideTerm", {
+                          count: outsideTerm.length,
+                        })
+                      : "")
+              }
             />
             <StatTile
               label={t("myNumbers.materialProgress")}
-              value={numbersPending ? DASH : percentOrDash(materialPercent)}
+              value={
+                attemptsPending || lecturePending
+                  ? DASH
+                  : percentOrDash(materialPercent)
+              }
               hint={materialHint}
             />
           </div>
@@ -150,7 +201,7 @@ export function MyNumbersSection() {
                     </span>
                     <span className="text-slate-400 dark:text-slate-500">
                       {bucket.averagePercent === null
-                        ? t("notSpecified")
+                        ? DASH
                         : t("myNumbers.averagePercent", {
                             percent: bucket.averagePercent,
                           })}
