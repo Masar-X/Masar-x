@@ -32,6 +32,9 @@ Installers, portable builds, and update manifests for each tagged version are pu
 - Desktop: failed update checks no longer consume the updater's rate-limit window (#433)
 - Accessibility: quiz option selection exposed to assistive tech with a non-color selected cue (#435)
 - Web: notification list and unread badge deduplicated across optimistic and Realtime inserts — user-created notifications no longer double-count (#474)
+- Web: a failed lecture-count read no longer blanks every number in the profile "My numbers" section — it dashes only the material tile, whose completed count stays visible (#518)
+- Web: plural forms for every count string in the profile "My numbers" section (English one/other, Arabic zero/one/two/few/many/other) and a dash fallback for empty trend weeks (#517)
+- Web: the profile "My numbers" subjects tile now measures this term's coverage — only catalog subjects count in the numerator and out-of-term subjects show as a separate hint (#516)
 
 ## [0.7.0] - 2026-11-29
 
