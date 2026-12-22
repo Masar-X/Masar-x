@@ -12,8 +12,10 @@ const { hookState } = vi.hoisted(() => ({
     isLoading: false,
     isError: false,
     subjects: [] as Array<{ id: string; name: string }>,
+    subjectsLoading: false,
     lectureCounts: {} as Record<string, number>,
     lectureCountsLoading: false,
+    lectureCountsError: false,
   },
 }));
 
@@ -25,12 +27,16 @@ vi.mock("@/hooks/useMyNumbers", () => ({
   }),
 }));
 vi.mock("@/hooks/useSubjects", () => ({
-  useSubjects: () => ({ subjects: hookState.subjects }),
+  useSubjects: () => ({
+    subjects: hookState.subjects,
+    loading: hookState.subjectsLoading,
+  }),
 }));
 vi.mock("@/hooks/useSubjectLectureCounts", () => ({
   default: () => ({
     data: hookState.lectureCounts,
     isLoading: hookState.lectureCountsLoading,
+    isError: hookState.lectureCountsError,
   }),
 }));
 vi.mock("next-intl", () => nextIntlMockFactory());
@@ -88,7 +94,9 @@ beforeEach(() => {
     { id: "s-4", name: "Art" },
   ];
   hookState.lectureCounts = { Math: 10, Science: 2 };
+  hookState.subjectsLoading = false;
   hookState.lectureCountsLoading = false;
+  hookState.lectureCountsError = false;
 });
 
 describe("MyNumbersSection (#500, spec 074)", () => {
@@ -111,6 +119,46 @@ describe("MyNumbersSection (#500, spec 074)", () => {
     expect(
       screen.getByText('profile.myNumbers.subjectsThisTerm {"count":4}'),
     ).toBeInTheDocument();
+  });
+
+  it("scopes the subjects tile to the term catalog and keeps out-of-term subjects visible (#516)", () => {
+    hookState.subjects = [
+      { id: "s-1", name: "Math" },
+      { id: "s-3", name: "History" },
+      { id: "s-4", name: "Art" },
+    ];
+    render(<MyNumbersSection />);
+    // Attempted = Math + Science; only Math is in this term's catalog.
+    expect(screen.getByText("1")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        'profile.myNumbers.subjectsThisTerm {"count":3} · profile.myNumbers.subjectsOutsideTerm {"count":1}',
+      ),
+    ).toBeInTheDocument();
+    // Every finished attempt still counts in Exams, catalog subject or not.
+    expect(screen.getByText("3")).toBeInTheDocument();
+    expect(screen.getByText("77%")).toBeInTheDocument();
+  });
+
+  it("waits for the catalog read instead of reporting 0 in-term with everything outside (#521)", () => {
+    hookState.subjectsLoading = true;
+    render(<MyNumbersSection />);
+    // A pending catalog has no subject names yet, so an ungated tile would
+    // read 0 in-term with every attempted subject pushed into the
+    // outside-this-term hint. It dashes instead, and shows no hint.
+    expect(screen.queryByText(/subjectsThisTerm/)).toBeNull();
+    expect(screen.queryByText(/subjectsOutsideTerm/)).toBeNull();
+    // The exam tiles do not depend on the catalog.
+    expect(screen.getByText("77%")).toBeInTheDocument();
+  });
+
+  it("dashes the subjects tile when the catalog settles empty (#521)", () => {
+    hookState.subjects = [];
+    render(<MyNumbersSection />);
+    // A student with a declared term always has a catalog, so an empty one
+    // means the read failed: dash rather than "0 of 0 this term".
+    expect(screen.queryByText(/subjectsThisTerm/)).toBeNull();
+    expect(screen.queryByText(/subjectsOutsideTerm/)).toBeNull();
   });
 
   it("shows the material percentage with both counts visible", () => {
@@ -144,6 +192,14 @@ describe("MyNumbersSection (#500, spec 074)", () => {
     ).toBeInTheDocument();
   });
 
+  it("renders a dash for an empty week, not the profile form's fallback (#517)", () => {
+    render(<MyNumbersSection />);
+    // weeksAgo 2 and 3 hold no attempts in the fixture: their average slots
+    // show the section dash, not the generic notSpecified copy.
+    expect(screen.queryByText("profile.notSpecified")).toBeNull();
+    expect(screen.getAllByText("—")).toHaveLength(2);
+  });
+
   it("shows the honest empty state when there are no attempts and no progress", () => {
     hookState.data = { attempts: [], progressIds: [] };
     render(<MyNumbersSection />);
@@ -164,9 +220,44 @@ describe("MyNumbersSection (#500, spec 074)", () => {
     expect(screen.getAllByText("—").length).toBeGreaterThan(0);
   });
 
-  it("keeps the tiles honest while lecture counts are loading", () => {
+  it("keeps the exam tiles live while lecture counts are still loading (#518)", () => {
     hookState.lectureCountsLoading = true;
     render(<MyNumbersSection />);
+    // The attempts read is settled, so the exam tiles keep their values.
+    expect(screen.getByText("3")).toBeInTheDocument();
+    expect(screen.getByText("77%")).toBeInTheDocument();
+    expect(screen.getByText("90%")).toBeInTheDocument();
+    // The material tile needs the denominator, so it dashes.
+    expect(screen.queryByText("25%")).toBeNull();
+    expect(screen.getAllByText("—").length).toBeGreaterThan(0);
+  });
+
+  it("renders exam and subjects tiles when only the lecture-count read fails (#518)", () => {
+    hookState.lectureCountsError = true;
+    render(<MyNumbersSection />);
+    // Exam and subjects tiles render from the attempts query alone.
+    expect(screen.getByText("3")).toBeInTheDocument();
+    expect(screen.getByText("77%")).toBeInTheDocument();
+    expect(screen.getByText("90%")).toBeInTheDocument();
+    // The material percentage dashes while its completed count stays visible
+    // and the unavailable lectures hint is omitted.
+    expect(screen.queryByText("25%")).toBeNull();
+    expect(
+      screen.getByText('profile.myNumbers.itemsCompleted {"count":3}'),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(
+        'profile.myNumbers.itemsCompleted {"count":3} · profile.myNumbers.lecturesAvailable {"count":12}',
+      ),
+    ).toBeNull();
+  });
+
+  it("blanks the attempt-side tiles when the attempts read fails (#518)", () => {
+    hookState.isError = true;
+    render(<MyNumbersSection />);
+    expect(screen.queryByText("77%")).toBeNull();
+    expect(screen.queryByText("90%")).toBeNull();
+    expect(screen.queryByText("25%")).toBeNull();
     expect(screen.getAllByText("—").length).toBeGreaterThan(0);
   });
 

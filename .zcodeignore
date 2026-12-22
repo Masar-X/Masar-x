@@ -149,7 +149,6 @@ public/logo_alt*.svg
 /scripts/setup-subjects.js
 /scripts/generate-sitemap.js
 /scripts/test-request-password-reset.sh
-/.windsurf/plans/
 /src/messages/ar.json.bak
 /src/messages/en.json.bak
 /cloc-2.08.exe
@@ -211,7 +210,6 @@ vizvibe.mmd
 # Document the active branch protection Ruleset alongside this file.
 !.github/RULESET.md
 .specify
-.windsurf
 backup
 # Per-PR9 landing: scope the docs ignore to the obviously-scratch subdirs
 # so the new intentional deliverables (docs/{delivery,security,perf,releases}/)
