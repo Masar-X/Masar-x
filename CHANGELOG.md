@@ -35,6 +35,7 @@ Installers, portable builds, and update manifests for each tagged version are pu
 - Web: a failed lecture-count read no longer blanks every number in the profile "My numbers" section — it dashes only the material tile, whose completed count stays visible (#518)
 - Web: plural forms for every count string in the profile "My numbers" section (English one/other, Arabic zero/one/two/few/many/other) and a dash fallback for empty trend weeks (#517)
 - Web: the profile "My numbers" subjects tile now measures this term's coverage — only catalog subjects count in the numerator and out-of-term subjects show as a separate hint (#516)
+- Web: the profile "My numbers" subjects tile distinguishes a failed subjects catalog read (dash, no term hints) from a student with no declared level or semester (stated hint), without changing the term-scoped count for a working catalog (#531)
 
 ## [0.7.0] - 2026-11-29
 

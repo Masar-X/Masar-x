@@ -146,17 +146,13 @@ export function MyNumbersSection() {
     progressCount === 0;
 
   const materialHint =
-    attemptsPending || catalogUnavailable
+    attemptsPending || catalogUnavailable || noTermDeclared || lecturePending
       ? attemptsPending
         ? ""
         : t("myNumbers.itemsCompleted", { count: progressCount })
-      : noTermDeclared
-        ? t("myNumbers.itemsCompleted", { count: progressCount })
-        : lecturePending
-        ? t("myNumbers.itemsCompleted", { count: progressCount })
-        : t("myNumbers.itemsCompleted", { count: progressCount }) +
-          " · " +
-          t("myNumbers.lecturesAvailable", { count: lectureTotal });
+      : t("myNumbers.itemsCompleted", { count: progressCount }) +
+        " · " +
+        t("myNumbers.lecturesAvailable", { count: lectureTotal });
 
   return (
     <section>

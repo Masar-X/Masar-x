@@ -141,6 +141,15 @@ describe("useSubjects — shared behavior (survives the TRW refactor merge)", ()
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect((result.current.error as Error | null)?.message).toBe("boom");
   });
+
+  it("keeps isError false for a successful empty catalog (#531)", async () => {
+    chain.respondWith({ data: [], error: null });
+    const { result } = renderHookWithProviders(() => useSubjects());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.subjects).toEqual([]);
+    expect(result.current.isError).toBe(false);
+    expect(result.current.error).toBeNull();
+  });
 });
 
 // LEGACY is_academic contract block removed: the TRW refactor

@@ -167,6 +167,7 @@ describe("MyNumbersSection (#500, spec 074)", () => {
     // A pending catalog has no subject names yet, so an ungated tile would
     // read 0 in-term with every attempted subject pushed into the
     // outside-this-term hint. It dashes instead, and shows no hint.
+    expect(subjectsTile().getByText("—")).toBeInTheDocument();
     expect(screen.queryByText(/subjectsThisTerm/)).toBeNull();
     expect(screen.queryByText(/subjectsOutsideTerm/)).toBeNull();
     // The exam tiles do not depend on the catalog.
@@ -206,6 +207,19 @@ describe("MyNumbersSection (#500, spec 074)", () => {
     expect(screen.getByText("77%")).toBeInTheDocument();
   });
 
+  it("dashes on a failed catalog read even when a stale catalog is cached (#531)", () => {
+    hookState.subjects = [
+      { id: "s-1", name: "Math" },
+      { id: "s-2", name: "Science" },
+    ];
+    hookState.subjectsError = true;
+    render(<MyNumbersSection />);
+    // A refetch failure invalidates the cached catalog's term counts too.
+    expect(subjectsTile().getByText("—")).toBeInTheDocument();
+    expect(screen.queryByText(/subjectsThisTerm/)).toBeNull();
+    expect(screen.queryByText(/subjectsOutsideTerm/)).toBeNull();
+  });
+
   it("states that no term is declared for a student without level or semester (#531)", () => {
     hookState.subjects = [];
     hookState.academic = { level: null, semester: null };
@@ -218,6 +232,16 @@ describe("MyNumbersSection (#500, spec 074)", () => {
     expect(tile.queryByText("0")).toBeNull();
     expect(screen.queryByText(/subjectsThisTerm/)).toBeNull();
     expect(screen.queryByText(/subjectsOutsideTerm/)).toBeNull();
+  });
+
+  it("states that no term is declared when only one of level or semester is set (#531)", () => {
+    hookState.subjects = [];
+    hookState.academic = { level: 1, semester: null };
+    render(<MyNumbersSection />);
+    expect(
+      subjectsTile().getByText("profile.myNumbers.noTermDeclared"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/subjectsThisTerm/)).toBeNull();
   });
 
   it("dashes without naming a missing term while the academic profile loads (#531)", () => {
