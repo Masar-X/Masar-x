@@ -1,15 +1,15 @@
 # Spec 077 — Term-scoped subject overrides
 
 **Type:** spec first, then a database migration. No app code, no i18n, no UI in this spec.
-**Branch:** `feat/528-term-subject-overrides` carries the spec, the migration and the db-verify extension.
+**Branch:** `feat/528-term-subject-overrides` carries the spec, the migration, the db-verify coverage and the ledger row.
 **Refs:** issue #528 · spec [074-student-progress-numbers](../074-student-progress-numbers/spec.md) (the term catalog it reads against) · issue #532 (the anon EXECUTE posture the revokes follow) · `docs/agents/references/10-spec-first.md` (anatomy) · `docs/spec-ledger.md`
-**Numbering:** derived from disk on `main` (`0e77262`): `specs/` ends at `076-agent-guidance`, so this spec takes **077**; `scripts/check-spec-prefixes.mjs` stays green. Note that `076` mentions `077` in prose as the eventual home of a grading-engine spec; that spec was never drafted and numbering is disk-derived, so this one takes 077 and the grading spec takes the next free number when it is written.
+**Numbering:** derived from disk on `main` (`0e77262`): `specs/` ended at `076-agent-guidance`, so this spec takes **077**; `scripts/check-spec-prefixes.mjs` stays green. `076` mentions `077` in prose as the eventual home of a grading-engine spec; that spec was never drafted and numbering is disk-derived, so this one takes 077 and the grading spec takes the next free number when it is written.
 
 ---
 
 ## 1. Context & problem statement
 
-A student's subjects come from their cohort: the catalog filtered by the college, department, level and semester recorded on their profile. That is the right default and the wrong rule. Real students take a summer course, retake one subject, or need a subject hidden because it does not apply to them this term, and there is nowhere to record any of that today.
+A student's subjects come from their cohort: the catalog filtered by the level and semester recorded on their profile. That is the right default and the wrong rule. Real students take a summer course, retake one subject, or need a subject hidden because it does not apply to them this term, and there is nowhere to record any of that today.
 
 Two designs were considered.
 
@@ -20,25 +20,33 @@ What goes wrong without the term in the key: a hide recorded in the fall keeps h
 
 ## 2. Architecture & design
 
-One table, `public.subject_overrides`, plus RLS and grants. No function, no view, no RPC, and nothing with `SECURITY DEFINER` on the path.
+One table, `public.student_subject_overrides`, plus its policies and grants. No function, no view, no RPC, and nothing with `SECURITY DEFINER` on the path.
 
 | column | type | meaning |
 | --- | --- | --- |
+| `id` | `uuid` primary key, `default gen_random_uuid()` | row identity, so a single deviation can be removed by id |
 | `user_id` | `uuid not null` | the student; `references auth.users (id) on delete cascade` |
 | `subject_id` | `uuid not null` | the catalog subject; `references public.subjects (id) on delete cascade` |
 | `academic_year` | `integer not null` | start year of the academic year (`2026` = 2026/2027), checked 2000-2100 |
-| `semester` | `smallint not null` | term inside the year, checked 1-3 to match `profiles.semester` |
+| `semester` | `integer not null` | term inside the year, checked 1-3 to match `profiles.semester` |
 | `action` | `text not null` | `add` or `hide`, checked |
-| `tag` | `text null` | optional reason: `summer`, `elective`, `retake`, checked |
-| `created_at` | `timestamptz not null default now()` | when the deviation was recorded |
+| `tag` | `text null` | why an added subject is outside the cohort: `summer`, `elective`, `retake`; checked, and only meaningful for an add |
+| `created_at`, `updated_at` | `timestamptz not null default now()` | `updated_at` maintained by the existing `public.set_updated_at()` trigger |
 
-**Key.** `primary key (user_id, subject_id, academic_year, semester)`. The term is part of the key, so exactly one deviation exists per student, subject and term. Changing direction (add to hide) is an `UPDATE` of that row, not a second row. The primary key's leading column also serves the "my overrides for this term" read; a separate index on `subject_id` covers the cascade when a subject is deleted.
+**Key.** `unique (user_id, subject_id, academic_year, semester)`, with the surrogate `id` as the primary key. The term is part of the uniqueness rule, so exactly one deviation exists per student, subject and term, and the second insert is rejected rather than applied twice. Changing direction (add to hide) is an `UPDATE` of that row, not a second row.
+
+**Indexes.** `(user_id, academic_year, semester)` for the "my deviations this term" read and `(subject_id)` for the cascade when a subject is deleted.
+
+**Constraints beyond the issue's table.** `tag is null or action = 'add'` keeps the column honest: a hide has no reason to carry one. The client nulls `tag` on a hide, and the constraint means a future caller cannot smuggle one in.
 
 **Access rules.**
 
-- RLS enabled and forced. Forced matters because the table owner (the migration role) would otherwise bypass its own policies.
+- RLS enabled **and forced**. Forced matters because the table owner (the migration role) would otherwise bypass its own policies.
 - One policy per operation, all four scoped to `user_id = auth.uid()`: select, insert (`with check`), update (`using` and `with check`), delete.
-- No policy for `anon`, and no privilege for `anon` either. The migration revokes `all` from `PUBLIC` and from `anon` by name, then grants `select, insert, update, delete` to `authenticated` and `all` to `service_role`. Naming both is the point: Postgres reaches a role through `PUBLIC`, and Supabase's default privileges grant table access to `anon` and `authenticated`, so a revoke that names only one of the two leaves the other path open. Issue #532 is the same lesson one layer down, on function EXECUTE.
+- No policy for `anon`, and no privilege for `anon` either. The migration revokes `all` from `PUBLIC` and from `anon` by name, then grants `select, insert, update, delete` to `authenticated`.
+- `service_role` is deliberately **not** granted. The baseline grants that role object by object and has no `ALTER DEFAULT PRIVILEGES`, so a table created later inherits nothing for it; the two service-role consumers on `main` (`api/admin/metrics`, `api/health/db`) touch neither subjects nor this table, and the subjects surfaces read as `authenticated` through the browser client. Granting it would be surplus privilege of exactly the kind #532 and #506 exist to remove.
+- The revoke names both `PUBLIC` and `anon` for legibility and future-proofing, not because a new table inherits either: the baseline's anon privileges are explicit per-object grants. The revoke states the intended posture in the migration itself, so a later change cannot quietly widen it.
+- No `SECURITY DEFINER` anywhere on this path. There is no function to escalate through.
 
 **Out of scope.** The effective-list read that combines the cohort catalog with these deviations is #529; the subjects-page UI that writes them is #530. This spec stops at the table, its policies, its grants and its verification.
 
@@ -51,19 +59,20 @@ Nothing existing changes shape. The table is new, no existing table or column is
 
 ## 4. Test specification
 
-All assertions extend `supabase/tests/rls-verify.sql` and run inside a transaction that always rolls back.
+All assertions extend `supabase/tests/rls-verify.sql` as Section 4, inside a transaction that always rolls back.
 
-- **3.13a — posture.** Two seed rows exist (control count = 2, so the later anon assertion cannot pass on an empty table), and `has_table_privilege('anon', …)` is false for select, insert, update and delete.
-- **3.13b — anonymous reads nothing.** As `anon`, the read is refused at the grant level or returns zero rows, with the two-row control from 3.13a proving the table is not empty.
-- **3.13c — signed-in scope and constraints.** As student A: one own row visible, zero rows belonging to student B; an insert for student B is refused by the policy; a second row for the same user, subject and term is refused by the primary key; `action = 'remove'` is refused by the check; and updating the own row from `add` to `hide` succeeds, which is the supported way to change direction.
+- **4a — posture.** The table has RLS enabled and forced, one policy per operation, no `SELECT` for `anon`, and `INSERT` for `authenticated`.
+- **4b — the term key.** A second row for the same student, subject and term is rejected by the unique constraint, proven by an attempted insert rather than by inspecting the index.
+- **4c — signed-in scope.** Student A reads and writes their own rows only; an insert naming student B is refused by the policy; a second seeded account sees none of A's rows.
+- **4d — anonymous reads nothing.** As `anon`, the read is refused at the grant level or returns zero rows. The blocks seed their own rows first, so the negative half cannot pass on an empty table.
 
-The unique constraint is proven by the attempted second insert, not by inspecting the index. The cross-user assertions are two-sided: they prove the row exists for its owner and is invisible to the other student.
+The harness also gained a Section 3.0 anonymous baseline and a 3.13 sweep for anon-executable `SECURITY DEFINER` functions in the same change, which is why the new table's block is numbered 4 rather than 3.13.
 
 ## 5. Atomic execution plan
 
 1. `docs(spec): 077 term-scoped subject overrides` — this spec and its tasks file.
-2. `feat(db): add term-scoped subject_overrides table` — the migration: table, key, checks, index, forced RLS, four own-row policies, explicit revokes and grants.
-3. `test(db): cover subject_overrides in the RLS harness` — section 3.13 of `supabase/tests/rls-verify.sql`.
+2. `feat(db): term-scoped subject overrides table (#528)` — the migration: table, key, checks, indexes, forced RLS, four own-row policies, explicit revokes and the `authenticated` grant.
+3. `test(db): cover student_subject_overrides in the RLS harness` — Section 4.
 4. `docs(spec-ledger): record 077` — the ledger row.
 
-Each commit passes the repository's pre-commit gates (markdownlint for the docs commits; `db-verify` for the migration and harness commits). The migration is applied to a disposable database rebuilt from the full chain, never to production; production application is a separate owner step.
+The migration is applied to a disposable database rebuilt from the full chain, never to production; production application is a separate owner step.
