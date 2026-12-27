@@ -15,6 +15,7 @@ Installers, portable builds, and update manifests for each tagged version are pu
 - AI: ZANE unified sidebar — the chat-history side menu moved into `SideNav`/`MobileNav` with inline rename/delete, plus the mobile floating logo + draggable avatar (#398)
 - Tenants: BIS X tenant registry entry in `tenants/` (#412)
 - Web: "My numbers" progress section on the profile page (#500)
+- DB: `student_subject_overrides` — one row per student, subject and term for a subject added outside the cohort catalog (tagged summer, elective or retake) or a cohort subject hidden for that term only (#528)
 
 ### Changed
 
