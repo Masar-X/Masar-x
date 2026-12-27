@@ -1,0 +1,330 @@
+"use client";
+
+import { useMemo, useRef, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { Plus, RotateCcw, X } from "lucide-react";
+import { useSubjects, type Subject } from "@/hooks/useSubjects";
+import { useUserAcademic } from "@/hooks/useUserAcademic";
+import { useSubjectOverrides } from "@/hooks/useSubjectOverrides";
+import type { SubjectOverrideTag } from "@/lib/supabase/subject-overrides";
+
+const TAGS: SubjectOverrideTag[] = ["summer", "elective", "retake"];
+
+/**
+ * #530 — the face of the term-scoped subject model.
+ *
+ * On the subjects page a student can add a subject the catalog has for their
+ * level, tag it as a summer course, an elective or a retake, and hide a default
+ * subject for this term — with a way back for both. Every state is stated:
+ * loading, empty catalog, no results for the filter, and a failed read.
+ *
+ * The catalog comes from the existing `useSubjects` query and its cache, so the
+ * level filtering and the cache key are the same ones the grid already uses.
+ * (The catalog has no department column, so level plus semester is the whole
+ * filter the data supports; the brief's "level and department" narrows to that.)
+ */
+export function SubjectOverridesPanel() {
+  const t = useTranslations("subjects.overrides");
+  const locale = useLocale();
+  const { userLevel } = useUserAcademic();
+  // The all-levels catalog is the one the grid already caches; the picker
+  // narrows it to the student's level, which is the whole filter the catalog
+  // supports (subjects carry no department column).
+  const { subjects: catalog, loading: catalogLoading } = useSubjects({
+    allLevels: true,
+  });
+  const {
+    added,
+    hidden,
+    bySubject,
+    effectiveSubjects,
+    addSubject,
+    undo,
+    isSaving,
+    isError,
+  } = useSubjectOverrides();
+
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [tag, setTag] = useState<SubjectOverrideTag>("elective");
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  const displayName = (subject: Subject) =>
+    locale === "en" && subject.name_en ? subject.name_en : subject.name;
+
+  const nameById = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const row of effectiveSubjects) {
+      map.set(row.subject_id, locale === "en" && row.name_en ? row.name_en : row.name);
+    }
+    for (const subject of catalog) {
+      if (!map.has(subject.id)) map.set(subject.id, displayName(subject));
+    }
+    return map;
+    // displayName is derived from locale only; the maps rebuild with it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [effectiveSubjects, catalog, locale]);
+
+  const hiddenSubjects = hidden.map((row) => ({
+    row,
+    name: nameById.get(row.subject_id) ?? t("unknownSubject"),
+  }));
+
+  const addedSubjects = added.map((row) => ({
+    row,
+    name: nameById.get(row.subject_id) ?? t("unknownSubject"),
+  }));
+
+  const candidates = useMemo(() => {
+    const term = new Set(effectiveSubjects.map((row) => row.subject_id));
+    const needle = query.trim().toLowerCase();
+    return catalog
+      .filter((subject) => !term.has(subject.id))
+      .filter(
+        (subject) => subject.level === null || subject.level === userLevel,
+      )
+      .filter((subject) => {
+        if (!needle) return true;
+        const name = subject.name.toLowerCase();
+        const nameEn = (subject.name_en ?? "").toLowerCase();
+        return name.includes(needle) || nameEn.includes(needle);
+      });
+  }, [catalog, effectiveSubjects, query, userLevel]);
+
+  const closeDialog = () => {
+    setDialogOpen(false);
+    setQuery("");
+    setSelectedId(null);
+    setTag("elective");
+  };
+
+  const submit = async () => {
+    if (!selectedId) return;
+    await addSubject(selectedId, tag);
+    closeDialog();
+  };
+
+  return (
+    <section
+      aria-labelledby="subjects-overrides-heading"
+      className="modern-card p-6 sm:p-8 space-y-5"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2
+            id="subjects-overrides-heading"
+            className="text-lg font-black text-slate-900 dark:text-white"
+          >
+            {t("heading")}
+          </h2>
+          <p className="text-sm text-slate-600 dark:text-slate-400">
+            {t("description")}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setDialogOpen(true)}
+          aria-label={t("addAction")}
+          className="inline-flex items-center gap-2 rounded-2xl bg-brand-blue px-4 py-2.5 text-sm font-bold text-white outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2"
+        >
+          <Plus className="h-4 w-4" aria-hidden="true" />
+          {t("addAction")}
+        </button>
+      </div>
+
+      {isError ? (
+        <p role="status" className="text-sm font-bold text-rose-600 dark:text-rose-400">
+          {t("error")}
+        </p>
+      ) : null}
+
+      {addedSubjects.length > 0 ? (
+        <div>
+          <h3 className="text-xs font-black uppercase tracking-[0.2em] text-slate-400">
+            {t("addedHeading")}
+          </h3>
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {addedSubjects.map(({ row, name }) => (
+              <li
+                key={row.id}
+                className="inline-flex items-center gap-2 rounded-full border border-brand-blue/30 bg-brand-blue/5 px-3 py-1.5 text-sm font-bold text-slate-800 dark:text-slate-100"
+              >
+                <span>{name}</span>
+                {row.tag ? (
+                  <span className="rounded-full bg-brand-blue px-2 py-0.5 text-[11px] font-black uppercase tracking-wide text-white">
+                    {t(`tags.${row.tag}`)}
+                  </span>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={() => undo("add", row.subject_id)}
+                  disabled={isSaving}
+                  aria-label={t("removeAdded", { name })}
+                  className="rounded-full p-1 outline-hidden hover:bg-brand-blue/10 focus-visible:ring-2 focus-visible:ring-brand-blue"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      {hiddenSubjects.length > 0 ? (
+        <div>
+          <h3 className="text-xs font-black uppercase tracking-[0.2em] text-slate-400">
+            {t("hiddenHeading")}
+          </h3>
+          <ul className="mt-3 space-y-2">
+            {hiddenSubjects.map(({ row, name }) => (
+              <li
+                key={row.id}
+                className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 px-3 py-2 text-sm font-bold text-slate-700 dark:border-white/10 dark:text-slate-200"
+              >
+                <span>{name}</span>
+                <button
+                  type="button"
+                  onClick={() => undo("hide", row.subject_id)}
+                  disabled={isSaving}
+                  aria-label={t("restoreHidden", { name })}
+                  className="inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-black uppercase tracking-wide text-brand-blue outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                  {t("restoreAction")}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      {dialogOpen ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="add-subject-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4"
+          onKeyDown={(event) => {
+            if (event.key === "Escape") closeDialog();
+          }}
+        >
+          <div className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl dark:bg-slate-900">
+            <h3
+              id="add-subject-title"
+              className="text-lg font-black text-slate-900 dark:text-white"
+            >
+              {t("dialog.title")}
+            </h3>
+            <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+              {t("dialog.description")}
+            </p>
+
+            <label
+              htmlFor="add-subject-search"
+              className="mt-4 block text-xs font-black uppercase tracking-[0.2em] text-slate-400"
+            >
+              {t("dialog.searchLabel")}
+            </label>
+            <input
+              id="add-subject-search"
+              ref={searchRef}
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={t("dialog.searchPlaceholder")}
+              className="mt-2 w-full rounded-2xl border border-slate-200 px-3 py-2 text-sm outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue dark:border-white/10 dark:bg-slate-800"
+            />
+
+            <div className="mt-4 max-h-64 overflow-y-auto rounded-2xl border border-slate-200 dark:border-white/10">
+              {catalogLoading ? (
+                <p role="status" className="p-4 text-sm text-slate-500">
+                  {t("dialog.loading")}
+                </p>
+              ) : catalog.length === 0 ? (
+                <p role="status" className="p-4 text-sm text-slate-500">
+                  {t("dialog.emptyCatalog")}
+                </p>
+              ) : candidates.length === 0 ? (
+                <p role="status" className="p-4 text-sm text-slate-500">
+                  {t("dialog.noResults")}
+                </p>
+              ) : (
+                <ul role="listbox" aria-label={t("dialog.listLabel")} className="divide-y divide-slate-100 dark:divide-white/5">
+                  {candidates.map((subject) => {
+                    const selected = subject.id === selectedId;
+                    return (
+                      <li key={subject.id}>
+                        <button
+                          type="button"
+                          role="option"
+                          aria-selected={selected}
+                          onClick={() => setSelectedId(subject.id)}
+                          className={`w-full px-4 py-3 text-start text-sm font-bold outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue ${
+                            selected
+                              ? "bg-brand-blue/10 text-brand-blue"
+                              : "text-slate-700 dark:text-slate-200"
+                          }`}
+                        >
+                          {displayName(subject)}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+
+            <fieldset className="mt-4">
+              <legend className="text-xs font-black uppercase tracking-[0.2em] text-slate-400">
+                {t("dialog.tagLabel")}
+              </legend>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {TAGS.map((value) => (
+                  <label
+                    key={value}
+                    className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-3 py-1.5 text-sm font-bold text-slate-700 dark:border-white/10 dark:text-slate-200"
+                  >
+                    <input
+                      type="radio"
+                      name="subject-override-tag"
+                      value={value}
+                      checked={tag === value}
+                      onChange={() => setTag(value)}
+                      className="outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue"
+                    />
+                    {t(`tags.${value}`)}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+
+            <div className="mt-6 flex flex-wrap justify-end gap-3">
+              <button
+                type="button"
+                onClick={closeDialog}
+                className="rounded-2xl border border-slate-200 px-4 py-2.5 text-sm font-bold text-slate-700 outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue dark:border-white/10 dark:text-slate-200"
+              >
+                {t("dialog.cancel")}
+              </button>
+              <button
+                type="button"
+                onClick={submit}
+                disabled={!selectedId || isSaving}
+                className="rounded-2xl bg-brand-blue px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50 outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue"
+              >
+                {t("dialog.confirm")}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {bySubject.size === 0 && !catalogLoading && !isError ? (
+        <p className="text-sm text-slate-500 dark:text-slate-400">
+          {t("noOverrides")}
+        </p>
+      ) : null}
+    </section>
+  );
+}
