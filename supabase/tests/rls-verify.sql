@@ -1036,6 +1036,96 @@ BEGIN;
     RAISE NOTICE '3.13 PASS: no SECURITY DEFINER function in public is executable by anon';
   END
   $t313$;
+  -- 3.14 PostgREST-exposed helpers must not be anon-executable --------------
+  -- 3.13 only sweeps SECURITY DEFINER functions. The two analytics helpers are
+  -- invoker-rights, so they slip past it while the baseline still carries
+  -- explicit `anon` grants on them (20261031000000_baseline.sql:4546, 4552).
+  -- trw_redeem_access_code is SECURITY DEFINER and 3.13 covers its anon grant,
+  -- but it is pinned here explicitly anyway: 20261216140733 revoked only
+  -- `public` on it, and on an environment where the baseline `anon` grant
+  -- (line 4633) was never removed by 20261130120000 that grant survives. A
+  -- revoke that names only `public` does not remove a grant that names `anon`
+  -- explicitly, and PUBLIC reaches anon as well, so the grant state has to be
+  -- checked from the catalog, per role, including the expected grants 3.13
+  -- never asserts (postgres/service_role on all three, authenticated on the
+  -- redeem-code RPC only).
+  -- Deliberately NOT verifying by calling any of them: a live grant would
+  -- execute, and these helpers delete rows. Read has_function_privilege against
+  -- the function oid instead, which is catalog-only.
+  DO $t314$
+  DECLARE
+    v_fn        record;
+    v_found     integer := 0;
+    v_offenders text := '';
+    v_missing   text := '';
+    v_anon      boolean;
+    v_pg        boolean;
+    v_service   boolean;
+    v_auth      boolean;
+    v_auth_want boolean;
+  BEGIN
+    FOR v_fn IN
+      SELECT p.oid,
+             format('%I.%I(%s)', n.nspname, p.proname,
+                    pg_get_function_identity_arguments(p.oid)) AS label,
+             p.proname
+        FROM pg_proc p
+        JOIN pg_namespace n ON n.oid = p.pronamespace
+       WHERE n.nspname = 'public'
+         AND p.proname IN ('delete_all_analytics',
+                           'delete_old_analytics',
+                           'trw_redeem_access_code')
+    LOOP
+      v_found := v_found + 1;
+      -- authenticated is granted on the redeem-code RPC only; nothing in the
+      -- app calls the analytics helpers as a signed-in user.
+      v_auth_want := (v_fn.proname = 'trw_redeem_access_code');
+
+      v_anon    := has_function_privilege('anon', v_fn.oid, 'EXECUTE');
+      v_pg      := has_function_privilege('postgres', v_fn.oid, 'EXECUTE');
+      v_service := has_function_privilege('service_role', v_fn.oid, 'EXECUTE');
+      v_auth    := has_function_privilege('authenticated', v_fn.oid, 'EXECUTE');
+
+      IF v_anon THEN
+        v_offenders := v_offenders || v_fn.label || ' (anon) ';
+      END IF;
+      IF NOT v_pg THEN
+        v_missing := v_missing || v_fn.label || ' (postgres) ';
+      END IF;
+      IF NOT v_service THEN
+        v_missing := v_missing || v_fn.label || ' (service_role) ';
+      END IF;
+      IF v_auth <> v_auth_want THEN
+        IF v_auth_want THEN
+          v_missing := v_missing || v_fn.label || ' (authenticated) ';
+        ELSE
+          v_offenders := v_offenders || v_fn.label || ' (authenticated) ';
+        END IF;
+      END IF;
+    END LOOP;
+
+    -- A dropped/renamed helper must fail loudly, not pass by never matching.
+    IF v_found <> 3 THEN
+      RAISE EXCEPTION
+        'RLS VERIFY FAILED: expected 3 helper functions (delete_all_analytics, delete_old_analytics, trw_redeem_access_code) in schema public, found %',
+        v_found;
+    END IF;
+
+    IF v_offenders <> '' THEN
+      RAISE EXCEPTION
+        'RLS VERIFY FAILED: helper function(s) executable by a role that should not have EXECUTE, revoke it in a migration: %',
+        v_offenders;
+    END IF;
+
+    IF v_missing <> '' THEN
+      RAISE EXCEPTION
+        'RLS VERIFY FAILED: helper function(s) missing an expected EXECUTE grant: %',
+        v_missing;
+    END IF;
+
+    RAISE NOTICE '3.14 PASS: anon holds no EXECUTE on delete_all_analytics, delete_old_analytics or trw_redeem_access_code; postgres + service_role hold it on all three, authenticated on trw_redeem_access_code only';
+  END
+  $t314$;
 
 ROLLBACK;
 
