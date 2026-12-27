@@ -22,6 +22,11 @@
 --              read, including the two sponsor tables specs 072 / 073 add.
 --              Without it a policy granted TO public passes the harness
 --              unnoticed.
+--              3.13 sweeps SECURITY DEFINER functions in public for
+--              anon-executable ones (trigger functions exempt).
+--   Section 4  student_subject_overrides (#528): forced RLS, one policy per
+--              operation, explicit anon revoke, unique term key, own-row
+--              scope against a second account, and anonymous blackout.
 --
 -- WHERE THE TABLES COME FROM
 --   Section 1 discovers every table dynamically from pg_catalog; nothing is
@@ -1094,18 +1099,14 @@ END
 $t40$;
 
 -- Fixtures: two cohort subjects for level 2 / semester 1, one subject outside
--- that cohort, and a declared term on both harness accounts. Inserted as the
--- connecting role so RLS on subjects/profiles is not in the way.
+-- that cohort. Inserted as the connecting role so RLS on subjects is not in
+-- the way.
 INSERT INTO public.subjects (id, name, name_en, level, semester, show_on_home, status)
 VALUES
   ('00000000-0000-0000-0000-0000000000e1', 'RLS harness cohort one', 'Harness cohort one', 2, 1, true, 'approved'),
   ('00000000-0000-0000-0000-0000000000e2', 'RLS harness cohort two', 'Harness cohort two', 2, 1, true, 'approved'),
   ('00000000-0000-0000-0000-0000000000e3', 'RLS harness summer course', 'Harness summer course', 3, 1, true, 'approved')
 ON CONFLICT (id) DO NOTHING;
-
-UPDATE public.profiles SET level = 2, semester = 1
- WHERE id IN ('00000000-0000-0000-0000-0000000000a1',
-              '00000000-0000-0000-0000-0000000000a2');
 
 -- 4b and 4c: student A writes their own deviations and cannot write B's; the
 -- unique key rejects the duplicate.
