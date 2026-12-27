@@ -16,6 +16,7 @@ Installers, portable builds, and update manifests for each tagged version are pu
 - Tenants: BIS X tenant registry entry in `tenants/` (#412)
 - Web: "My numbers" progress section on the profile page (#500)
 - DB: `student_subject_overrides` — one row per student, subject and term for a subject added outside the cohort catalog (tagged summer, elective or retake) or a cohort subject hidden for that term only (#528)
+- Web: one derived definition of a student's effective subject list — `student_effective_subjects()` (cohort defaults + term adds - term hides) now feeds the home feed and the profile "My numbers" subjects tile (#529)
 
 ### Changed
 

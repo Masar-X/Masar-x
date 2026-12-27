@@ -11,7 +11,14 @@ const { hookState } = vi.hoisted(() => ({
     data: null as MyNumbersFixture | null,
     isLoading: false,
     isError: false,
-    subjects: [] as Array<{ id: string; name: string }>,
+    subjects: [] as Array<{
+      subject_id: string;
+      name: string;
+      name_en: string | null;
+      show_on_home: boolean;
+      source: "cohort" | "added";
+      tag: string | null;
+    }>,
     subjectsLoading: false,
     lectureCounts: {} as Record<string, number>,
     lectureCountsLoading: false,
@@ -26,10 +33,13 @@ vi.mock("@/hooks/useMyNumbers", () => ({
     isError: hookState.isError,
   }),
 }));
-vi.mock("@/hooks/useSubjects", () => ({
-  useSubjects: () => ({
+// #529: the tile reads the derived effective-subject list, not the raw
+// level+semester catalog query.
+vi.mock("@/hooks/useEffectiveSubjects", () => ({
+  useEffectiveSubjects: () => ({
     subjects: hookState.subjects,
     loading: hookState.subjectsLoading,
+    isError: false,
   }),
 }));
 vi.mock("@/hooks/useSubjectLectureCounts", () => ({
@@ -44,6 +54,26 @@ vi.mock("next-intl", () => nextIntlMockFactory());
 import { MyNumbersSection } from "../MyNumbersSection";
 
 const DAY_MS = 86_400_000;
+
+function effectiveSubject(
+  subject_id: string,
+  name: string,
+  overrides: Partial<{
+    show_on_home: boolean;
+    source: "cohort" | "added";
+    tag: string | null;
+  }> = {},
+) {
+  return {
+    subject_id,
+    name,
+    name_en: name,
+    show_on_home: true,
+    source: "cohort" as const,
+    tag: null,
+    ...overrides,
+  };
+}
 
 function fixtureData(): MyNumbersFixture {
   const now = Date.now();
@@ -88,10 +118,10 @@ beforeEach(() => {
   hookState.isLoading = false;
   hookState.isError = false;
   hookState.subjects = [
-    { id: "s-1", name: "Math" },
-    { id: "s-2", name: "Science" },
-    { id: "s-3", name: "History" },
-    { id: "s-4", name: "Art" },
+    effectiveSubject("s-1", "Math"),
+    effectiveSubject("s-2", "Science"),
+    effectiveSubject("s-3", "History"),
+    effectiveSubject("s-4", "Art"),
   ];
   hookState.lectureCounts = { Math: 10, Science: 2 };
   hookState.subjectsLoading = false;
@@ -123,9 +153,9 @@ describe("MyNumbersSection (#500, spec 074)", () => {
 
   it("scopes the subjects tile to the term catalog and keeps out-of-term subjects visible (#516)", () => {
     hookState.subjects = [
-      { id: "s-1", name: "Math" },
-      { id: "s-3", name: "History" },
-      { id: "s-4", name: "Art" },
+      effectiveSubject("s-1", "Math"),
+      effectiveSubject("s-3", "History"),
+      effectiveSubject("s-4", "Art"),
     ];
     render(<MyNumbersSection />);
     // Attempted = Math + Science; only Math is in this term's catalog.
@@ -158,6 +188,26 @@ describe("MyNumbersSection (#500, spec 074)", () => {
     // A student with a declared term always has a catalog, so an empty one
     // means the read failed: dash rather than "0 of 0 this term".
     expect(screen.queryByText(/subjectsThisTerm/)).toBeNull();
+    expect(screen.queryByText(/subjectsOutsideTerm/)).toBeNull();
+  });
+
+  it("counts the rows the effective-subject read returns, adds included (#529)", () => {
+    // The tile's denominator IS the view's row count: two cohort subjects plus
+    // one the student added for this term, minus none hidden.
+    hookState.subjects = [
+      effectiveSubject("s-1", "Math"),
+      effectiveSubject("s-2", "Science"),
+      effectiveSubject("s-9", "Summer course", {
+        source: "added",
+        tag: "summer",
+      }),
+    ];
+    render(<MyNumbersSection />);
+    // Attempted = Math + Science, both in the list.
+    expect(screen.getByText("2")).toBeInTheDocument();
+    expect(
+      screen.getByText('profile.myNumbers.subjectsThisTerm {"count":3}'),
+    ).toBeInTheDocument();
     expect(screen.queryByText(/subjectsOutsideTerm/)).toBeNull();
   });
 

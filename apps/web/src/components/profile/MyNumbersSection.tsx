@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { useTranslations } from "next-intl";
-import { useSubjects } from "@/hooks/useSubjects";
+import { useEffectiveSubjects } from "@/hooks/useEffectiveSubjects";
 import useMyNumbers from "@/hooks/useMyNumbers";
 import useSubjectLectureCounts from "@/hooks/useSubjectLectureCounts";
 import {
@@ -55,8 +55,8 @@ function StatTile({
  * ratio, and the four-week trend. Visuals follow the ActivityLogSection tile
  * conventions (T-011b split).
  *
- * Data comes from user-scoped hooks (#421 keys) plus the shared useSubjects
- * cache; aggregation is memoized (spec 063). Loading and error render
+ * Data comes from user-scoped hooks (#421 keys) plus the effective-subject
+ * read (#529); aggregation is memoized (spec 063). Loading and error render
  * em-dash placeholders — the sibling sections have no spinners, and the page
  * already gates on authLoading. The two reads fail separately (#518): the
  * attempts read gates the exam and subjects tiles, while the lecture-count
@@ -68,11 +68,15 @@ function StatTile({
 export function MyNumbersSection() {
   const t = useTranslations("profile");
   const { data, isLoading, isError } = useMyNumbers();
-  const { subjects, loading: subjectsLoading } = useSubjects();
+  // #529: the tile reads the same derived list every other surface reads —
+  // cohort defaults + this term's adds - this term's hides — instead of
+  // re-deriving it from a level+semester catalog query.
+  const { subjects: effectiveSubjects, loading: subjectsLoading } =
+    useEffectiveSubjects();
 
   const catalogNames = useMemo(
-    () => subjects.map((subject) => subject.name),
-    [subjects],
+    () => effectiveSubjects.map((subject) => subject.name),
+    [effectiveSubjects],
   );
   // #521 follow-up: the subjects tile is only meaningful against a catalog
   // that has settled. While the catalog read is in flight, or when it comes
@@ -165,7 +169,7 @@ export function MyNumbersSection() {
               hint={
                 catalogPending || catalogUnavailable
                   ? undefined
-                  : t("myNumbers.subjectsThisTerm", { count: subjects.length }) +
+                  : t("myNumbers.subjectsThisTerm", { count: catalogNames.length }) +
                     (outsideTerm.length > 0
                       ? " · " +
                         t("myNumbers.subjectsOutsideTerm", {

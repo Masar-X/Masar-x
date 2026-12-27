@@ -37,6 +37,20 @@ export interface WeekBucket {
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
 
+/**
+ * Academic year a date falls in (#529), as the starting calendar year of that
+ * academic year: 2026 means 2026/2027. The academic year starts in September,
+ * so January–August belong to the year that began the previous September. The
+ * database stores the same label on a term-scoped subject override, and the
+ * two must agree or an override lands in a term nobody reads.
+ */
+export const ACADEMIC_YEAR_START_MONTH = 9;
+
+export function academicYearOf(date: Date = new Date()): number {
+  const year = date.getFullYear();
+  return date.getMonth() + 1 >= ACADEMIC_YEAR_START_MONTH ? year : year - 1;
+}
+
 /** Percent for one attempt, or null when it carries no scorable total. */
 function attemptPercent(attempt: AttemptInput): number | null {
   if (attempt.total_questions <= 0) return null;
