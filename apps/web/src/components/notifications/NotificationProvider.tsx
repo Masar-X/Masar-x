@@ -9,6 +9,7 @@ import {
 } from "react";
 import { getLogoPath } from "../DynamicLogo";
 import { registerServiceWorker } from "@/lib/sw-register";
+import { useAuth } from "@/contexts/AuthContext";
 import { useTranslations } from "next-intl";
 
 interface NotificationContextType {
@@ -40,6 +41,10 @@ interface NotificationProviderProps {
 
 export function NotificationProvider({ children }: NotificationProviderProps) {
   const t = useTranslations("notifications");
+  const { user } = useAuth();
+  // Only the identity matters: reallocating the user object on token
+  // refresh must not restart the prompt deferral timer.
+  const userId = user?.id ?? null;
   const [permission, setPermission] =
     useState<NotificationPermission>("default");
   const [showPrompt, setShowPrompt] = useState(false);
@@ -53,6 +58,13 @@ export function NotificationProvider({ children }: NotificationProviderProps) {
     if (isSupported) {
       setPermission(Notification.permission);
 
+      // #545: the prompt is for signed-in students only — guests have no
+      // account to tie notifications to, so never ask them for permission.
+      if (!userId) {
+        setShowPrompt(false);
+        return;
+      }
+
       const hasDismissed = localStorage.getItem(
         "notification-prompt-dismissed",
       );
@@ -62,7 +74,7 @@ export function NotificationProvider({ children }: NotificationProviderProps) {
         return () => clearTimeout(timeoutId);
       }
     }
-  }, [isSupported]);
+  }, [isSupported, userId]);
 
   // Register the Service Worker once on mount. Centralized here so
   // every user gets the PWA cache, not just users who granted
