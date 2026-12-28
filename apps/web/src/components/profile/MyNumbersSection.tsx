@@ -72,7 +72,11 @@ function StatTile({
  * useUserAcademic. A failed read dashes the tile with no in-term /
  * outside-term hint (we cannot know either list), while a student with no
  * declared term gets a stated "no level or semester declared yet" hint — not
- * a bare dash, not a 0 count.
+ * a bare dash, not a 0 count. The academic profile read is checked the same
+ * way: useUserAcademic returns fetchFailed, and a failed read leaves academic
+ * at its null defaults, so reading only the nulls would name a missing term
+ * the student may well have declared. A failed profile read dashes the tile
+ * with no hint.
  */
 export function MyNumbersSection() {
   const t = useTranslations("profile");
@@ -85,7 +89,14 @@ export function MyNumbersSection() {
   // #531: the academic profile is the source that knows whether a term is
   // declared at all — an empty catalog is legitimate (not a failure) for the
   // student who has not declared one.
-  const { academic, loading: academicLoading } = useUserAcademic();
+  const {
+    academic,
+    loading: academicLoading,
+    // #531: a failed profile read leaves `academic` at its null defaults, so
+    // the hook's own failure flag is the only thing that separates "unknown"
+    // from "no term declared".
+    fetchFailed: academicFetchFailed,
+  } = useUserAcademic();
 
   const catalogNames = useMemo(
     () => subjects.map((subject) => subject.name),
@@ -96,10 +107,14 @@ export function MyNumbersSection() {
   const catalogPending = academicLoading || subjectsLoading;
   // A failed read: the query's own error, not an inference from [].
   const catalogFailed = !catalogPending && catalogError;
+  // A failed profile read is not an undeclared term: dash it rather than name
+  // a missing term the student may have declared.
+  const academicFailed = !catalogPending && academicFetchFailed;
   const termDeclared = academic.level !== null && academic.semester !== null;
   // No declared term is a legitimate empty catalog, and it gets a stated
   // state rather than a bare dash (or a misleading 0 count).
-  const noTermDeclared = !catalogPending && !catalogFailed && !termDeclared;
+  const noTermDeclared =
+    !catalogPending && !catalogFailed && !academicFailed && !termDeclared;
   // #521: a declared term that settles an empty catalog still dashes — with
   // no failure to point at, "0 of 0 this term" would read as a real coverage
   // result.
@@ -108,7 +123,7 @@ export function MyNumbersSection() {
     !catalogFailed &&
     termDeclared &&
     catalogNames.length === 0;
-  const catalogUnavailable = catalogFailed || catalogEmpty;
+  const catalogUnavailable = catalogFailed || academicFailed || catalogEmpty;
   const lectureCounts = useSubjectLectureCounts(catalogNames);
 
   const attempts = useMemo(() => data?.attempts ?? [], [data]);

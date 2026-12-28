@@ -16,6 +16,7 @@ const { hookState } = vi.hoisted(() => ({
     subjectsError: false,
     academic: { level: 1 as number | null, semester: 1 as number | null },
     academicLoading: false,
+    academicFetchFailed: false,
     lectureCounts: {} as Record<string, number>,
     lectureCountsLoading: false,
     lectureCountsError: false,
@@ -41,6 +42,8 @@ vi.mock("@/hooks/useUserAcademic", () => ({
   useUserAcademic: () => ({
     academic: hookState.academic,
     loading: hookState.academicLoading,
+    // #531: a failed profile read reports itself, not just null academic fields.
+    fetchFailed: hookState.academicFetchFailed,
   }),
 }));
 vi.mock("@/hooks/useSubjectLectureCounts", () => ({
@@ -116,6 +119,7 @@ beforeEach(() => {
   hookState.subjectsError = false;
   hookState.academic = { level: 1, semester: 1 };
   hookState.academicLoading = false;
+  hookState.academicFetchFailed = false;
   hookState.lectureCountsLoading = false;
   hookState.lectureCountsError = false;
 });
@@ -218,6 +222,20 @@ describe("MyNumbersSection (#500, spec 074)", () => {
     expect(subjectsTile().getByText("—")).toBeInTheDocument();
     expect(screen.queryByText(/subjectsThisTerm/)).toBeNull();
     expect(screen.queryByText(/subjectsOutsideTerm/)).toBeNull();
+  });
+
+  it("dashes the subjects tile when the academic profile read fails (#531)", () => {
+    hookState.subjects = [];
+    // The hook leaves `academic` at its null defaults when the read fails.
+    hookState.academic = { level: null, semester: null };
+    hookState.academicFetchFailed = true;
+    render(<MyNumbersSection />);
+    // Unknown is not "not declared": dash, and never claim a missing term.
+    expect(subjectsTile().getByText("—")).toBeInTheDocument();
+    expect(
+      screen.queryByText("profile.myNumbers.noTermDeclared"),
+    ).toBeNull();
+    expect(screen.queryByText(/subjectsThisTerm/)).toBeNull();
   });
 
   it("states that no term is declared for a student without level or semester (#531)", () => {
