@@ -58,9 +58,16 @@ comment on column public.student_subject_overrides.tag is
 alter table public.student_subject_overrides enable row level security;
 alter table public.student_subject_overrides force row level security;
 
--- Explicit revokes: Postgres grants nothing on tables to anon by default, but
--- the baseline sets default privileges for anon on new tables in schema public,
--- so a table that only revokes from `public` would still be readable by anon.
+-- Explicit revokes: the baseline grants its anon privileges object by object
+-- and has no ALTER DEFAULT PRIVILEGES, so this table would inherit nothing for
+-- anon. The revoke is written anyway, and names both `public` and `anon`, so
+-- the intended posture lives in the migration itself and a later default
+-- privilege change cannot widen it silently.
+--
+-- service_role is deliberately not granted: the two service-role consumers on
+-- main (api/admin/metrics, api/health/db) touch neither subjects nor this
+-- table, and the subjects surfaces read as `authenticated`. Granting it would
+-- add surplus privilege of the kind #532 exists to remove.
 revoke all on table public.student_subject_overrides from public, anon;
 grant select, insert, update, delete on table public.student_subject_overrides to authenticated;
 
