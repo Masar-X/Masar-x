@@ -115,7 +115,7 @@ export function UserMenu({
       );
     }
     return (
-      <div className="flex items-center gap-1 xl:gap-2 shrink-0">
+      <div className="flex w-full items-center justify-center gap-1 px-1">
         {!isAdminLoading && isAdmin && (
           <button
             onClick={() => handleNavigate("admin-dashboard")}
@@ -165,22 +165,21 @@ export function UserMenu({
   }
 
   return (
-    <div className="flex items-center gap-1 xl:gap-2 shrink-0">
-      <button
-        onClick={() => handleNavigate("login")}
-        className="inline-flex items-center gap-1.5 px-2.5 xl:px-3 py-2 rounded-lg text-sm font-semibold whitespace-nowrap text-slate-700 dark:text-slate-200 hover:bg-slate-100/70 dark:hover:bg-white/5 transition-colors"
-        type="button"
-      >
-        <LogIn className="w-4 h-4 shrink-0" />
-        <span>{tNav("login")}</span>
-      </button>
+    <div className="flex w-full items-center justify-center gap-1 px-1">
       <button
         onClick={() => handleNavigate("signup")}
-        className="inline-flex items-center gap-1.5 px-2.5 xl:px-3 py-2 rounded-lg text-sm font-bold whitespace-nowrap bg-brand-blue text-white hover:opacity-90 transition-opacity"
+        className="inline-flex w-full items-center justify-center gap-1.5 px-3 py-2 rounded-lg text-sm font-bold whitespace-nowrap bg-brand-blue text-white hover:opacity-90 transition-opacity"
         type="button"
       >
         <UserPlus className="w-4 h-4 shrink-0" />
         <span>{tNav("signup")}</span>
+      </button>
+      <button
+        onClick={() => handleNavigate("login")}
+        className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg px-3 py-1 text-xs font-semibold whitespace-nowrap text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100/70 dark:hover:bg-white/5 transition-colors"
+        type="button"
+      >
+        <span>{tNav("login")}</span>
       </button>
     </div>
   );
