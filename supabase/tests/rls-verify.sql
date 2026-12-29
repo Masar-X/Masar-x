@@ -1365,23 +1365,36 @@ SELECT set_config(
 DO $t51$
 DECLARE
   v_names text[];
+  v_expected text[];
 BEGIN
-  -- 5a: no overrides yet, so the list is the cohort: both level-2 semester-1
-  -- subjects, neither the level-3 subject nor the semester-2 one.
+  -- 5a: no overrides yet, so the list is the cohort and nothing else. The
+  -- replay database ships the real catalog, so the cohort is whatever the
+  -- subjects table holds for the student's level and semester — the
+  -- expectation is read from the catalog with the same rule the function
+  -- documents (level match or no level; semester match or no semester), not
+  -- assumed to be empty.
+  SELECT array_agg(name ORDER BY name) INTO v_expected
+    FROM public.subjects
+   WHERE (level = 2 OR level IS NULL)
+     AND (semester = 1 OR semester IS NULL);
+
   SELECT array_agg(name ORDER BY name) INTO v_names
     FROM public.student_effective_subjects(2026, 1);
 
-  IF v_names IS DISTINCT FROM ARRAY['RLS harness cohort one', 'RLS harness cohort two'] THEN
-    RAISE EXCEPTION '5a FAIL: expected the two cohort subjects with no overrides, got %', v_names;
+  IF v_names IS DISTINCT FROM v_expected THEN
+    RAISE EXCEPTION '5a FAIL: expected exactly the level-2 semester-1 cohort catalog (% subject(s)), got %',
+      coalesce(array_length(v_expected, 1), 0), v_names;
   END IF;
 
-  RAISE NOTICE '5a PASS: a term with no overrides returns exactly the cohort defaults';
+  RAISE NOTICE '5a PASS: a term with no overrides returns exactly the cohort defaults (% subject(s))',
+    coalesce(array_length(v_expected, 1), 0);
 END
 $t51$;
 
 DO $t52$
 DECLARE
   v_names text[];
+  v_expected text[];
   v_sources text[];
 BEGIN
   INSERT INTO public.student_subject_overrides
@@ -1390,11 +1403,23 @@ BEGIN
     ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000e3', 2026, 1, 'add', 'summer'),
     ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000e2', 2026, 1, 'hide', NULL);
 
-  -- 5b: the add appears (outside the cohort catalog) and the hide disappears.
+  -- 5b: the add appears (outside the cohort catalog) and the hide disappears,
+  -- against the same catalog-derived cohort 5a used.
+  SELECT array_agg(name ORDER BY name) INTO v_expected
+    FROM (
+      SELECT s.name
+        FROM public.subjects s
+       WHERE (s.level = 2 OR s.level IS NULL)
+         AND (s.semester = 1 OR s.semester IS NULL)
+         AND s.id <> '00000000-0000-0000-0000-0000000000e2'
+      UNION
+      SELECT 'RLS harness summer course'
+    ) expected;
+
   SELECT array_agg(name ORDER BY name) INTO v_names
     FROM public.student_effective_subjects(2026, 1);
 
-  IF v_names IS DISTINCT FROM ARRAY['RLS harness cohort one', 'RLS harness summer course'] THEN
+  IF v_names IS DISTINCT FROM v_expected THEN
     RAISE EXCEPTION '5b FAIL: expected the hide to remove cohort two and the add to bring the summer course, got %', v_names;
   END IF;
 
@@ -1411,12 +1436,19 @@ $t52$;
 DO $t53$
 DECLARE
   v_names text[];
+  v_expected text[];
 BEGIN
-  -- 5c: the next term is untouched by this term's deviations.
+  -- 5c: the next term is untouched by this term's deviations — it is the
+  -- cohort catalog again, add and hide both gone.
+  SELECT array_agg(name ORDER BY name) INTO v_expected
+    FROM public.subjects
+   WHERE (level = 2 OR level IS NULL)
+     AND (semester = 1 OR semester IS NULL);
+
   SELECT array_agg(name ORDER BY name) INTO v_names
     FROM public.student_effective_subjects(2027, 1);
 
-  IF v_names IS DISTINCT FROM ARRAY['RLS harness cohort one', 'RLS harness cohort two'] THEN
+  IF v_names IS DISTINCT FROM v_expected THEN
     RAISE EXCEPTION '5c FAIL: overrides leaked into another term, got %', v_names;
   END IF;
 
@@ -1436,11 +1468,17 @@ SELECT set_config(
 DO $t54$
 DECLARE
   v_names text[];
+  v_expected text[];
 BEGIN
+  SELECT array_agg(name ORDER BY name) INTO v_expected
+    FROM public.subjects
+   WHERE (level = 2 OR level IS NULL)
+     AND (semester = 1 OR semester IS NULL);
+
   SELECT array_agg(name ORDER BY name) INTO v_names
     FROM public.student_effective_subjects(2026, 1);
 
-  IF v_names IS DISTINCT FROM ARRAY['RLS harness cohort one', 'RLS harness cohort two'] THEN
+  IF v_names IS DISTINCT FROM v_expected THEN
     RAISE EXCEPTION '5d FAIL: expected the second account''s own cohort only, got %', v_names;
   END IF;
 
