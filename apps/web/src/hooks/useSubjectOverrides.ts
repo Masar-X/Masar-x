@@ -34,6 +34,7 @@ export function useSubjectOverrides() {
     isError: effectiveError,
     academicYear,
     semester,
+    refetch: refetchEffective,
   } = useEffectiveSubjects();
 
   const term = useMemo(
@@ -54,6 +55,12 @@ export function useSubjectOverrides() {
       queryClient.invalidateQueries({ queryKey: ["effective-subjects"] }),
     ]);
   }, [queryClient]);
+
+  /** Retry both reads after a failure: the derived list and the overrides. */
+  const refetch = useCallback(
+    () => Promise.all([refetchEffective(), invalidate()]),
+    [refetchEffective, invalidate],
+  );
 
   const addMutation = useMutation({
     mutationFn: (input: { subjectId: string; tag: SubjectOverrideTag }) =>
@@ -128,6 +135,7 @@ export function useSubjectOverrides() {
     addSubject,
     hideSubject,
     undo,
+    refetch,
     isSaving:
       addMutation.isPending ||
       hideMutation.isPending ||
