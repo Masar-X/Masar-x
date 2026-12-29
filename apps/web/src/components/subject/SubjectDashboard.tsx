@@ -63,7 +63,7 @@ export function SubjectDashboard(props: {
 
   return (
     <motion.div
-      initial="hidden"
+      initial={false}
       animate="show"
       variants={{
         hidden: { opacity: 0 },

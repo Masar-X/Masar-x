@@ -92,7 +92,7 @@ export function LectureHero(props: {
               <motion.h1
                 layout
                 key={lectureTitle}
-                initial={{ opacity: 0 }}
+                initial={false}
                 animate={{ opacity: 1 }}
                 className="text-3xl sm:text-5xl lg:text-6xl font-black leading-tight"
               >
@@ -142,7 +142,7 @@ export function LectureHero(props: {
                     <motion.span
                       layout
                       key={addedDateValue}
-                      initial={{ opacity: 0 }}
+                      initial={false}
                       animate={{ opacity: 1 }}
                       className="text-sm font-black text-white"
                     >
