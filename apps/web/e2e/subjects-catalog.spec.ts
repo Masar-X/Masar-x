@@ -113,6 +113,21 @@ test.describe("subjects catalog (signed-in student)", () => {
         : MOCK_SUBJECTS;
       return route.fulfill({ json: rows });
     });
+    // #530: the grid renders the term's derived list (student_effective_subjects)
+    // intersected with the catalog, so the RPC needs an answer here — the
+    // catch-all above returns [] for it, which would render an empty grid.
+    await page.route("**/rest/v1/rpc/student_effective_subjects*", (route) =>
+      route.fulfill({
+        json: MOCK_SUBJECTS.map((subject) => ({
+          subject_id: subject.id,
+          name: subject.name,
+          name_en: subject.name_en,
+          show_on_home: subject.show_on_home,
+          source: "cohort",
+          tag: null,
+        })),
+      }),
+    );
     await seedAuthedSession(page, { baseURL, userId: USER_ID });
 
     await page.goto("/ar/subjects", { waitUntil: "domcontentloaded" });
@@ -120,11 +135,14 @@ test.describe("subjects catalog (signed-in student)", () => {
 
     // Signed-in students skip the show_on_home home filter — the hidden
     // subject is the assertion distinguishing this path from the guest one.
-    await expect(
-      page.getByRole("button", { name: /تشريح|Anatomy/ }).first(),
-    ).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByRole("button", { name: /فسيولوجي|Physiology/ })).toBeVisible();
-    await expect(page.getByRole("button", { name: /علم الأورام|Oncology/ })).toBeVisible();
+    // Assert on the cards themselves: each card also carries a "hide from this
+    // term" button whose label contains the subject name, so a role query by
+    // name matches two elements per subject.
+    const cards = page.locator('main [data-testid="subject-card"]');
+    await expect(cards).toHaveCount(3, { timeout: 15_000 });
+    for (const name of [/تشريح|Anatomy/, /فسيولوجي|Physiology/, /علم الأورام|Oncology/]) {
+      await expect(cards.filter({ hasText: name })).toHaveCount(1);
+    }
 
     // The onboarding gate did NOT bounce (profile was filled).
     await expect(page).not.toHaveURL(/onboarding\/academic/);
