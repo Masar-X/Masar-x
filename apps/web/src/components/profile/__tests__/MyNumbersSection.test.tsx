@@ -16,6 +16,7 @@ const { hookState } = vi.hoisted(() => ({
     subjectsError: false,
     academic: { level: 1 as number | null, semester: 1 as number | null },
     academicLoading: false,
+    academicFetchFailed: false,
     lectureCounts: {} as Record<string, number>,
     lectureCountsLoading: false,
     lectureCountsError: false,
@@ -41,6 +42,8 @@ vi.mock("@/hooks/useUserAcademic", () => ({
   useUserAcademic: () => ({
     academic: hookState.academic,
     loading: hookState.academicLoading,
+    // #531 follow-up: the tile reads the academic read's own failure.
+    fetchFailed: hookState.academicFetchFailed,
   }),
 }));
 vi.mock("@/hooks/useSubjectLectureCounts", () => ({
@@ -116,6 +119,7 @@ beforeEach(() => {
   hookState.subjectsError = false;
   hookState.academic = { level: 1, semester: 1 };
   hookState.academicLoading = false;
+  hookState.academicFetchFailed = false;
   hookState.lectureCountsLoading = false;
   hookState.lectureCountsError = false;
 });
@@ -220,9 +224,41 @@ describe("MyNumbersSection (#500, spec 074)", () => {
     expect(screen.queryByText(/subjectsOutsideTerm/)).toBeNull();
   });
 
-  it("states that no term is declared for a student without level or semester (#531)", () => {
+  it("dashes the subjects tile with no hints when the academic profile read fails (#531)", () => {
+    hookState.subjects = [];
+    // A failed profiles read leaves the academic defaults (nulls) in place.
+    hookState.academic = { level: null, semester: null };
+    hookState.academicFetchFailed = true;
+    render(<MyNumbersSection />);
+    // Unknown term is not "no term declared": dash with no term hint.
+    expect(subjectsTile().getByText("—")).toBeInTheDocument();
+    expect(
+      screen.queryByText("profile.myNumbers.noTermDeclared"),
+    ).toBeNull();
+    expect(screen.queryByText(/subjectsThisTerm/)).toBeNull();
+    expect(screen.queryByText(/subjectsOutsideTerm/)).toBeNull();
+    // The academic failure is scoped to the subjects tile: exams stay live.
+    expect(screen.getByText("77%")).toBeInTheDocument();
+  });
+
+  it("dashes on a failed academic read even when cached level and semester remain (#531)", () => {
+    hookState.subjects = [
+      { id: "s-1", name: "Math" },
+      { id: "s-2", name: "Science" },
+    ];
+    hookState.academic = { level: 1, semester: 1 };
+    hookState.academicFetchFailed = true;
+    render(<MyNumbersSection />);
+    // A refetch failure invalidates the stale academic term "declaration".
+    expect(subjectsTile().getByText("—")).toBeInTheDocument();
+    expect(screen.queryByText(/subjectsThisTerm/)).toBeNull();
+    expect(screen.queryByText(/subjectsOutsideTerm/)).toBeNull();
+  });
+
+  it("states that no term is declared for a settled read without level or semester (#531)", () => {
     hookState.subjects = [];
     hookState.academic = { level: null, semester: null };
+    hookState.academicFetchFailed = false;
     render(<MyNumbersSection />);
     // Not a bare dash and not a 0 count: the tile names the missing state.
     const tile = subjectsTile();

@@ -67,12 +67,12 @@ function StatTile({
  * both counts stay visible beside it.
  *
  * #531: the subjects tile tells an empty catalog apart from a failed read.
- * It reads the catalog query's error (useSubjects) instead of inferring
- * failure from an empty array, and the declared level/semester from
- * useUserAcademic. A failed read dashes the tile with no in-term /
- * outside-term hint (we cannot know either list), while a student with no
- * declared term gets a stated "no level or semester declared yet" hint — not
- * a bare dash, not a 0 count.
+ * It reads the catalog query's error (useSubjects) and the academic
+ * profile's fetchFailed (useUserAcademic) instead of inferring failure from
+ * an empty array or the academic defaults. Either failed read dashes the
+ * tile with no in-term / outside-term hint (we cannot know either list),
+ * while a settled read for a student with no declared term gets a stated
+ * "no level or semester declared yet" hint — not a bare dash, not a 0 count.
  */
 export function MyNumbersSection() {
   const t = useTranslations("profile");
@@ -84,8 +84,13 @@ export function MyNumbersSection() {
   } = useSubjects();
   // #531: the academic profile is the source that knows whether a term is
   // declared at all — an empty catalog is legitimate (not a failure) for the
-  // student who has not declared one.
-  const { academic, loading: academicLoading } = useUserAcademic();
+  // student who has not declared one. Its read can fail independently
+  // (fetchFailed): then the declared term is unknown, not absent.
+  const {
+    academic,
+    loading: academicLoading,
+    fetchFailed: academicFetchFailed,
+  } = useUserAcademic();
 
   const catalogNames = useMemo(
     () => subjects.map((subject) => subject.name),
@@ -96,19 +101,22 @@ export function MyNumbersSection() {
   const catalogPending = academicLoading || subjectsLoading;
   // A failed read: the query's own error, not an inference from [].
   const catalogFailed = !catalogPending && catalogError;
+  // #531 follow-up: a failed profiles read leaves `academic` at its defaults
+  // (nulls), which is UNKNOWN — not "no term declared". Dash the tile with
+  // no in-term/outside-term hint rather than claiming the student has no term.
+  const academicFailed = !academicLoading && academicFetchFailed;
+  const readFailed = catalogFailed || academicFailed;
   const termDeclared = academic.level !== null && academic.semester !== null;
   // No declared term is a legitimate empty catalog, and it gets a stated
-  // state rather than a bare dash (or a misleading 0 count).
-  const noTermDeclared = !catalogPending && !catalogFailed && !termDeclared;
+  // state rather than a bare dash (or a misleading 0 count). Only for a
+  // settled read: not while pending or after either read failed.
+  const noTermDeclared = !catalogPending && !readFailed && !termDeclared;
   // #521: a declared term that settles an empty catalog still dashes — with
   // no failure to point at, "0 of 0 this term" would read as a real coverage
   // result.
   const catalogEmpty =
-    !catalogPending &&
-    !catalogFailed &&
-    termDeclared &&
-    catalogNames.length === 0;
-  const catalogUnavailable = catalogFailed || catalogEmpty;
+    !catalogPending && !readFailed && termDeclared && catalogNames.length === 0;
+  const catalogUnavailable = readFailed || catalogEmpty;
   const lectureCounts = useSubjectLectureCounts(catalogNames);
 
   const attempts = useMemo(() => data?.attempts ?? [], [data]);
