@@ -14,6 +14,9 @@ import { seedAuthedSession } from "./helpers/auth";
  * semester_manually_set: false, department_id: null} → router.replace("/")
  * immediately (optimistic).
  *
+ * Issue #527: a first-run student first sees the institutional opening
+ * overlay; its CTA ("ابدأ إعداد مسارك") dismisses it to reveal this form.
+ *
  * Mocked: catch-all rest/v1 → [], platform_settings (single object),
  * profiles branch (GET maybeSingle → all-null object; POST → captured 201).
  *
@@ -59,6 +62,9 @@ test.describe("academic onboarding (authed, fresh profile)", () => {
     await expect(
       page.getByRole("heading", { level: 1, name: TITLE }),
     ).toBeVisible({ timeout: 20_000 });
+    // #527: dismiss the first-run opening overlay before using the form.
+    await page.getByRole("button", { name: "ابدأ إعداد مسارك" }).click();
+    await expect(page.getByTestId("onboarding-opening")).toHaveCount(0);
 
     await page.locator("#onboarding-level").selectOption("2");
     await page.locator("#onboarding-semester").selectOption("1");
