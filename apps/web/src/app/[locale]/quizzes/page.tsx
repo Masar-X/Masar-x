@@ -156,7 +156,6 @@ function QuizDashboardInternal() {
     subjectsLoading,
     academicLevels,
     getDepartmentsForLevelName,
-    user,
   });
 
   const selectedFormLevelNumber = useMemo(() => {
