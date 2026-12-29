@@ -113,6 +113,15 @@ for (const locale of ["en", "ar"]) {
       expect(modal.submitIsTopmost).toBe(true);
       expect(modal.htmlLocked).toBe(true);
 
+      // The list fades at the scroll edges instead of slicing a row against
+      // the section below it.
+      const mask = await page.evaluate(() => {
+        const list = document.querySelector("[role=listbox]");
+        const scroller = list?.parentElement as HTMLElement | null;
+        return scroller ? window.getComputedStyle(scroller).maskImage : "none";
+      });
+      expect(mask).not.toBe("none");
+
       // #560: the no-match message is plain text, not an input-shaped box.
       await page.getByRole("searchbox").fill("zzzzz");
       const noResults = page.getByText(/No subject matches that search|لا توجد مادة/);

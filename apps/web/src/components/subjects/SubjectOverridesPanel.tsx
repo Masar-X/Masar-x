@@ -50,6 +50,11 @@ export function SubjectOverridesPanel() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [tag, setTag] = useState<SubjectOverrideTag>("elective");
   const searchRef = useRef<HTMLInputElement>(null);
+  const resultsRef = useRef<HTMLDivElement>(null);
+  // Which edges of the scrolling results area are hiding content: the list
+  // fades out at those edges instead of slicing a row against the section
+  // below it.
+  const [scrollEdges, setScrollEdges] = useState({ top: false, bottom: false });
 
   // The dialog is a real modal: it renders into <body> (a portal) so no
   // ancestor's containing block or stacking context can clip it or paint page
@@ -71,6 +76,25 @@ export function SubjectOverridesPanel() {
       document.removeEventListener("keydown", onKeyDown);
     };
   }, [dialogOpen]);
+
+  useEffect(() => {
+    if (!dialogOpen) return;
+    const el = resultsRef.current;
+    const update = () => {
+      if (!el) return;
+      setScrollEdges({
+        top: el.scrollTop > 4,
+        bottom: el.scrollTop + el.clientHeight < el.scrollHeight - 4,
+      });
+    };
+    update();
+    el?.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      el?.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, [dialogOpen, query, catalogLoading]);
 
   const displayName = (subject: Subject) =>
     locale === "en" && subject.name_en ? subject.name_en : subject.name;
@@ -266,7 +290,18 @@ export function SubjectOverridesPanel() {
             {/* The body scrolls on its own; the results are a list, and the
                 message states are plain text so none of them reads as a
                 second text input. */}
-            <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
+            <div
+              ref={resultsRef}
+              className="min-h-0 flex-1 overflow-y-auto px-6 py-4"
+              style={{
+                maskImage: `linear-gradient(to bottom, ${
+                  scrollEdges.top ? "transparent 0, black 16px" : "black 0"
+                }, ${scrollEdges.bottom ? "black calc(100% - 16px), transparent 100%" : "black 100%"})`,
+                WebkitMaskImage: `linear-gradient(to bottom, ${
+                  scrollEdges.top ? "transparent 0, black 16px" : "black 0"
+                }, ${scrollEdges.bottom ? "black calc(100% - 16px), transparent 100%" : "black 100%"})`,
+              }}
+            >
               {catalogLoading ? (
                 <p role="status" className="p-4 text-sm text-slate-500">
                   {t("dialog.loading")}
@@ -305,7 +340,7 @@ export function SubjectOverridesPanel() {
               )}
             </div>
 
-            <div className="shrink-0 px-6 pb-4">
+            <div className="shrink-0 border-t border-slate-200 px-6 pb-4 pt-4 dark:border-white/10">
               <fieldset>
                 <legend className="text-xs font-black uppercase tracking-[0.2em] text-slate-400">
                   {t("dialog.tagLabel")}
