@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { setMockIntlLocale, nextIntlMockFactory } from "@/test/mocks/next-intl";
 import type { AttemptInput } from "masarx-shared/progress";
 
@@ -11,15 +11,12 @@ const { hookState } = vi.hoisted(() => ({
     data: null as MyNumbersFixture | null,
     isLoading: false,
     isError: false,
-    subjects: [] as Array<{
-      subject_id: string;
-      name: string;
-      name_en: string | null;
-      show_on_home: boolean;
-      source: "cohort" | "added";
-      tag: string | null;
-    }>,
+    subjects: [] as Array<{ id: string; name: string }>,
     subjectsLoading: false,
+    subjectsError: false,
+    academic: { level: 1 as number | null, semester: 1 as number | null },
+    academicLoading: false,
+    academicFetchFailed: false,
     lectureCounts: {} as Record<string, number>,
     lectureCountsLoading: false,
     lectureCountsError: false,
@@ -33,13 +30,20 @@ vi.mock("@/hooks/useMyNumbers", () => ({
     isError: hookState.isError,
   }),
 }));
-// #529: the tile reads the derived effective-subject list, not the raw
-// level+semester catalog query.
-vi.mock("@/hooks/useEffectiveSubjects", () => ({
-  useEffectiveSubjects: () => ({
+vi.mock("@/hooks/useSubjects", () => ({
+  useSubjects: () => ({
     subjects: hookState.subjects,
     loading: hookState.subjectsLoading,
-    isError: false,
+    // #531: the tile reads the catalog query's own error.
+    isError: hookState.subjectsError,
+  }),
+}));
+vi.mock("@/hooks/useUserAcademic", () => ({
+  useUserAcademic: () => ({
+    academic: hookState.academic,
+    loading: hookState.academicLoading,
+    // #531: a failed profile read reports itself, not just null academic fields.
+    fetchFailed: hookState.academicFetchFailed,
   }),
 }));
 vi.mock("@/hooks/useSubjectLectureCounts", () => ({
@@ -55,24 +59,11 @@ import { MyNumbersSection } from "../MyNumbersSection";
 
 const DAY_MS = 86_400_000;
 
-function effectiveSubject(
-  subject_id: string,
-  name: string,
-  overrides: Partial<{
-    show_on_home: boolean;
-    source: "cohort" | "added";
-    tag: string | null;
-  }> = {},
-) {
-  return {
-    subject_id,
-    name,
-    name_en: name,
-    show_on_home: true,
-    source: "cohort" as const,
-    tag: null,
-    ...overrides,
-  };
+/** The subjects tile itself — the tile container holding its label — so a
+ *  value/dash assertion cannot accidentally match another tile. */
+function subjectsTile(): ReturnType<typeof within> {
+  const label = screen.getByText("profile.myNumbers.subjectsCovered");
+  return within(label.parentElement as HTMLElement);
 }
 
 function fixtureData(): MyNumbersFixture {
@@ -118,13 +109,17 @@ beforeEach(() => {
   hookState.isLoading = false;
   hookState.isError = false;
   hookState.subjects = [
-    effectiveSubject("s-1", "Math"),
-    effectiveSubject("s-2", "Science"),
-    effectiveSubject("s-3", "History"),
-    effectiveSubject("s-4", "Art"),
+    { id: "s-1", name: "Math" },
+    { id: "s-2", name: "Science" },
+    { id: "s-3", name: "History" },
+    { id: "s-4", name: "Art" },
   ];
   hookState.lectureCounts = { Math: 10, Science: 2 };
   hookState.subjectsLoading = false;
+  hookState.subjectsError = false;
+  hookState.academic = { level: 1, semester: 1 };
+  hookState.academicLoading = false;
+  hookState.academicFetchFailed = false;
   hookState.lectureCountsLoading = false;
   hookState.lectureCountsError = false;
 });
@@ -153,9 +148,9 @@ describe("MyNumbersSection (#500, spec 074)", () => {
 
   it("scopes the subjects tile to the term catalog and keeps out-of-term subjects visible (#516)", () => {
     hookState.subjects = [
-      effectiveSubject("s-1", "Math"),
-      effectiveSubject("s-3", "History"),
-      effectiveSubject("s-4", "Art"),
+      { id: "s-1", name: "Math" },
+      { id: "s-3", name: "History" },
+      { id: "s-4", name: "Art" },
     ];
     render(<MyNumbersSection />);
     // Attempted = Math + Science; only Math is in this term's catalog.
@@ -176,39 +171,123 @@ describe("MyNumbersSection (#500, spec 074)", () => {
     // A pending catalog has no subject names yet, so an ungated tile would
     // read 0 in-term with every attempted subject pushed into the
     // outside-this-term hint. It dashes instead, and shows no hint.
+    expect(subjectsTile().getByText("—")).toBeInTheDocument();
     expect(screen.queryByText(/subjectsThisTerm/)).toBeNull();
     expect(screen.queryByText(/subjectsOutsideTerm/)).toBeNull();
     // The exam tiles do not depend on the catalog.
     expect(screen.getByText("77%")).toBeInTheDocument();
   });
 
-  it("dashes the subjects tile when the catalog settles empty (#521)", () => {
+  it("dashes the subjects tile when a declared term settles an empty catalog (#521)", () => {
     hookState.subjects = [];
     render(<MyNumbersSection />);
-    // A student with a declared term always has a catalog, so an empty one
-    // means the read failed: dash rather than "0 of 0 this term".
+    // A declared term that reads back empty is not "no term declared": the
+    // tile dashes rather than reporting "0 of 0 this term" or naming a
+    // missing term the student has declared.
+    expect(subjectsTile().getByText("—")).toBeInTheDocument();
+    expect(screen.queryByText(/subjectsThisTerm/)).toBeNull();
+    expect(screen.queryByText(/subjectsOutsideTerm/)).toBeNull();
+    expect(
+      screen.queryByText("profile.myNumbers.noTermDeclared"),
+    ).toBeNull();
+  });
+
+  // #531 — the three catalog shapes the tile must tell apart. The catalog
+  // hook is mocked, so each shape is pinned rather than inferred from [].
+  it("dashes the subjects tile with no hints when the catalog read fails (#531)", () => {
+    hookState.subjects = [];
+    hookState.subjectsError = true;
+    hookState.academic = { level: 1, semester: 1 };
+    render(<MyNumbersSection />);
+    // A failed read knows neither the term nor its catalog: dash, and no
+    // in-term / outside-term hint (nor a "no term declared" claim).
+    expect(subjectsTile().getByText("—")).toBeInTheDocument();
+    expect(screen.queryByText(/subjectsThisTerm/)).toBeNull();
+    expect(screen.queryByText(/subjectsOutsideTerm/)).toBeNull();
+    expect(
+      screen.queryByText("profile.myNumbers.noTermDeclared"),
+    ).toBeNull();
+    // The failure is catalog-scoped: the exam tiles stay live.
+    expect(screen.getByText("77%")).toBeInTheDocument();
+  });
+
+  it("dashes on a failed catalog read even when a stale catalog is cached (#531)", () => {
+    hookState.subjects = [
+      { id: "s-1", name: "Math" },
+      { id: "s-2", name: "Science" },
+    ];
+    hookState.subjectsError = true;
+    render(<MyNumbersSection />);
+    // A refetch failure invalidates the cached catalog's term counts too.
+    expect(subjectsTile().getByText("—")).toBeInTheDocument();
     expect(screen.queryByText(/subjectsThisTerm/)).toBeNull();
     expect(screen.queryByText(/subjectsOutsideTerm/)).toBeNull();
   });
 
-  it("counts the rows the effective-subject read returns, adds included (#529)", () => {
-    // The tile's denominator IS the view's row count: two cohort subjects plus
-    // one the student added for this term, minus none hidden.
-    hookState.subjects = [
-      effectiveSubject("s-1", "Math"),
-      effectiveSubject("s-2", "Science"),
-      effectiveSubject("s-9", "Summer course", {
-        source: "added",
-        tag: "summer",
-      }),
-    ];
+  it("dashes the subjects tile when the academic profile read fails (#531)", () => {
+    hookState.subjects = [];
+    // The hook leaves `academic` at its null defaults when the read fails.
+    hookState.academic = { level: null, semester: null };
+    hookState.academicFetchFailed = true;
     render(<MyNumbersSection />);
-    // Attempted = Math + Science, both in the list.
-    expect(screen.getByText("2")).toBeInTheDocument();
+    // Unknown is not "not declared": dash, and never claim a missing term.
+    expect(subjectsTile().getByText("—")).toBeInTheDocument();
     expect(
-      screen.getByText('profile.myNumbers.subjectsThisTerm {"count":3}'),
+      screen.queryByText("profile.myNumbers.noTermDeclared"),
+    ).toBeNull();
+    expect(screen.queryByText(/subjectsThisTerm/)).toBeNull();
+  });
+
+  it("states that no term is declared for a student without level or semester (#531)", () => {
+    hookState.subjects = [];
+    hookState.academic = { level: null, semester: null };
+    render(<MyNumbersSection />);
+    // Not a bare dash and not a 0 count: the tile names the missing state.
+    const tile = subjectsTile();
+    expect(
+      tile.getByText("profile.myNumbers.noTermDeclared"),
     ).toBeInTheDocument();
+    expect(tile.queryByText("0")).toBeNull();
+    expect(screen.queryByText(/subjectsThisTerm/)).toBeNull();
     expect(screen.queryByText(/subjectsOutsideTerm/)).toBeNull();
+  });
+
+  it("states that no term is declared when only one of level or semester is set (#531)", () => {
+    hookState.subjects = [];
+    hookState.academic = { level: 1, semester: null };
+    render(<MyNumbersSection />);
+    expect(
+      subjectsTile().getByText("profile.myNumbers.noTermDeclared"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/subjectsThisTerm/)).toBeNull();
+  });
+
+  it("dashes without naming a missing term while the academic profile loads (#531)", () => {
+    hookState.subjects = [];
+    hookState.academic = { level: null, semester: null };
+    hookState.academicLoading = true;
+    render(<MyNumbersSection />);
+    // The profile's default (nulls) is not a declaration yet — do not flash
+    // the "no term declared" state before the read settles.
+    expect(subjectsTile().getByText("—")).toBeInTheDocument();
+    expect(
+      screen.queryByText("profile.myNumbers.noTermDeclared"),
+    ).toBeNull();
+  });
+
+  it("keeps the term-scoped count for a declared term with a working catalog (#521, #531)", () => {
+    hookState.subjects = [
+      { id: "s-1", name: "Math" },
+      { id: "s-3", name: "History" },
+    ];
+    hookState.academic = { level: 2, semester: 3 };
+    render(<MyNumbersSection />);
+    expect(subjectsTile().getByText("1")).toBeInTheDocument();
+    expect(
+      subjectsTile().getByText(
+        'profile.myNumbers.subjectsThisTerm {"count":2} · profile.myNumbers.subjectsOutsideTerm {"count":1}',
+      ),
+    ).toBeInTheDocument();
   });
 
   it("shows the material percentage with both counts visible", () => {
