@@ -109,7 +109,7 @@ export function PWAInstallPrompt({
     <div className="w-full">
       <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-200 dark:border-gray-700 p-3 sm:p-4">
         <div className="flex items-start justify-between">
-          <div className="flex items-center space-x-3 rtl:space-x-reverse">
+          <div className="flex items-center gap-3">
             <div className="bg-blue-100 dark:bg-blue-900 p-2 rounded-full">
               <Download className="w-5 h-5 text-blue-600 dark:text-blue-400" />
             </div>
@@ -129,7 +129,7 @@ export function PWAInstallPrompt({
             <X className="w-4 h-4" />
           </button>
         </div>
-        <div className="mt-3 flex space-x-2 rtl:space-x-reverse">
+        <div className="mt-3 flex gap-2">
           <button
             onClick={handleInstallClick}
             className="flex-1 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium py-2 px-4 rounded-md transition-colors"
@@ -138,7 +138,7 @@ export function PWAInstallPrompt({
           </button>
           <button
             onClick={handleDismiss}
-            className="text-gray-600 dark:text-gray-400 hover:text-gray-800 dark:hover:text-gray-200 text-sm font-medium py-2 px-4"
+            className="shrink-0 rounded-md border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
           >
             {t("later")}
           </button>
