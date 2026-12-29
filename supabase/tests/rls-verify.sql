@@ -1477,3 +1477,5 @@ BEGIN
   RAISE NOTICE 'RLS VERIFY COMPLETE: Sections 1-2 asserted, Section 3 behavioral blocks passed (or explicitly SKIPped).';
 END
 $summary$;
+
+ROLLBACK;
