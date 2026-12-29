@@ -22,6 +22,11 @@
 --              read, including the two sponsor tables specs 072 / 073 add.
 --              Without it a policy granted TO public passes the harness
 --              unnoticed.
+--              3.13 sweeps SECURITY DEFINER functions in public for
+--              anon-executable ones (trigger functions exempt).
+--   Section 4  student_subject_overrides (#528): forced RLS, one policy per
+--              operation, explicit anon revoke, unique term key, own-row
+--              scope against a second account, and anonymous blackout.
 --
 -- WHERE THE TABLES COME FROM
 --   Section 1 discovers every table dynamically from pg_catalog; nothing is
@@ -1036,6 +1041,176 @@ BEGIN;
     RAISE NOTICE '3.13 PASS: no SECURITY DEFINER function in public is executable by anon';
   END
   $t313$;
+
+ROLLBACK;
+
+-- ----------------------------------------------------------------------------
+-- Section 4: student_subject_overrides (#528) --------------------------------
+--   A per-student delta table keyed by term. The assertions the issue names:
+--   4a  the table ships with RLS forced, one policy per operation, and the
+--       explicit revokes that keep anon out (this fails the build if a later
+--       migration recreates the table without them);
+--   4b  the unique key rejects a second row for the same student, subject and
+--       term;
+--   4c  a signed-in student reads and writes only their own rows, verified
+--       against a second account;
+--   4d  an anonymous caller reads nothing.
+-- ----------------------------------------------------------------------------
+BEGIN;
+
+-- 4a: shape and privileges, inspected as the connecting role (policies and
+-- grants are catalog facts, not row behaviour).
+DO $t40$
+DECLARE
+  v_forced     boolean;
+  v_policies   int;
+  v_anon_read  boolean;
+  v_auth_write boolean;
+BEGIN
+  SELECT (c.relrowsecurity AND c.relforcerowsecurity) INTO v_forced
+    FROM pg_class c
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+   WHERE n.nspname = 'public' AND c.relname = 'student_subject_overrides';
+
+  IF v_forced IS DISTINCT FROM true THEN
+    RAISE EXCEPTION '4a FAIL: public.student_subject_overrides must have RLS enabled AND forced';
+  END IF;
+
+  SELECT count(*) INTO v_policies
+    FROM pg_policies
+   WHERE schemaname = 'public' AND tablename = 'student_subject_overrides';
+
+  IF v_policies < 4 THEN
+    RAISE EXCEPTION '4a FAIL: expected one policy per operation on student_subject_overrides, found %', v_policies;
+  END IF;
+
+  v_anon_read := has_table_privilege('anon', 'public.student_subject_overrides', 'SELECT');
+  IF v_anon_read THEN
+    RAISE EXCEPTION '4a FAIL: anon holds SELECT on student_subject_overrides; revoke it explicitly from public and anon';
+  END IF;
+
+  v_auth_write := has_table_privilege('authenticated', 'public.student_subject_overrides', 'INSERT');
+  IF NOT v_auth_write THEN
+    RAISE EXCEPTION '4a FAIL: authenticated lost INSERT on student_subject_overrides';
+  END IF;
+
+  RAISE NOTICE '4a PASS: overrides table has RLS forced, one policy per operation, no anon grant, authenticated writes';
+END
+$t40$;
+
+-- Fixtures: two cohort subjects for level 2 / semester 1, one subject outside
+-- that cohort. Inserted as the connecting role so RLS on subjects is not in
+-- the way.
+INSERT INTO public.subjects (id, name, name_en, level, semester, show_on_home, status)
+VALUES
+  ('00000000-0000-0000-0000-0000000000e1', 'RLS harness cohort one', 'Harness cohort one', 2, 1, true, 'approved'),
+  ('00000000-0000-0000-0000-0000000000e2', 'RLS harness cohort two', 'Harness cohort two', 2, 1, true, 'approved'),
+  ('00000000-0000-0000-0000-0000000000e3', 'RLS harness summer course', 'Harness summer course', 3, 1, true, 'approved')
+ON CONFLICT (id) DO NOTHING;
+
+-- 4b and 4c: student A writes their own deviations and cannot write B's; the
+-- unique key rejects the duplicate.
+SET LOCAL ROLE authenticated;
+SELECT set_config(
+  'request.jwt.claims',
+  '{"sub": "00000000-0000-0000-0000-0000000000a1", "role": "authenticated"}',
+  true
+);
+
+DO $t41$
+DECLARE
+  v_own        int;
+  v_dup_failed boolean := false;
+BEGIN
+  INSERT INTO public.student_subject_overrides
+    (user_id, subject_id, academic_year, semester, action, tag)
+  VALUES
+    ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000e3', 2026, 1, 'add', 'summer'),
+    ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000e2', 2026, 1, 'hide', NULL);
+
+  SELECT count(*) INTO v_own
+    FROM public.student_subject_overrides
+   WHERE user_id = '00000000-0000-0000-0000-0000000000a1';
+  IF v_own <> 2 THEN
+    RAISE EXCEPTION '4b FAIL: expected 2 own override rows, found %', v_own;
+  END IF;
+
+  BEGIN
+    INSERT INTO public.student_subject_overrides
+      (user_id, subject_id, academic_year, semester, action, tag)
+    VALUES
+      ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000e3', 2026, 1, 'hide', NULL);
+  EXCEPTION
+    WHEN unique_violation THEN
+      v_dup_failed := true;
+  END;
+
+  IF NOT v_dup_failed THEN
+    RAISE EXCEPTION '4b FAIL: a second row for the same student, subject and term was accepted';
+  END IF;
+
+  BEGIN
+    INSERT INTO public.student_subject_overrides
+      (user_id, subject_id, academic_year, semester, action, tag)
+    VALUES
+      ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000e1', 2026, 1, 'hide', NULL);
+    RAISE EXCEPTION '4c FAIL: student A inserted an override row for student B';
+  EXCEPTION
+    WHEN insufficient_privilege OR check_violation THEN
+      NULL;
+  END;
+
+  RAISE NOTICE '4b PASS: duplicate (student, subject, term) rejected; 4c PASS: cannot write another student''s row';
+END
+$t41$;
+
+-- 4c: the second account sees none of A's rows.
+RESET ROLE;
+SET LOCAL ROLE authenticated;
+SELECT set_config(
+  'request.jwt.claims',
+  '{"sub": "00000000-0000-0000-0000-0000000000a2", "role": "authenticated"}',
+  true
+);
+
+DO $t42$
+DECLARE
+  v_seen int;
+BEGIN
+  SELECT count(*) INTO v_seen
+    FROM public.student_subject_overrides
+   WHERE user_id = '00000000-0000-0000-0000-0000000000a1';
+  IF v_seen <> 0 THEN
+    RAISE EXCEPTION '4c FAIL: student B can read % override row(s) belonging to student A', v_seen;
+  END IF;
+  RAISE NOTICE '4c PASS: a second account reads none of the first account''s overrides';
+END
+$t42$;
+
+-- 4d: anon reads nothing. The grant is revoked, so this is a privilege error
+-- rather than an empty result; either is acceptable only when no row is seen.
+RESET ROLE;
+SET LOCAL ROLE anon;
+SELECT set_config('request.jwt.claims', '{"role": "anon"}', true);
+
+DO $t43$
+DECLARE
+  v_visible int := NULL;
+BEGIN
+  BEGIN
+    SELECT count(*) INTO v_visible FROM public.student_subject_overrides;
+  EXCEPTION
+    WHEN insufficient_privilege THEN
+      v_visible := 0;
+  END;
+
+  IF coalesce(v_visible, 0) <> 0 THEN
+    RAISE EXCEPTION '4d FAIL: anon can read % row(s) of student_subject_overrides', v_visible;
+  END IF;
+
+  RAISE NOTICE '4d PASS: anon reads nothing from student_subject_overrides';
+END
+$t43$;
 
 ROLLBACK;
 
