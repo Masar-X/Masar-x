@@ -28,5 +28,11 @@
     "term2": "Semester 2",
     "term3": "Summer term",
     "unexpectedError": "An unexpected error occurred. Please try again."
+  },
+  "opening": {
+    "fallbackName": "Masar-X",
+    "headline": "Welcome to {name}",
+    "body": "This is your study home for the semester: your courses, your schedule, interactive quizzes, and ZANE, the curriculum-aware tutor that answers from your own course material.",
+    "cta": "Set Up My Workspace"
   }
 }

@@ -111,3 +111,20 @@ BEGIN
   END IF;
 END
 $outer$;
+
+-- The SECURITY INVOKER functions that call auth.uid() run as the calling role,
+-- so anon/authenticated/service_role need USAGE on the auth schema before they
+-- can resolve auth.uid() at all. A real Supabase project grants this already;
+-- a vanilla PostgreSQL replay does not (rls-verify Section 5 failed on exactly
+-- that: "permission denied for schema auth" at the function's auth.uid()).
+DO $grants$
+DECLARE
+  v_role text;
+BEGIN
+  FOREACH v_role IN ARRAY ARRAY['anon', 'authenticated', 'service_role'] LOOP
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = v_role) THEN
+      EXECUTE format('GRANT USAGE ON SCHEMA auth TO %I', v_role);
+    END IF;
+  END LOOP;
+END
+$grants$;

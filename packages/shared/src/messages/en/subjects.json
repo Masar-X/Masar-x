@@ -9,5 +9,40 @@
     "mergeWarningDesc": "This title will update the currently existing lecture. Are you sure?",
     "confirmMerge": "Yes, update",
     "cancelMerge": "Cancel"
-  }
+  },
+  "overrides": {
+    "heading": "This term's subjects",
+    "description": "Your subjects come from your level and semester. Add one the catalog has for your level, or hide one that does not apply this term.",
+    "addAction": "Add a subject",
+    "addedHeading": "Added this term",
+    "hiddenHeading": "Hidden this term",
+    "restoreAction": "Restore",
+    "restoreHidden": "Restore {name} for this term",
+    "removeAdded": "Remove {name} from this term",
+    "unknownSubject": "Subject",
+    "noOverrides": "Nothing changed for this term yet.",
+    "error": "Could not read your subjects for this term. Try again in a moment.",
+    "hideAction": "Hide from this term",
+    "hideSubject": "Hide {name} from this term",
+    "tags": {
+      "summer": "Summer",
+      "elective": "Elective",
+      "retake": "Retake"
+    },
+    "dialog": {
+      "title": "Add a subject for this term",
+      "description": "Only subjects in your level's catalog are offered.",
+      "searchLabel": "Find a subject",
+      "searchPlaceholder": "Type a subject name",
+      "listLabel": "Subjects in your catalog",
+      "tagLabel": "Why is it outside your term?",
+      "loading": "Loading the catalog...",
+      "emptyCatalog": "Your catalog is empty right now.",
+      "noResults": "No subject matches that search.",
+      "cancel": "Cancel",
+      "confirm": "Add subject"
+    }
+  },
+  "derivedUnavailable": "Your personal subject list could not be loaded, so the full catalog is shown. Subjects you hid or added this term are not applied right now.",
+  "derivedRetry": "Try again"
 }

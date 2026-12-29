@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  academicYearOf,
   completionRatio,
   distinctSubjects,
   splitSubjectsByTerm,
@@ -19,6 +20,18 @@ function attempt(overrides: Partial<AttemptInput> = {}): AttemptInput {
     ...overrides,
   };
 }
+
+describe("academicYearOf", () => {
+  it("keeps the calendar year from September onward", () => {
+    expect(academicYearOf(new Date("2026-09-01T00:00:00Z"))).toBe(2026);
+    expect(academicYearOf(new Date("2026-12-27T00:00:00Z"))).toBe(2026);
+  });
+
+  it("counts January to August as the academic year that began the previous September", () => {
+    expect(academicYearOf(new Date("2026-01-15T00:00:00Z"))).toBe(2025);
+    expect(academicYearOf(new Date("2026-08-31T00:00:00Z"))).toBe(2025);
+  });
+});
 
 describe("summarizeAttempts", () => {
   it("returns zeros and nulls for no attempts", () => {

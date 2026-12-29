@@ -7,6 +7,7 @@ import { Footer } from "./Footer";
 import { isFooterRoute } from "./footer/footerRoutes";
 import { BottomBannerStack } from "./BottomBannerStack";
 import { AcademicOnboardingGate } from "./AcademicOnboardingGate";
+import { OnboardingOpeningScreen } from "./OnboardingOpeningScreen";
 import { useIsDesktopRuntime } from "@/lib/desktop/useIsDesktopRuntime";
 import { ZaneSidebarProvider } from "@/contexts/ZaneSidebarContext";
 
@@ -106,6 +107,9 @@ export function Layout({ children, repoStars }: LayoutProps) {
     >
       {!isAdminRoute && <AppNav />}
       {!isAdminRoute && <AcademicOnboardingGate />}
+      {/* Issue #527 — first-run opening overlay; renders over the shell for
+          an authenticated student with no academic details until dismissed. */}
+      {!isAdminRoute && <OnboardingOpeningScreen />}
       <main
         className={
           isDesktop

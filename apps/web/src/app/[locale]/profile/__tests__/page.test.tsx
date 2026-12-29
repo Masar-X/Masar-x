@@ -62,34 +62,28 @@ vi.mock("sonner", () => ({
   },
 }));
 vi.mock("next-intl", () => nextIntlMockFactory());
-vi.mock("@/hooks/useSubjects", () => ({
-  useSubjects: () => ({
+// #529: the "My numbers" subjects tile reads the derived effective-subject
+// list, so the page test mocks that hook instead of the catalog query.
+vi.mock("@/hooks/useEffectiveSubjects", () => ({
+  useEffectiveSubjects: () => ({
     subjects: [
       {
-        id: "s-1",
+        subject_id: "s-1",
         name: "Math",
         name_en: "Math",
-        semester: 1,
-        level: 2,
         show_on_home: true,
-        created_at: "2026-01-01T00:00:00Z",
-        status: "approved",
-        is_academic: null,
-        professor: null,
-        professor_ar: null,
-        professor_gender: null,
-        description: null,
-        description_ar: null,
-        schedule: null,
-        location: null,
+        source: "cohort",
+        tag: null,
       },
     ],
     loading: false,
-    fetchSubjects: vi.fn(),
-    updateSubjectVisibility: vi.fn(),
-    updateSubject: vi.fn(),
-    createSubject: vi.fn(),
-    deleteSubject: vi.fn(),
+    isError: false,
+    academicLoading: false,
+    fetchFailed: false,
+    termDeclared: true,
+    academicYear: 2026,
+    semester: 1,
+    refetch: vi.fn(),
   }),
 }));
 vi.mock("@/hooks/useMyNumbers", () => ({

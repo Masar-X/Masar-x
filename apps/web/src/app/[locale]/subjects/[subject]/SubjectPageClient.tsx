@@ -596,6 +596,7 @@ export default function SubjectPageClient({
           explanationItems={explanationItems}
           homeworkItems={files}
           examItems={quizzes}
+          contentLoading={contentLoading}
           activeVideoUrl={activeVideoUrl}
           activeVideoTitle={activeVideoTitle}
           isTheatreMode={isTheatreMode}
