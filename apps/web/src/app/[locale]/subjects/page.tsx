@@ -6,6 +6,7 @@ import { SubjectsGrid } from "@/components/SubjectsGrid";
 import { SubjectOverridesPanel } from "@/components/subjects/SubjectOverridesPanel";
 import { useSubjects } from "@/hooks/useSubjects";
 import { useSubjectOverrides } from "@/hooks/useSubjectOverrides";
+import { useAuth } from "@/contexts/AuthContext";
 
 function SubjectsPage() {
   const router = useRouter();
@@ -18,13 +19,27 @@ function SubjectsPage() {
   // #530: the grid shows the term's effective list — the cohort catalog minus
   // the subjects hidden this term, plus the ones added — and each cohort card
   // carries a "hide from this term" action with a way back in the panel.
-  const { effectiveSubjects, bySubject, hideSubject, isSaving } =
-    useSubjectOverrides();
+  const {
+    effectiveSubjects,
+    bySubject,
+    hideSubject,
+    isSaving,
+    loading: overridesLoading,
+    isError: overridesError,
+  } = useSubjectOverrides();
+  const { user, isAdmin } = useAuth();
 
+  // The derived list is a per-student answer: a guest has no cohort and no
+  // overrides (the read is not even issued), and an admin manages the whole
+  // catalog rather than their own cohort. Filtering the catalog by it in those
+  // cases emptied the grid, so the catalog is the list whenever the derived
+  // answer is not in hand — guest, admin, still loading, or failed.
+  const useDerivedList =
+    Boolean(user?.id) && !isAdmin && !overridesLoading && !overridesError;
   const effectiveIds = new Set(effectiveSubjects.map((row) => row.subject_id));
-  const visibleSubjects = catalog.filter((subject) =>
-    effectiveIds.has(subject.id),
-  );
+  const visibleSubjects = useDerivedList
+    ? catalog.filter((subject) => effectiveIds.has(subject.id))
+    : catalog;
 
   const handleSubjectClick = (subjectName: string) => {
     // Navigate to subject page with encoded subject name
@@ -49,6 +64,7 @@ function SubjectsPage() {
           onSubjectClick={handleSubjectClick}
           subjects={loading ? undefined : visibleSubjects}
           renderSubjectAction={(subject) => {
+            if (!useDerivedList) return null;
             const override = bySubject.get(subject.id);
             if (override?.action === "hide") return null;
             return (
