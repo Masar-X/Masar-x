@@ -107,13 +107,15 @@ export function SideNav({
           addressed in e2e via data-testid="sidenav-logo-toggle" (the settings
           gear's own aria-expanded never collides with it). */}
       <div
-        className={`flex h-16 shrink-0 items-center border-b border-slate-200/60 dark:border-slate-800/60 ${
-          expanded ? "justify-between gap-2 px-3" : "justify-center"
+        className={`flex shrink-0 border-b border-slate-200/60 dark:border-slate-800/60 ${
+          expanded
+            ? `flex-col justify-center gap-1 px-3 ${facultyName ? "min-h-16 py-2" : "h-16"}`
+            : "h-16 items-center justify-center"
         }`}
       >
         {expanded ? (
           <>
-            <div className="flex min-w-0 items-center gap-2">
+            <div className="flex w-full min-w-0 items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={onLogoActivate}
@@ -132,8 +134,12 @@ export function SideNav({
               {/* #277 — the faculty chip rides only in the expanded rail; the
                   collapsed 64px rail and core branding render exactly as
                   before. */}
-              <FacultyBadge facultyName={facultyName ?? null} />
             </div>
+            {facultyName ? (
+              <div className="flex min-w-0 self-start">
+                <FacultyBadge facultyName={facultyName} />
+              </div>
+            ) : null}
             <button
               type="button"
               onClick={onCollapse ?? onLogoActivate}
