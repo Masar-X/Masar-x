@@ -356,11 +356,23 @@ class AiAssistant {
       model?: string;
       locale?: string;
       onDelta?: (fullSoFar: string) => void;
+      /**
+       * Issue #540: guests (no Masar X account) cannot use the Puter SDK —
+       * its models demand Puter sign-in or fail. Return the in-product
+       * sign-up prompt before any network/SDK call.
+       */
+      isGuest?: boolean;
     }
   ): Promise<string> {
     const mode: AiAssistantMode = options?.mode || 'group_rag';
     const canned = cannedMessagesFor(options?.locale);
     const selectedModel = options?.model || 'gpt-5.4-nano';
+
+    // Issue #540: never hand a guest to Puter (sign-in wall / generic error).
+    if (options?.isGuest) {
+      return canned.guestSignupRequired;
+    }
+
     const historyContext = this.buildChatHistoryContext(options?.chatHistory);
 
     // group_rag has no chunk source anymore (the upload path was retired),
