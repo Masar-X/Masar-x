@@ -53,9 +53,13 @@ function SubjectsPage() {
   };
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 pt-4 lg:pt-0">
       <div className="text-center max-w-2xl mx-auto">
-        <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mb-4 tracking-tight">
+        {/* The app header is fixed below the lg breakpoint, and the shell's own
+            offset ends flush with it, so the heading could sit half under the
+            bar as soon as the page scrolled. The extra top padding and scroll
+            margin keep it clear at every height. */}
+        <h1 className="scroll-mt-24 text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mb-4 tracking-tight">
           {tSubjects("title")}
         </h1>
         <p className="text-slate-600 dark:text-slate-400 text-lg">

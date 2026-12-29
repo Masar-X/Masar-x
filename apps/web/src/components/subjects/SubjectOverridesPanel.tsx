@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useLocale, useTranslations } from "next-intl";
 import { Plus, RotateCcw, X } from "lucide-react";
 import { useSubjects, type Subject } from "@/hooks/useSubjects";
@@ -49,6 +50,27 @@ export function SubjectOverridesPanel() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [tag, setTag] = useState<SubjectOverrideTag>("elective");
   const searchRef = useRef<HTMLInputElement>(null);
+
+  // The dialog is a real modal: it renders into <body> (a portal) so no
+  // ancestor's containing block or stacking context can clip it or paint page
+  // content over it, the body behind it does not scroll, and Escape closes it.
+  useEffect(() => {
+    if (!dialogOpen) return;
+    const previousBodyOverflow = document.body.style.overflow;
+    const previousHtmlOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
+    searchRef.current?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setDialogOpen(false);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = previousBodyOverflow;
+      document.documentElement.style.overflow = previousHtmlOverflow;
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [dialogOpen]);
 
   const displayName = (subject: Subject) =>
     locale === "en" && subject.name_en ? subject.name_en : subject.name;
@@ -199,44 +221,52 @@ export function SubjectOverridesPanel() {
         </div>
       ) : null}
 
-      {dialogOpen ? (
+      {dialogOpen && typeof document !== "undefined"
+        ? createPortal(
         <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="add-subject-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4"
-          onKeyDown={(event) => {
-            if (event.key === "Escape") closeDialog();
-          }}
+          role="presentation"
+          onClick={closeDialog}
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/60 p-4 sm:p-6"
         >
-          <div className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl dark:bg-slate-900">
-            <h3
-              id="add-subject-title"
-              className="text-lg font-black text-slate-900 dark:text-white"
-            >
-              {t("dialog.title")}
-            </h3>
-            <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-              {t("dialog.description")}
-            </p>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="add-subject-title"
+            onClick={(event) => event.stopPropagation()}
+            className="flex max-h-[calc(100dvh-2rem)] w-full max-w-lg flex-col overflow-hidden rounded-3xl bg-white shadow-2xl dark:bg-slate-900"
+          >
+            <div className="shrink-0 px-6 pt-6">
+              <h3
+                id="add-subject-title"
+                className="text-lg font-black text-slate-900 dark:text-white"
+              >
+                {t("dialog.title")}
+              </h3>
+              <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+                {t("dialog.description")}
+              </p>
 
-            <label
-              htmlFor="add-subject-search"
-              className="mt-4 block text-xs font-black uppercase tracking-[0.2em] text-slate-400"
-            >
-              {t("dialog.searchLabel")}
-            </label>
-            <input
-              id="add-subject-search"
-              ref={searchRef}
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder={t("dialog.searchPlaceholder")}
-              className="mt-2 w-full rounded-2xl border border-slate-200 px-3 py-2 text-sm outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue dark:border-white/10 dark:bg-slate-800"
-            />
+              <label
+                htmlFor="add-subject-search"
+                className="mt-4 block text-xs font-black uppercase tracking-[0.2em] text-slate-400"
+              >
+                {t("dialog.searchLabel")}
+              </label>
+              <input
+                id="add-subject-search"
+                ref={searchRef}
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder={t("dialog.searchPlaceholder")}
+                className="mt-2 w-full rounded-2xl border border-slate-200 px-3 py-2 text-sm outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue dark:border-white/10 dark:bg-slate-800"
+              />
+            </div>
 
-            <div className="mt-4 max-h-64 overflow-y-auto rounded-2xl border border-slate-200 dark:border-white/10">
+            {/* The body scrolls on its own; the results are a list, and the
+                message states are plain text so none of them reads as a
+                second text input. */}
+            <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
               {catalogLoading ? (
                 <p role="status" className="p-4 text-sm text-slate-500">
                   {t("dialog.loading")}
@@ -275,31 +305,33 @@ export function SubjectOverridesPanel() {
               )}
             </div>
 
-            <fieldset className="mt-4">
-              <legend className="text-xs font-black uppercase tracking-[0.2em] text-slate-400">
-                {t("dialog.tagLabel")}
-              </legend>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {TAGS.map((value) => (
-                  <label
-                    key={value}
-                    className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-3 py-1.5 text-sm font-bold text-slate-700 dark:border-white/10 dark:text-slate-200"
-                  >
-                    <input
-                      type="radio"
-                      name="subject-override-tag"
-                      value={value}
-                      checked={tag === value}
-                      onChange={() => setTag(value)}
-                      className="outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue"
-                    />
-                    {t(`tags.${value}`)}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
+            <div className="shrink-0 px-6 pb-4">
+              <fieldset>
+                <legend className="text-xs font-black uppercase tracking-[0.2em] text-slate-400">
+                  {t("dialog.tagLabel")}
+                </legend>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {TAGS.map((value) => (
+                    <label
+                      key={value}
+                      className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-3 py-1.5 text-sm font-bold text-slate-700 dark:border-white/10 dark:text-slate-200"
+                    >
+                      <input
+                        type="radio"
+                        name="subject-override-tag"
+                        value={value}
+                        checked={tag === value}
+                        onChange={() => setTag(value)}
+                        className="outline-hidden focus-visible:ring-2 focus-visible:ring-brand-blue"
+                      />
+                      {t(`tags.${value}`)}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            </div>
 
-            <div className="mt-6 flex flex-wrap justify-end gap-3">
+            <div className="flex shrink-0 flex-wrap justify-end gap-3 border-t border-slate-200 px-6 py-4 dark:border-white/10">
               <button
                 type="button"
                 onClick={closeDialog}
@@ -317,8 +349,10 @@ export function SubjectOverridesPanel() {
               </button>
             </div>
           </div>
-        </div>
-      ) : null}
+        </div>,
+        document.body,
+      )
+        : null}
 
       {bySubject.size === 0 && !catalogLoading && !isError ? (
         <p className="text-sm text-slate-500 dark:text-slate-400">
