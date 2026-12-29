@@ -1,0 +1,100 @@
+{
+  "pageTitle": "أخطائي",
+  "pageDescription": "سجل الأخطاء اللي وقعت فيها — راجعها بانتظام عشان متتكررش.",
+  "stats": {
+    "total": "إجمالي الأخطاء",
+    "mastered": "تم إتقانها",
+    "needsReview": "محتاجة مراجعة"
+  },
+  "filters": {
+    "subjectAll": "كل المواد",
+    "statusAll": "كل الحالات",
+    "statusNeedsReview": "محتاجة مراجعة",
+    "statusMastered": "تم الإتقان",
+    "searchPlaceholder": "ابحث في نص السؤال أو الملاحظة..."
+  },
+  "card": {
+    "wrongAnswer": "إجابتك الغلط",
+    "correctAnswer": "الإجابة الصحيحة",
+    "explanation": "الشرح",
+    "note": "ملاحظتك",
+    "addNote": "إضافة ملاحظة",
+    "editNote": "تعديل الملاحظة",
+    "saveNote": "حفظ الملاحظة",
+    "markMastered": "تحديد كمُتقَن",
+    "backToReview": "إعادة للمراجعة",
+    "masteredBadge": "مُتقَن",
+    "needsReviewBadge": "مراجعة",
+    "quizSource": "من اختبار",
+    "manualSource": "يدوي",
+    "delete": "حذف",
+    "explainWithZane": "اشرحلي ليه غلطت (ZANE)"
+  },
+  "quiz": {
+    "button": "اختبرني في أخطائي",
+    "title": "اختبرني في أخطائي",
+    "setupHint": "عندك {count} غلطة محتاجة مراجعة. اختار النطاق وعدد الأسئلة وابدأ.",
+    "scopeLabel": "النطاق",
+    "scopeAll": "كل المواد",
+    "countLabel": "عدد الأسئلة",
+    "countAll": "الكل",
+    "start": "ابدأ الاختبار",
+    "questionOf": "سؤال {current} من {total}",
+    "streakCorrect": "صح: {count}",
+    "revealAnswer": "أعرف الإجابة — ورّيني الصح",
+    "correctAnswerLabel": "الإجابة الصحيحة",
+    "gotItRight": "جاوبتها صح",
+    "stillWrong": "لسه بغلط فيها",
+    "correctFeedback": "إجابة صحيحة!",
+    "wrongFeedback": "إجابة غلط — راجع الشرح",
+    "explainWithZane": "اشرحلي ليه غلطت (ZANE)",
+    "next": "التالي",
+    "finish": "إنهاء",
+    "resultsTitle": "خلصت المراجعة!",
+    "resultsCorrect": "إجابات صحيحة",
+    "resultsWrong": "إجابات غلط",
+    "resultsMastered": "اتحوّلت لإتقان",
+    "backToBank": "رجوع لبنك الأخطاء",
+    "emptyPool": "مفيش أخطاء محتاجة مراجعة دلوقتي",
+    "masteredToast": "أحسنت! «{question}» اتحوّلت لإتقان"
+  },
+  "explain": {
+    "title": "شرح ZANE",
+    "loading": "ZANE بيفكّر في إجابتك...",
+    "error": "مش قادر أوصل لـ ZANE دلوقتي — حاول تاني.",
+    "retry": "حاول تاني",
+    "cached": "شرح محفوظ",
+    "close": "إغلاق"
+  },
+  "empty": {
+    "title": "لسه مفيش أخطاء مسجلة",
+    "description": "لما تخطئ في اختبار هيتسجل هنا تلقائياً، أو أضف خطأ من المذاكرة الخارجية بنفسك.",
+    "goToQuizzes": "روح للاختبارات",
+    "addFirst": "أضف أول خطأ"
+  },
+  "modal": {
+    "title": "إضافة خطأ",
+    "subjectLabel": "المادة",
+    "subjectPlaceholder": "مثال: رياضيات 1",
+    "questionLabel": "السؤال / المعلومة *",
+    "questionPlaceholder": "اكتب السؤال أو المعلومة اللي غلطت فيها...",
+    "myWrongAnswerLabel": "إجابتي الغلط",
+    "correctAnswerLabel": "الإجابة الصحيحة",
+    "noteLabel": "ملاحظة (اختياري)",
+    "notePlaceholder": "ليه غلطت؟ إيه اللي تفتكره دلوقتي؟",
+    "submit": "حفظ الخطأ",
+    "adding": "جاري الحفظ..."
+  },
+  "toasts": {
+    "addSuccess": "تم تسجيل الخطأ بنجاح",
+    "addError": "فشل تسجيل الخطأ",
+    "statusError": "فشل تحديث حالة الخطأ",
+    "noteError": "فشل حفظ الملاحظة",
+    "deleteSuccess": "تم حذف الخطأ",
+    "deleteError": "فشل حذف الخطأ"
+  },
+  "mustLogin": "سجل دخولك عشان تشوف أخطائك",
+  "loginPrompt": "أخطائك مرتبطة بحسابك — سجّل الدخول أو أنشئ حساب جديد.",
+  "addButton": "إضافة خطأ",
+  "noResults": "مفيش نتائج مطابقة للفلاتر الحالية"
+}

@@ -51,6 +51,7 @@ export const MESSAGE_NAMESPACES = [
   "home",
   "lectureSelect",
   "metadata",
+  "mistakes",
   "mobileNav",
   "nav",
   "news",
