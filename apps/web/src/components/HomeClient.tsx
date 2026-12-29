@@ -7,14 +7,13 @@ import { QuizzesSection } from "@/components/home/QuizzesSection";
 import { EditSummaryModal } from "@/components/EditSummaryModal";
 import { ZaneBotIcon } from "@/components/ai/ZaneBotIcon";
 import { useSummaries } from "@/hooks/useSummaries";
-import { useSubjects } from "@/hooks/useSubjects";
+import { useEffectiveSubjects } from "@/hooks/useEffectiveSubjects";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAnalytics } from "@/hooks/useAnalytics";
 import {
   SummaryWithRatings,
   Quiz,
   VideoWithRatings,
-  Subject,
 } from "@/types/database";
 import { useRouter, useParams } from "next/navigation";
 import { Link } from '@/navigation';
@@ -34,7 +33,11 @@ export default function HomeClient() {
   const tHome = useTranslations("home");
   const { user, isAdmin } = useAuth();
   const { summaries, editSummary, loading: summariesLoading } = useSummaries();
-  const { subjects, loading: subjectsLoading } = useSubjects();
+  // #529: the home feed gates on the same derived subject list every other
+  // surface reads, so a subject the student hid for this term stops showing
+  // summaries here too, and a subject they added starts.
+  const { subjects: effectiveSubjects, loading: subjectsLoading } =
+    useEffectiveSubjects();
   const { trackSummaryClick } = useAnalytics();
   const { videos: topVideos, loading: videosLoading } = useTopVideos(10);
   const [displayQuizzes, setDisplayQuizzes] = useState<Quiz[]>([]);
@@ -58,14 +61,13 @@ export default function HomeClient() {
     (value || "").trim().replace(/\s+/g, " "), []);
 
   const visibleSubjectSet = useMemo(() => {
-    // Spec 013: useSubjects already filters by the student's effective
-    // semester — home gating is visibility-only (plus general subjects that
-    // the query includes for every selection).
-    const names = (subjects as Subject[])
+    // #529: the effective-subject read already scopes to the student's term,
+    // so home gating is visibility-only on top of it.
+    const names = effectiveSubjects
       .filter((s) => s.show_on_home)
       .map((s) => normalizeSubjectName(s.name));
     return new Set(names.filter(Boolean));
-  }, [subjects, normalizeSubjectName]);
+  }, [effectiveSubjects, normalizeSubjectName]);
 
   const displaySummaries = useMemo(() => {
     const approvedSummaries = (summaries as SummaryWithRatings[]).filter(

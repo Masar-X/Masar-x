@@ -21,12 +21,19 @@ interface SubjectsGridProps {
    * fetches its own profile-scoped list, exactly as before.
    */
   subjects?: Subject[];
+  /**
+   * #530: optional per-card action (the "hide from this term" control). The
+   * card itself stays a button, so the action is rendered as a sibling in a
+   * positioned wrapper instead of nesting interactive elements.
+   */
+  renderSubjectAction?: (subject: Subject) => React.ReactNode;
 }
 
 export function SubjectsGrid({
   onSubjectClick,
   showOnlyOnHome = false,
   subjects: subjectsProp,
+  renderSubjectAction,
 }: SubjectsGridProps) {
   const locale = useLocale();
   const router = useRouter();
@@ -84,9 +91,8 @@ export function SubjectsGrid({
           const displayName =
             locale === "en" && subject.name_en ? subject.name_en : subject.name;
 
-          return (
+          const card = (
             <motion.button
-              key={subject.id}
               variants={
                 shouldReduceMotion
                   ? { hidden: {}, show: {} }
@@ -123,6 +129,19 @@ export function SubjectsGrid({
                 </h3>
               </div>
             </motion.button>
+          );
+
+          if (!renderSubjectAction) {
+            return <div key={subject.id}>{card}</div>;
+          }
+
+          return (
+            <div key={subject.id} className="relative">
+              {card}
+              <div className="absolute end-2 top-2">
+                {renderSubjectAction(subject)}
+              </div>
+            </div>
           );
         })}
       </motion.div>

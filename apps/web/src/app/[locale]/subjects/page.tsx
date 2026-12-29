@@ -3,7 +3,9 @@
 import { useRouter } from "@/navigation";
 import { useTranslations } from "next-intl";
 import { SubjectsGrid } from "@/components/SubjectsGrid";
+import { SubjectOverridesPanel } from "@/components/subjects/SubjectOverridesPanel";
 import { useSubjects } from "@/hooks/useSubjects";
+import { useSubjectOverrides } from "@/hooks/useSubjectOverrides";
 
 function SubjectsPage() {
   const router = useRouter();
@@ -12,7 +14,17 @@ function SubjectsPage() {
   // this page (the spec 034 tab bar is gone). The default hook scopes the
   // query server-side to the viewer's profile level/semester; admins see
   // everything and guests fall back to level 1 + effective semester.
-  const { subjects, loading } = useSubjects();
+  const { subjects: catalog, loading } = useSubjects({ allLevels: true });
+  // #530: the grid shows the term's effective list — the cohort catalog minus
+  // the subjects hidden this term, plus the ones added — and each cohort card
+  // carries a "hide from this term" action with a way back in the panel.
+  const { effectiveSubjects, bySubject, hideSubject, isSaving } =
+    useSubjectOverrides();
+
+  const effectiveIds = new Set(effectiveSubjects.map((row) => row.subject_id));
+  const visibleSubjects = catalog.filter((subject) =>
+    effectiveIds.has(subject.id),
+  );
 
   const handleSubjectClick = (subjectName: string) => {
     // Navigate to subject page with encoded subject name
@@ -30,10 +42,29 @@ function SubjectsPage() {
         </p>
       </div>
 
+      <SubjectOverridesPanel />
+
       <div className="modern-card p-6 sm:p-8">
         <SubjectsGrid
           onSubjectClick={handleSubjectClick}
-          subjects={loading ? undefined : subjects}
+          subjects={loading ? undefined : visibleSubjects}
+          renderSubjectAction={(subject) => {
+            const override = bySubject.get(subject.id);
+            if (override?.action === "hide") return null;
+            return (
+              <button
+                type="button"
+                onClick={() => hideSubject(subject.id)}
+                disabled={isSaving}
+                aria-label={tSubjects("overrides.hideSubject", {
+                  name: subject.name,
+                })}
+                className="rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-black uppercase tracking-wide text-slate-600 shadow-sm outline-hidden hover:text-brand-blue focus-visible:ring-2 focus-visible:ring-brand-blue dark:bg-slate-900/90 dark:text-slate-300"
+              >
+                {tSubjects("overrides.hideAction")}
+              </button>
+            );
+          }}
         />
       </div>
     </div>
