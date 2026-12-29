@@ -16,6 +16,7 @@
   "viewContent": "View Content",
   "lectureDefaultTitle": "Lecture",
   "noExplanationContent": "No explanation content available for this lecture yet.",
+  "loadingContent": "Loading explanation content...",
   "inactive": "(inactive)",
   "descriptionWillAppear": "Subject description will appear here once updated by the administrator.",
   "scheduleTitle": "Schedule",
