@@ -2,8 +2,7 @@
 
 import { useMemo } from "react";
 import { useTranslations } from "next-intl";
-import { useSubjects } from "@/hooks/useSubjects";
-import { useUserAcademic } from "@/hooks/useUserAcademic";
+import { useEffectiveSubjects } from "@/hooks/useEffectiveSubjects";
 import useMyNumbers from "@/hooks/useMyNumbers";
 import useSubjectLectureCounts from "@/hooks/useSubjectLectureCounts";
 import {
@@ -66,51 +65,56 @@ function StatTile({
  * material ratio may exceed 100% (units note in masarx-shared/progress), so
  * both counts stay visible beside it.
  *
- * #531: the subjects tile tells an empty catalog apart from a failed read.
- * It reads the catalog query's error (useSubjects) instead of inferring
- * failure from an empty array, and the declared level/semester from
- * useUserAcademic. A failed read dashes the tile with no in-term /
- * outside-term hint (we cannot know either list), while a student with no
- * declared term gets a stated "no level or semester declared yet" hint — not
- * a bare dash, not a 0 count. The academic profile read is checked the same
- * way: useUserAcademic returns fetchFailed, and a failed read leaves academic
- * at its null defaults, so reading only the nulls would name a missing term
- * the student may well have declared. A failed profile read dashes the tile
- * with no hint.
+ * #529: the subjects tile reads the derived effective-subject list
+ * (useEffectiveSubjects) — the cohort catalog plus this term's adds minus this
+ * term's hides — so an added subject counts as in-term and a hidden one drops
+ * out of the denominator, the same list the home feed and the subjects page
+ * read.
+ *
+ * #531: the subjects tile still tells an empty list apart from a failed read.
+ * It reads the query's own error instead of inferring failure from an empty
+ * array, and the derived hook reports whether the academic profile read failed
+ * and whether a term is declared at all. A failed read dashes the tile with no
+ * in-term / outside-term hint (we cannot know either list), while a student
+ * with no declared term gets a stated "no level or semester declared yet"
+ * hint — not a bare dash, not a 0 count. A failed profile read leaves the
+ * academic fields at their null defaults, so the hook's fetchFailed is the only
+ * thing that separates "unknown" from "no term declared"; that state dashes
+ * the tile with no hint.
  */
 export function MyNumbersSection() {
   const t = useTranslations("profile");
   const { data, isLoading, isError } = useMyNumbers();
+  // #529: the tile reads the derived effective-subject list — the cohort
+  // catalog plus this term's adds minus this term's hides — so it agrees with
+  // the home feed and the subjects page instead of re-deriving the list from a
+  // level+semester catalog query. #531: the hook also reports whether the
+  // profile read failed and whether a term is declared at all, because an
+  // empty list means different things in those two states.
   const {
-    subjects,
+    subjects: effectiveSubjects,
     loading: subjectsLoading,
-    isError: catalogError,
-  } = useSubjects();
-  // #531: the academic profile is the source that knows whether a term is
-  // declared at all — an empty catalog is legitimate (not a failure) for the
-  // student who has not declared one.
-  const {
-    academic,
-    loading: academicLoading,
-    // #531: a failed profile read leaves `academic` at its null defaults, so
-    // the hook's own failure flag is the only thing that separates "unknown"
-    // from "no term declared".
+    isError: subjectsError,
+    // #531: a failed profile read leaves the academic fields at their null
+    // defaults, so the hook's own failure flag is the only thing that
+    // separates "unknown" from "no term declared".
     fetchFailed: academicFetchFailed,
-  } = useUserAcademic();
+    academicLoading,
+    termDeclared,
+  } = useEffectiveSubjects();
 
   const catalogNames = useMemo(
-    () => subjects.map((subject) => subject.name),
-    [subjects],
+    () => effectiveSubjects.map((subject) => subject.name),
+    [effectiveSubjects],
   );
   // #521 carry-over: the subjects tile is only meaningful against a catalog
   // that has settled. #531 splits the states that used to share one dash.
   const catalogPending = academicLoading || subjectsLoading;
   // A failed read: the query's own error, not an inference from [].
-  const catalogFailed = !catalogPending && catalogError;
+  const catalogFailed = !catalogPending && subjectsError;
   // A failed profile read is not an undeclared term: dash it rather than name
   // a missing term the student may have declared.
   const academicFailed = !catalogPending && academicFetchFailed;
-  const termDeclared = academic.level !== null && academic.semester !== null;
   // No declared term is a legitimate empty catalog, and it gets a stated
   // state rather than a bare dash (or a misleading 0 count).
   const noTermDeclared =
@@ -212,7 +216,7 @@ export function MyNumbersSection() {
                   : noTermDeclared
                     ? t("myNumbers.noTermDeclared")
                     : t("myNumbers.subjectsThisTerm", {
-                        count: subjects.length,
+                        count: effectiveSubjects.length,
                       }) +
                       (outsideTerm.length > 0
                         ? " · " +
