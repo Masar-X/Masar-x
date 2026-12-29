@@ -63,9 +63,9 @@ describe("UserMenu", () => {
   it("guest sees login and signup buttons wired to handleNavigate", async () => {
     const user = userEvent.setup();
     renderMenu({ user: null });
-    await user.click(screen.getByRole("button", { name: "nav.login" }));
+    await user.click(screen.getByRole("button", { name: "nav.loginShort" }));
     expect(baseProps.handleNavigate).toHaveBeenCalledWith("login");
-    await user.click(screen.getByRole("button", { name: "nav.signup" }));
+    await user.click(screen.getByRole("button", { name: "nav.signupShort" }));
     expect(baseProps.handleNavigate).toHaveBeenCalledWith("signup");
   });
 
