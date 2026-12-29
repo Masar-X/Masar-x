@@ -26,6 +26,7 @@ function SubjectsPage() {
     isSaving,
     loading: overridesLoading,
     isError: overridesError,
+    refetch: refetchOverrides,
   } = useSubjectOverrides();
   const { user, isAdmin } = useAuth();
 
@@ -36,6 +37,11 @@ function SubjectsPage() {
   // answer is not in hand — guest, admin, still loading, or failed.
   const useDerivedList =
     Boolean(user?.id) && !isAdmin && !overridesLoading && !overridesError;
+  // A signed-in student whose personal list failed must know why the catalog
+  // they are looking at is not their list: the fallback alone would quietly
+  // show subjects they hid for the term.
+  const derivedUnavailable =
+    Boolean(user?.id) && !isAdmin && !overridesLoading && overridesError;
   const effectiveIds = new Set(effectiveSubjects.map((row) => row.subject_id));
   const visibleSubjects = useDerivedList
     ? catalog.filter((subject) => effectiveIds.has(subject.id))
@@ -56,6 +62,22 @@ function SubjectsPage() {
           {tSubjects("description")}
         </p>
       </div>
+
+      {derivedUnavailable ? (
+        <div
+          role="status"
+          className="rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-bold text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-200"
+        >
+          <p>{tSubjects("derivedUnavailable")}</p>
+          <button
+            type="button"
+            onClick={() => void refetchOverrides()}
+            className="mt-2 rounded-full bg-amber-900/10 px-3 py-1 text-xs font-black uppercase tracking-wide text-amber-900 outline-hidden hover:bg-amber-900/20 focus-visible:ring-2 focus-visible:ring-amber-700 dark:bg-amber-200/10 dark:text-amber-100 dark:hover:bg-amber-200/20"
+          >
+            {tSubjects("derivedRetry")}
+          </button>
+        </div>
+      ) : null}
 
       <SubjectOverridesPanel />
 

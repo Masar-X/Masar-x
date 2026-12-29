@@ -42,5 +42,7 @@
       "cancel": "Cancel",
       "confirm": "Add subject"
     }
-  }
+  },
+  "derivedUnavailable": "Your personal subject list could not be loaded, so the full catalog is shown. Subjects you hid or added this term are not applied right now.",
+  "derivedRetry": "Try again"
 }
