@@ -7,10 +7,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 
+const mockUseSubjects = vi.fn(() => ({ subjects: [] as { name: string }[] }));
+
 vi.mock("@/hooks/useSubjects", () => ({
-  // Only the year-filter dropdown consumes this — the list tests never
-  // activate a year filter.
-  useSubjects: () => ({ subjects: [] }),
+  useSubjects: (args: unknown) => mockUseSubjects(args),
 }));
 
 import { useQuizzesFilters } from "../useQuizzesFilters";
@@ -39,11 +39,14 @@ const baseArgs = {
   getDepartmentsForLevelName: () => [] as { name: string }[],
 };
 
-const renderFilters = (quizzes: Quiz[]) =>
-  renderHook(() => useQuizzesFilters({ quizzes, ...baseArgs }));
+const renderFilters = (
+  quizzes: Quiz[],
+  overrides: Partial<typeof baseArgs> = {},
+) => renderHook(() => useQuizzesFilters({ quizzes, ...baseArgs, ...overrides }));
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mockUseSubjects.mockReturnValue({ subjects: [] });
 });
 
 describe("useQuizzesFilters guest listing (#541)", () => {
@@ -79,5 +82,258 @@ describe("useQuizzesFilters guest listing (#541)", () => {
     expect(result.current.filteredQuizzes[0].title).toBe(
       "امتحان الكسور الجزئية",
     );
+  });
+});
+
+describe("useQuizzesFilters metadata, facets, and options", () => {
+  it("parses metadata from column fields and description JSON safely", () => {
+    const { result } = renderFilters([
+      quiz({
+        id: "a",
+        subject: "رياضة",
+        department: "علوم حاسب",
+        year: "الفرقة الأولى",
+        description: JSON.stringify({
+          subject: "تجاهل",
+          department: "تجاهل",
+          year: "تجاهل",
+          semester: 1,
+          description: "ملاحظة إضافية",
+        }),
+      }),
+      quiz({
+        id: "b",
+        description: JSON.stringify({
+          subject: "فيزياء",
+          department: "نظم",
+          year: "الفرقة الثانية",
+          semester: "2",
+        }),
+      }),
+      quiz({
+        id: "c",
+        description: JSON.stringify({
+          semester: 3,
+          year: "2025",
+        }),
+      }),
+      quiz({
+        id: "d",
+        description: JSON.stringify({ semester: null }),
+      }),
+      quiz({
+        id: "e",
+        description: "null",
+      }),
+      quiz({
+        id: "f",
+        title: null,
+        description: null,
+      }),
+    ]);
+
+    expect(result.current.quizzesWithMeta[0].meta).toEqual({
+      subject: "رياضة",
+      department: "علوم حاسب",
+      year: "الفرقة الأولى",
+      semester: "1",
+      descriptionText: "ملاحظة إضافية",
+    });
+    expect(result.current.quizzesWithMeta[1].meta).toEqual({
+      subject: "فيزياء",
+      department: "نظم",
+      year: "الفرقة الثانية",
+      semester: "2",
+      descriptionText: "",
+    });
+    expect(result.current.quizzesWithMeta[2].meta.semester).toBe("");
+    expect(result.current.quizzesWithMeta[3].meta.semester).toBe("");
+    expect(result.current.quizzesWithMeta[4].meta.subject).toBe("");
+    expect(result.current.quizzesWithMeta[5].meta.descriptionText).toBe("");
+  });
+
+  it("filters by subject, department, year, semester, and description search", () => {
+    const quizzes = [
+      quiz({
+        id: "1",
+        title: "أول",
+        subject: "رياضة",
+        department: "علوم",
+        year: "الفرقة الأولى",
+        description: JSON.stringify({
+          semester: 1,
+          description: "تفاضل متقدم",
+        }),
+      }),
+      quiz({
+        id: "2",
+        title: "ثاني",
+        subject: "فيزياء",
+        department: "نظم",
+        year: "الفرقة الثانية",
+        description: JSON.stringify({
+          semester: 2,
+          description: "كهربية",
+        }),
+      }),
+      quiz({
+        id: "3",
+        title: null,
+        description: null,
+      }),
+    ];
+
+    const { result } = renderFilters(quizzes);
+
+    act(() => result.current.setFilters((f) => ({ ...f, subject: "رياضة" })));
+    expect(result.current.filteredQuizzes.map((q) => q.id)).toEqual(["1"]);
+
+    act(() =>
+      result.current.setFilters((f) => ({
+        ...f,
+        subject: "",
+        department: "نظم",
+      })),
+    );
+    expect(result.current.filteredQuizzes.map((q) => q.id)).toEqual(["2"]);
+
+    act(() =>
+      result.current.setFilters((f) => ({
+        ...f,
+        department: "",
+        year: "الفرقة الأولى",
+      })),
+    );
+    expect(result.current.filteredQuizzes.map((q) => q.id)).toEqual(["1"]);
+
+    act(() =>
+      result.current.setFilters((f) => ({
+        ...f,
+        year: "",
+        semester: "2",
+      })),
+    );
+    expect(result.current.filteredQuizzes.map((q) => q.id)).toEqual(["2"]);
+
+    act(() =>
+      result.current.setFilters((f) => ({
+        ...f,
+        semester: "",
+        search: "تفاضل متقدم",
+      })),
+    );
+    expect(result.current.filteredQuizzes.map((q) => q.id)).toEqual(["1"]);
+
+    act(() => result.current.setFilters((f) => ({ ...f, search: "لا يوجد" })));
+    expect(result.current.filteredQuizzes).toHaveLength(0);
+  });
+
+  it("derives sorted filter options while subjects are loading", () => {
+    const { result } = renderFilters(
+      [
+        quiz({
+          id: "1",
+          subject: "ب",
+          year: "الفرقة الثانية",
+          department: "علوم",
+          description: JSON.stringify({ semester: 1 }),
+        }),
+        quiz({
+          id: "2",
+          subject: "أ",
+          year: "123",
+          department: "نظم",
+          description: JSON.stringify({ semester: 2 }),
+        }),
+      ],
+      { subjectsLoading: true },
+    );
+
+    expect(result.current.filterOptions.subjects).toEqual(["أ", "ب"]);
+    expect(result.current.filterOptions.years).toEqual(["الفرقة الثانية"]);
+    expect(result.current.filterOptions.departments).toEqual([]);
+    expect(result.current.filterOptions.semesters).toEqual(["1", "2"]);
+  });
+
+  it("scopes subjects, departments, and semesters when year is selected", () => {
+    mockUseSubjects.mockReturnValue({
+      subjects: [{ name: "ب" }, { name: "أ" }],
+    });
+    const getDepartmentsForLevelName = vi.fn(() => [{ name: "علوم حاسب" }]);
+
+    const { result } = renderFilters(
+      [
+        quiz({
+          id: "1",
+          year: "الفرقة الأولى",
+          description: JSON.stringify({ semester: 1 }),
+        }),
+      ],
+      {
+        academicLevels: [
+          { name: "الفرقة الأولى", level_number: 1 } as { name: string },
+          { name: "الفرقة الثانية", level_number: "2" } as { name: string },
+          { name: null },
+        ],
+        getDepartmentsForLevelName,
+      },
+    );
+
+    expect(result.current.filterOptions.years).toEqual([
+      "الفرقة الأولى",
+      "الفرقة الثانية",
+    ]);
+
+    act(() =>
+      result.current.setFilters((f) => ({ ...f, year: "الفرقة الأولى" })),
+    );
+    expect(mockUseSubjects).toHaveBeenLastCalledWith({
+      level: 1,
+      semester: null,
+    });
+    expect(result.current.filterOptions.subjects).toEqual(["أ", "ب"]);
+    expect(result.current.filterOptions.departments).toEqual(["علوم حاسب"]);
+    expect(result.current.filterOptions.semesters).toEqual(["1"]);
+
+    act(() =>
+      result.current.setFilters((f) => ({
+        ...f,
+        year: "الفرقة الثانية",
+        semester: "2",
+      })),
+    );
+    expect(mockUseSubjects).toHaveBeenLastCalledWith({
+      level: null,
+      semester: 2,
+    });
+
+    act(() =>
+      result.current.setFilters((f) => ({
+        ...f,
+        year: "غير موجود",
+        semester: "abc",
+      })),
+    );
+    expect(mockUseSubjects).toHaveBeenLastCalledWith({
+      level: null,
+      semester: null,
+    });
+  });
+
+  it("keeps both semester options when year is set and quizzes have no semesters", () => {
+    const { result } = renderFilters([quiz({ id: "1", description: "{}" })]);
+
+    act(() =>
+      result.current.setFilters((f) => ({ ...f, year: "الفرقة الأولى" })),
+    );
+    expect(result.current.filterOptions.semesters).toEqual(["1", "2"]);
+  });
+
+  it("falls back to sorted allSubjects when year is not set", () => {
+    const { result } = renderFilters([quiz({ id: "1" })], {
+      allSubjects: [{ name: "ي" }, { name: "أ" }],
+    });
+
+    expect(result.current.filterOptions.subjects).toEqual(["أ", "ي"]);
   });
 });
