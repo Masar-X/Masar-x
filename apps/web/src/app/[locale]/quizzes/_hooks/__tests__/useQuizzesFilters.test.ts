@@ -6,11 +6,15 @@
 // "Total exams 0" while other surfaces said otherwise).
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook } from "@testing-library/react";
+import type { useSubjects } from "@/hooks/useSubjects";
 
-const mockUseSubjects = vi.fn(() => ({ subjects: [] as { name: string }[] }));
+type UseSubjectsArgs = Parameters<typeof useSubjects>[0];
+const mockUseSubjects = vi.fn<
+  (args?: UseSubjectsArgs) => { subjects: { name: string }[] }
+>(() => ({ subjects: [] }));
 
 vi.mock("@/hooks/useSubjects", () => ({
-  useSubjects: (args: unknown) => mockUseSubjects(args),
+  useSubjects: (args?: UseSubjectsArgs) => mockUseSubjects(args),
 }));
 
 import { useQuizzesFilters } from "../useQuizzesFilters";
@@ -30,18 +34,31 @@ const quiz = (over: Partial<Record<string, unknown>>) =>
 
 const OUT_OF_SCOPE_SUBJECT = "الكسور الجزئية";
 
-const baseArgs = {
+type AcademicLevelFixture = Parameters<
+  typeof useQuizzesFilters
+>[0]["academicLevels"][number] & {
+  level_number?: number | string | null;
+};
+
+type FilterArgs = Omit<
+  Parameters<typeof useQuizzesFilters>[0],
+  "quizzes" | "academicLevels"
+> & {
+  academicLevels: AcademicLevelFixture[];
+};
+
+const baseArgs: FilterArgs = {
   // The viewer's own scoped subjects list — deliberately does NOT contain
   // the quiz's subject (guest fallback is level 1 + show_on_home).
   allSubjects: [{ name: "مادة أخرى" }],
   subjectsLoading: false,
   academicLevels: [],
-  getDepartmentsForLevelName: () => [] as { name: string }[],
+  getDepartmentsForLevelName: () => [],
 };
 
 const renderFilters = (
   quizzes: Quiz[],
-  overrides: Partial<typeof baseArgs> = {},
+  overrides: Partial<FilterArgs> = {},
 ) => renderHook(() => useQuizzesFilters({ quizzes, ...baseArgs, ...overrides }));
 
 beforeEach(() => {
@@ -271,8 +288,8 @@ describe("useQuizzesFilters metadata, facets, and options", () => {
       ],
       {
         academicLevels: [
-          { name: "الفرقة الأولى", level_number: 1 } as { name: string },
-          { name: "الفرقة الثانية", level_number: "2" } as { name: string },
+          { name: "الفرقة الأولى", level_number: 1 },
+          { name: "الفرقة الثانية", level_number: "2" },
           { name: null },
         ],
         getDepartmentsForLevelName,
