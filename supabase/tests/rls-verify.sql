@@ -22,6 +22,11 @@
 --              read, including the two sponsor tables specs 072 / 073 add.
 --              Without it a policy granted TO public passes the harness
 --              unnoticed.
+--              3.13 sweeps SECURITY DEFINER functions in public for
+--              anon-executable ones (trigger functions exempt).
+--   Section 4  student_subject_overrides (#528): forced RLS, one policy per
+--              operation, explicit anon revoke, unique term key, own-row
+--              scope against a second account, and anonymous blackout.
 --
 -- WHERE THE TABLES COME FROM
 --   Section 1 discovers every table dynamically from pg_catalog; nothing is
@@ -1036,11 +1041,479 @@ BEGIN;
     RAISE NOTICE '3.13 PASS: no SECURITY DEFINER function in public is executable by anon';
   END
   $t313$;
+  -- 3.14 PostgREST-exposed helpers must not be anon-executable --------------
+  -- 3.13 only sweeps SECURITY DEFINER functions. The two analytics helpers are
+  -- invoker-rights, so they slip past it while the baseline still carries
+  -- explicit `anon` grants on them (20261031000000_baseline.sql:4546, 4552).
+  -- trw_redeem_access_code is SECURITY DEFINER and 3.13 covers its anon grant,
+  -- but it is pinned here explicitly anyway: 20261216140733 revoked only
+  -- `public` on it, and on an environment where the baseline `anon` grant
+  -- (line 4633) was never removed by 20261130120000 that grant survives. A
+  -- revoke that names only `public` does not remove a grant that names `anon`
+  -- explicitly, and PUBLIC reaches anon as well, so the grant state has to be
+  -- checked from the catalog, per role, including the expected grants 3.13
+  -- never asserts (postgres/service_role on all three, authenticated on the
+  -- redeem-code RPC only).
+  -- Deliberately NOT verifying by calling any of them: a live grant would
+  -- execute, and these helpers delete rows. Read has_function_privilege against
+  -- the function oid instead, which is catalog-only.
+  DO $t314$
+  DECLARE
+    v_fn        record;
+    v_found     integer := 0;
+    v_offenders text := '';
+    v_missing   text := '';
+    v_anon      boolean;
+    v_pg        boolean;
+    v_service   boolean;
+    v_auth      boolean;
+    v_auth_want boolean;
+  BEGIN
+    FOR v_fn IN
+      SELECT p.oid,
+             format('%I.%I(%s)', n.nspname, p.proname,
+                    pg_get_function_identity_arguments(p.oid)) AS label,
+             p.proname
+        FROM pg_proc p
+        JOIN pg_namespace n ON n.oid = p.pronamespace
+       WHERE n.nspname = 'public'
+         AND p.proname IN ('delete_all_analytics',
+                           'delete_old_analytics',
+                           'trw_redeem_access_code')
+    LOOP
+      v_found := v_found + 1;
+      -- authenticated is granted on the redeem-code RPC only; nothing in the
+      -- app calls the analytics helpers as a signed-in user.
+      v_auth_want := (v_fn.proname = 'trw_redeem_access_code');
+
+      v_anon    := has_function_privilege('anon', v_fn.oid, 'EXECUTE');
+      v_pg      := has_function_privilege('postgres', v_fn.oid, 'EXECUTE');
+      v_service := has_function_privilege('service_role', v_fn.oid, 'EXECUTE');
+      v_auth    := has_function_privilege('authenticated', v_fn.oid, 'EXECUTE');
+
+      IF v_anon THEN
+        v_offenders := v_offenders || v_fn.label || ' (anon) ';
+      END IF;
+      IF NOT v_pg THEN
+        v_missing := v_missing || v_fn.label || ' (postgres) ';
+      END IF;
+      IF NOT v_service THEN
+        v_missing := v_missing || v_fn.label || ' (service_role) ';
+      END IF;
+      IF v_auth <> v_auth_want THEN
+        IF v_auth_want THEN
+          v_missing := v_missing || v_fn.label || ' (authenticated) ';
+        ELSE
+          v_offenders := v_offenders || v_fn.label || ' (authenticated) ';
+        END IF;
+      END IF;
+    END LOOP;
+
+    -- A dropped/renamed helper must fail loudly, not pass by never matching.
+    IF v_found <> 3 THEN
+      RAISE EXCEPTION
+        'RLS VERIFY FAILED: expected 3 helper functions (delete_all_analytics, delete_old_analytics, trw_redeem_access_code) in schema public, found %',
+        v_found;
+    END IF;
+
+    IF v_offenders <> '' THEN
+      RAISE EXCEPTION
+        'RLS VERIFY FAILED: helper function(s) executable by a role that should not have EXECUTE, revoke it in a migration: %',
+        v_offenders;
+    END IF;
+
+    IF v_missing <> '' THEN
+      RAISE EXCEPTION
+        'RLS VERIFY FAILED: helper function(s) missing an expected EXECUTE grant: %',
+        v_missing;
+    END IF;
+
+    RAISE NOTICE '3.14 PASS: anon holds no EXECUTE on delete_all_analytics, delete_old_analytics or trw_redeem_access_code; postgres + service_role hold it on all three, authenticated on trw_redeem_access_code only';
+  END
+  $t314$;
 
 ROLLBACK;
+
+-- ----------------------------------------------------------------------------
+-- Section 4: student_subject_overrides (#528) --------------------------------
+--   A per-student delta table keyed by term. The assertions the issue names:
+--   4a  the table ships with RLS forced, one policy per operation, and the
+--       explicit revokes that keep anon out (this fails the build if a later
+--       migration recreates the table without them);
+--   4b  the unique key rejects a second row for the same student, subject and
+--       term;
+--   4c  a signed-in student reads and writes only their own rows, verified
+--       against a second account;
+--   4d  an anonymous caller reads nothing.
+-- ----------------------------------------------------------------------------
+BEGIN;
+
+-- 4a: shape and privileges, inspected as the connecting role (policies and
+-- grants are catalog facts, not row behaviour).
+DO $t40$
+DECLARE
+  v_forced     boolean;
+  v_policies   int;
+  v_anon_read  boolean;
+  v_auth_write boolean;
+BEGIN
+  SELECT (c.relrowsecurity AND c.relforcerowsecurity) INTO v_forced
+    FROM pg_class c
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+   WHERE n.nspname = 'public' AND c.relname = 'student_subject_overrides';
+
+  IF v_forced IS DISTINCT FROM true THEN
+    RAISE EXCEPTION '4a FAIL: public.student_subject_overrides must have RLS enabled AND forced';
+  END IF;
+
+  SELECT count(*) INTO v_policies
+    FROM pg_policies
+   WHERE schemaname = 'public' AND tablename = 'student_subject_overrides';
+
+  IF v_policies < 4 THEN
+    RAISE EXCEPTION '4a FAIL: expected one policy per operation on student_subject_overrides, found %', v_policies;
+  END IF;
+
+  v_anon_read := has_table_privilege('anon', 'public.student_subject_overrides', 'SELECT');
+  IF v_anon_read THEN
+    RAISE EXCEPTION '4a FAIL: anon holds SELECT on student_subject_overrides; revoke it explicitly from public and anon';
+  END IF;
+
+  v_auth_write := has_table_privilege('authenticated', 'public.student_subject_overrides', 'INSERT');
+  IF NOT v_auth_write THEN
+    RAISE EXCEPTION '4a FAIL: authenticated lost INSERT on student_subject_overrides';
+  END IF;
+
+  RAISE NOTICE '4a PASS: overrides table has RLS forced, one policy per operation, no anon grant, authenticated writes';
+END
+$t40$;
+
+-- Fixtures: two cohort subjects for level 2 / semester 1, one subject outside
+-- that cohort. Inserted as the connecting role so RLS on subjects is not in
+-- the way.
+INSERT INTO public.subjects (id, name, name_en, level, semester, show_on_home, status)
+VALUES
+  ('00000000-0000-0000-0000-0000000000e1', 'RLS harness cohort one', 'Harness cohort one', 2, 1, true, 'approved'),
+  ('00000000-0000-0000-0000-0000000000e2', 'RLS harness cohort two', 'Harness cohort two', 2, 1, true, 'approved'),
+  ('00000000-0000-0000-0000-0000000000e3', 'RLS harness summer course', 'Harness summer course', 3, 1, true, 'approved')
+ON CONFLICT (id) DO NOTHING;
+
+-- 4b and 4c: student A writes their own deviations and cannot write B's; the
+-- unique key rejects the duplicate.
+SET LOCAL ROLE authenticated;
+SELECT set_config(
+  'request.jwt.claims',
+  '{"sub": "00000000-0000-0000-0000-0000000000a1", "role": "authenticated"}',
+  true
+);
+
+DO $t41$
+DECLARE
+  v_own        int;
+  v_dup_failed boolean := false;
+BEGIN
+  INSERT INTO public.student_subject_overrides
+    (user_id, subject_id, academic_year, semester, action, tag)
+  VALUES
+    ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000e3', 2026, 1, 'add', 'summer'),
+    ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000e2', 2026, 1, 'hide', NULL);
+
+  SELECT count(*) INTO v_own
+    FROM public.student_subject_overrides
+   WHERE user_id = '00000000-0000-0000-0000-0000000000a1';
+  IF v_own <> 2 THEN
+    RAISE EXCEPTION '4b FAIL: expected 2 own override rows, found %', v_own;
+  END IF;
+
+  BEGIN
+    INSERT INTO public.student_subject_overrides
+      (user_id, subject_id, academic_year, semester, action, tag)
+    VALUES
+      ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000e3', 2026, 1, 'hide', NULL);
+  EXCEPTION
+    WHEN unique_violation THEN
+      v_dup_failed := true;
+  END;
+
+  IF NOT v_dup_failed THEN
+    RAISE EXCEPTION '4b FAIL: a second row for the same student, subject and term was accepted';
+  END IF;
+
+  BEGIN
+    INSERT INTO public.student_subject_overrides
+      (user_id, subject_id, academic_year, semester, action, tag)
+    VALUES
+      ('00000000-0000-0000-0000-0000000000a2', '00000000-0000-0000-0000-0000000000e1', 2026, 1, 'hide', NULL);
+    RAISE EXCEPTION '4c FAIL: student A inserted an override row for student B';
+  EXCEPTION
+    WHEN insufficient_privilege OR check_violation THEN
+      NULL;
+  END;
+
+  RAISE NOTICE '4b PASS: duplicate (student, subject, term) rejected; 4c PASS: cannot write another student''s row';
+END
+$t41$;
+
+-- 4c: the second account sees none of A's rows.
+RESET ROLE;
+SET LOCAL ROLE authenticated;
+SELECT set_config(
+  'request.jwt.claims',
+  '{"sub": "00000000-0000-0000-0000-0000000000a2", "role": "authenticated"}',
+  true
+);
+
+DO $t42$
+DECLARE
+  v_seen int;
+BEGIN
+  SELECT count(*) INTO v_seen
+    FROM public.student_subject_overrides
+   WHERE user_id = '00000000-0000-0000-0000-0000000000a1';
+  IF v_seen <> 0 THEN
+    RAISE EXCEPTION '4c FAIL: student B can read % override row(s) belonging to student A', v_seen;
+  END IF;
+  RAISE NOTICE '4c PASS: a second account reads none of the first account''s overrides';
+END
+$t42$;
+
+-- 4d: anon reads nothing. The grant is revoked, so this is a privilege error
+-- rather than an empty result; either is acceptable only when no row is seen.
+RESET ROLE;
+SET LOCAL ROLE anon;
+SELECT set_config('request.jwt.claims', '{"role": "anon"}', true);
+
+DO $t43$
+DECLARE
+  v_visible int := NULL;
+BEGIN
+  BEGIN
+    SELECT count(*) INTO v_visible FROM public.student_subject_overrides;
+  EXCEPTION
+    WHEN insufficient_privilege THEN
+      v_visible := 0;
+  END;
+
+  IF coalesce(v_visible, 0) <> 0 THEN
+    RAISE EXCEPTION '4d FAIL: anon can read % row(s) of student_subject_overrides', v_visible;
+  END IF;
+
+  RAISE NOTICE '4d PASS: anon reads nothing from student_subject_overrides';
+END
+$t43$;
+
+ROLLBACK;
+
+-- ----------------------------------------------------------------------------
+-- Section 5: student_effective_subjects (#529) -------------------------------
+--   The one derived definition every consumer reads: cohort defaults + the
+--   term's adds - the term's hides.
+--   5a  a term with no overrides returns exactly the cohort defaults;
+--   5b  an add and a hide for the same term both show up;
+--   5c  neither leaks into another term;
+--   5d  a second account gets their own list, never the first account's adds;
+--   5e  the function is SECURITY INVOKER and anon cannot execute it.
+-- ----------------------------------------------------------------------------
+BEGIN;
+
+DO $t50$
+DECLARE
+  v_invoker boolean;
+  v_anon_exec boolean;
+BEGIN
+  SELECT (NOT p.prosecdef) INTO v_invoker
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+   WHERE n.nspname = 'public' AND p.proname = 'student_effective_subjects';
+
+  IF v_invoker IS DISTINCT FROM true THEN
+    RAISE EXCEPTION '5e FAIL: public.student_effective_subjects must be SECURITY INVOKER, not SECURITY DEFINER';
+  END IF;
+
+  v_anon_exec := has_function_privilege(
+    'anon',
+    'public.student_effective_subjects(integer, integer)',
+    'EXECUTE'
+  );
+  IF v_anon_exec THEN
+    RAISE EXCEPTION '5e FAIL: anon can execute student_effective_subjects; revoke it from public and anon';
+  END IF;
+
+  RAISE NOTICE '5e PASS: effective-subjects function is SECURITY INVOKER and not anon-executable';
+END
+$t50$;
+
+INSERT INTO public.subjects (id, name, name_en, level, semester, show_on_home, status)
+VALUES
+  ('00000000-0000-0000-0000-0000000000e1', 'RLS harness cohort one', 'Harness cohort one', 2, 1, true, 'approved'),
+  ('00000000-0000-0000-0000-0000000000e2', 'RLS harness cohort two', 'Harness cohort two', 2, 1, true, 'approved'),
+  ('00000000-0000-0000-0000-0000000000e3', 'RLS harness summer course', 'Harness summer course', 3, 1, true, 'approved'),
+  ('00000000-0000-0000-0000-0000000000e4', 'RLS harness next semester', 'Harness next semester', 2, 2, true, 'approved')
+ON CONFLICT (id) DO NOTHING;
+
+UPDATE public.profiles SET level = 2, semester = 1
+ WHERE id IN ('00000000-0000-0000-0000-0000000000a1',
+              '00000000-0000-0000-0000-0000000000a2');
+
+SET LOCAL ROLE authenticated;
+SELECT set_config(
+  'request.jwt.claims',
+  '{"sub": "00000000-0000-0000-0000-0000000000a1", "role": "authenticated"}',
+  true
+);
+
+DO $t51$
+DECLARE
+  v_names text[];
+  v_expected text[];
+BEGIN
+  -- 5a: no overrides yet, so the list is the cohort and nothing else. The
+  -- replay database ships the real catalog, so the cohort is whatever the
+  -- subjects table holds for the student's level and semester — the
+  -- expectation is read from the catalog with the same rule the function
+  -- documents (level match or no level; semester match or no semester), not
+  -- assumed to be empty.
+  SELECT array_agg(name ORDER BY name) INTO v_expected
+    FROM public.subjects
+   WHERE (level = 2 OR level IS NULL)
+     AND (semester = 1 OR semester IS NULL);
+
+  SELECT array_agg(name ORDER BY name) INTO v_names
+    FROM public.student_effective_subjects(2026, 1);
+
+  IF v_names IS DISTINCT FROM v_expected THEN
+    RAISE EXCEPTION '5a FAIL: expected exactly the level-2 semester-1 cohort catalog (% subject(s)), got %',
+      coalesce(array_length(v_expected, 1), 0), v_names;
+  END IF;
+
+  RAISE NOTICE '5a PASS: a term with no overrides returns exactly the cohort defaults (% subject(s))',
+    coalesce(array_length(v_expected, 1), 0);
+END
+$t51$;
+
+DO $t52$
+DECLARE
+  v_names text[];
+  v_expected text[];
+  v_sources text[];
+BEGIN
+  INSERT INTO public.student_subject_overrides
+    (user_id, subject_id, academic_year, semester, action, tag)
+  VALUES
+    ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000e3', 2026, 1, 'add', 'summer'),
+    ('00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000e2', 2026, 1, 'hide', NULL);
+
+  -- 5b: the add appears (outside the cohort catalog) and the hide disappears,
+  -- against the same catalog-derived cohort 5a used.
+  SELECT array_agg(name ORDER BY name) INTO v_expected
+    FROM (
+      SELECT s.name
+        FROM public.subjects s
+       WHERE (s.level = 2 OR s.level IS NULL)
+         AND (s.semester = 1 OR s.semester IS NULL)
+         AND s.id <> '00000000-0000-0000-0000-0000000000e2'
+      UNION
+      SELECT 'RLS harness summer course'
+    ) expected;
+
+  SELECT array_agg(name ORDER BY name) INTO v_names
+    FROM public.student_effective_subjects(2026, 1);
+
+  IF v_names IS DISTINCT FROM v_expected THEN
+    RAISE EXCEPTION '5b FAIL: expected the hide to remove cohort two and the add to bring the summer course, got %', v_names;
+  END IF;
+
+  SELECT array_agg(DISTINCT source) INTO v_sources
+    FROM public.student_effective_subjects(2026, 1);
+  IF NOT ('cohort' = ANY(v_sources) AND 'added' = ANY(v_sources)) THEN
+    RAISE EXCEPTION '5b FAIL: expected both a cohort row and an added row, got sources %', v_sources;
+  END IF;
+
+  RAISE NOTICE '5b PASS: an add and a hide for the same term both show up in the list';
+END
+$t52$;
+
+DO $t53$
+DECLARE
+  v_names text[];
+  v_expected text[];
+BEGIN
+  -- 5c: the next term is untouched by this term's deviations — it is the
+  -- cohort catalog again, add and hide both gone.
+  SELECT array_agg(name ORDER BY name) INTO v_expected
+    FROM public.subjects
+   WHERE (level = 2 OR level IS NULL)
+     AND (semester = 1 OR semester IS NULL);
+
+  SELECT array_agg(name ORDER BY name) INTO v_names
+    FROM public.student_effective_subjects(2027, 1);
+
+  IF v_names IS DISTINCT FROM v_expected THEN
+    RAISE EXCEPTION '5c FAIL: overrides leaked into another term, got %', v_names;
+  END IF;
+
+  RAISE NOTICE '5c PASS: overrides do not leak into another term';
+END
+$t53$;
+
+-- 5d: the second account sees its own cohort and none of A's additions.
+RESET ROLE;
+SET LOCAL ROLE authenticated;
+SELECT set_config(
+  'request.jwt.claims',
+  '{"sub": "00000000-0000-0000-0000-0000000000a2", "role": "authenticated"}',
+  true
+);
+
+DO $t54$
+DECLARE
+  v_names text[];
+  v_expected text[];
+BEGIN
+  SELECT array_agg(name ORDER BY name) INTO v_expected
+    FROM public.subjects
+   WHERE (level = 2 OR level IS NULL)
+     AND (semester = 1 OR semester IS NULL);
+
+  SELECT array_agg(name ORDER BY name) INTO v_names
+    FROM public.student_effective_subjects(2026, 1);
+
+  IF v_names IS DISTINCT FROM v_expected THEN
+    RAISE EXCEPTION '5d FAIL: expected the second account''s own cohort only, got %', v_names;
+  END IF;
+
+  RAISE NOTICE '5d PASS: a second account gets their own list, not the first account''s adds';
+END
+$t54$;
+
+-- 5f: anon cannot call it at all.
+RESET ROLE;
+SET LOCAL ROLE anon;
+SELECT set_config('request.jwt.claims', '{"role": "anon"}', true);
+
+DO $t55$
+DECLARE
+  v_rows int := NULL;
+BEGIN
+  BEGIN
+    SELECT count(*) INTO v_rows FROM public.student_effective_subjects(2026, 1);
+  EXCEPTION
+    WHEN insufficient_privilege THEN
+      v_rows := 0;
+  END;
+
+  IF coalesce(v_rows, 0) <> 0 THEN
+    RAISE EXCEPTION '5f FAIL: anon read % row(s) from student_effective_subjects', v_rows;
+  END IF;
+
+  RAISE NOTICE '5f PASS: anon reads nothing from the effective-subjects function';
+END
+$t55$;
 
 DO $summary$
 BEGIN
   RAISE NOTICE 'RLS VERIFY COMPLETE: Sections 1-2 asserted, Section 3 behavioral blocks passed (or explicitly SKIPped).';
 END
 $summary$;
+
+ROLLBACK;

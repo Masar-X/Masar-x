@@ -15,6 +15,9 @@ Installers, portable builds, and update manifests for each tagged version are pu
 - AI: ZANE unified sidebar — the chat-history side menu moved into `SideNav`/`MobileNav` with inline rename/delete, plus the mobile floating logo + draggable avatar (#398)
 - Tenants: BIS X tenant registry entry in `tenants/` (#412)
 - Web: "My numbers" progress section on the profile page (#500)
+- DB: `student_subject_overrides` — one row per student, subject and term for a subject added outside the cohort catalog (tagged summer, elective or retake) or a cohort subject hidden for that term only (#528)
+- Web: one derived definition of a student's effective subject list — `student_effective_subjects()` (cohort defaults + term adds - term hides) now feeds the home feed and the profile "My numbers" subjects tile (#529)
+- Web: subjects page gains this term's overrides — add a catalog subject tagged summer, elective or retake, hide a default subject for the term with a way back, and every state stated in both locales (#530)
 
 ### Changed
 
@@ -35,6 +38,7 @@ Installers, portable builds, and update manifests for each tagged version are pu
 - Web: a failed lecture-count read no longer blanks every number in the profile "My numbers" section — it dashes only the material tile, whose completed count stays visible (#518)
 - Web: plural forms for every count string in the profile "My numbers" section (English one/other, Arabic zero/one/two/few/many/other) and a dash fallback for empty trend weeks (#517)
 - Web: the profile "My numbers" subjects tile now measures this term's coverage — only catalog subjects count in the numerator and out-of-term subjects show as a separate hint (#516)
+- Web: the profile "My numbers" subjects tile distinguishes a failed subjects catalog read (dash, no term hints) from a student with no declared level or semester (stated hint), without changing the term-scoped count for a working catalog (#531)
 
 ## [0.7.0] - 2026-11-29
 

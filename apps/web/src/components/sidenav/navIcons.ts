@@ -2,6 +2,7 @@ import {
   BookOpen,
   Brain,
   CalendarDays,
+  CircleX,
   Download,
   Globe,
   GraduationCap,
@@ -23,6 +24,7 @@ export const NAV_ICONS: Record<string, LucideIcon> = {
   schedules: CalendarDays,
   courses: GraduationCap,
   quizzes: Brain,
+  mistakes: CircleX,
   // ZANE identity mark — master asset: apps/web/public/zane/zane-bot.svg.
   assistant: ZaneBotIcon,
   downloads: Download,

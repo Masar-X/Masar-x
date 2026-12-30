@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 
 export function LectureHero(props: {
   isTheatreMode: boolean;
+  isLoading: boolean;
   hasActiveVideo: boolean;
   onBackToSubjects: () => void;
   onBackToLectures: () => void;
@@ -26,6 +27,7 @@ export function LectureHero(props: {
 }) {
   const {
     isTheatreMode,
+    isLoading,
     hasActiveVideo,
     onBackToSubjects,
     onBackToLectures,
@@ -106,19 +108,46 @@ export function LectureHero(props: {
                   layout
                   className="px-4 sm:px-5 py-2 rounded-2xl bg-white/5 border border-white/10 text-xs sm:text-sm font-bold"
                 >
-                  {explanationCount} {explanationLabel}
+                  {isLoading ? (
+                    <span
+                      className="inline-block h-4 w-20 animate-pulse rounded-full bg-white/10"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <>
+                      {explanationCount} {explanationLabel}
+                    </>
+                  )}
                 </motion.div>
                 <motion.div
                   layout
                   className="px-4 sm:px-5 py-2 rounded-2xl bg-white/5 border border-white/10 text-xs sm:text-sm font-bold"
                 >
-                  {homeworkCount} {homeworkLabel}
+                  {isLoading ? (
+                    <span
+                      className="inline-block h-4 w-20 animate-pulse rounded-full bg-white/10"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <>
+                      {homeworkCount} {homeworkLabel}
+                    </>
+                  )}
                 </motion.div>
                 <motion.div
                   layout
                   className="px-4 sm:px-5 py-2 rounded-2xl bg-white/5 border border-white/10 text-xs sm:text-sm font-bold"
                 >
-                  {examCount} {examLabel}
+                  {isLoading ? (
+                    <span
+                      className="inline-block h-4 w-20 animate-pulse rounded-full bg-white/10"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <>
+                      {examCount} {examLabel}
+                    </>
+                  )}
                 </motion.div>
               </motion.div>
             </motion.div>

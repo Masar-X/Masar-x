@@ -70,6 +70,11 @@ export function useSubjects(params: UseSubjectsParams = {}) {
   const {
     data: subjects = [],
     isLoading: loading,
+    // #531: the catalog read reports failure instead of collapsing into an
+    // empty array — the profile "My numbers" tile must dash on a failed read
+    // and state "no term declared yet" on a legitimately empty one.
+    error,
+    isError,
     refetch: fetchSubjects,
   } = useQuery({
     queryKey,
@@ -112,7 +117,11 @@ export function useSubjects(params: UseSubjectsParams = {}) {
           level: effectiveLevel,
           semester: effectiveSemester,
         });
-        return [];
+        // #531: rethrow so the query settles into its error state. Consumers
+        // keep reading `subjects` (the default [] above) and `loading`, so
+        // this stays source-compatible; the tile additionally reads
+        // `error`/`isError` to tell a failed read from an empty catalog.
+        throw error;
       }
     },
   });
@@ -348,6 +357,10 @@ export function useSubjects(params: UseSubjectsParams = {}) {
   return {
     subjects,
     loading,
+    // #531: additive (backward compatible) — existing consumers destructure
+    // named fields and are unaffected.
+    error,
+    isError,
     fetchSubjects: handleFetchSubjects,
     updateSubjectVisibility,
     updateSubject,

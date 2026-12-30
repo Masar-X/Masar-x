@@ -27,6 +27,9 @@ const AMBER_KEYS: (keyof Canned)[] = [
 // Key routed through the Puter auth flow (marker stripped before the emoji).
 const AUTH_MARKER_KEY: keyof Canned = "needsLogin";
 const PUTER_AUTH_MARKER = "__PUTER_AUTH_REQUIRED__";
+// Guest sign-up reply routed to the in-product account CTA (issue #540).
+const ACCOUNT_MARKER_KEY: keyof Canned = "guestSignupRequired";
+const ACCOUNT_REQUIRED_MARKER = "__ACCOUNT_REQUIRED__";
 // Informational canned replies that must render as normal content.
 const INFO_KEYS: (keyof Canned)[] = ["noPlatformContext", "groupRagNoData"];
 
@@ -34,7 +37,7 @@ describe("canned error prefix contract", () => {
   it("classifies every canned key — a new key fails until it is assigned a bucket", () => {
     for (const [locale, canned] of Object.entries(locales)) {
       const all = Object.keys(canned).sort();
-      const classified = [...AMBER_KEYS, AUTH_MARKER_KEY, ...INFO_KEYS].sort();
+      const classified = [...AMBER_KEYS, AUTH_MARKER_KEY, ACCOUNT_MARKER_KEY, ...INFO_KEYS].sort();
       const unclassified = all.filter((k) => !(classified as string[]).includes(k));
       const message =
         `${locale}: unclassified canned key(s): ${unclassified.join(", ") || "none"}. ` +
@@ -53,6 +56,20 @@ describe("canned error prefix contract", () => {
           `${locale}.${key} must start with one of [${CANNED_ERROR_PREFIXES.join(", ")}]`,
         ).toBe(true);
       }
+    }
+  });
+
+  it("the account-marker key carries the marker in both locales", () => {
+    for (const [locale, canned] of Object.entries(locales)) {
+      expect(
+        canned[ACCOUNT_MARKER_KEY].startsWith(ACCOUNT_REQUIRED_MARKER),
+        `${locale}.${ACCOUNT_MARKER_KEY} marker`,
+      ).toBe(true);
+      const afterMarker = canned[ACCOUNT_MARKER_KEY].slice(canned[ACCOUNT_MARKER_KEY].indexOf("\n") + 1);
+      expect(
+        CANNED_ERROR_PREFIXES.some((p) => afterMarker.startsWith(p)),
+        `${locale}.${ACCOUNT_MARKER_KEY} must not render as an amber error`,
+      ).toBe(false);
     }
   });
 

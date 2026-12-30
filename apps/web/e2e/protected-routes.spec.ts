@@ -107,6 +107,13 @@ test.describe("logout (reachable from the sidenav on unguarded pages)", () => {
     await page.route("**/rest/v1/platform_settings*", (route) =>
       route.fulfill({ json: { key: "default_semester", value: "1" } }),
     );
+    // Returning-student profile: prevents AcademicOnboardingGate and the
+    // first-run opening overlay (#527) from intercepting /ar/quizzes.
+    await page.route("**/rest/v1/profiles*", (route) =>
+      route.fulfill({
+        json: { id: USER_ID, level: 2, semester: 1, department_id: null },
+      }),
+    );
     await page.route("**/auth/v1/logout*", (route) => route.fulfill({ status: 204 }));
 
     const logoutRequest = page.waitForRequest("**/auth/v1/logout*");

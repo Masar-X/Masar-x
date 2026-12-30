@@ -180,6 +180,37 @@ describe('generateResponse — mode dispatch', () => {
   });
 });
 
+describe('generateResponse — guest gate (issue #540)', () => {
+  it('returns the in-product sign-up prompt for guests without touching Puter', async () => {
+    const spy = streamingPuter(['should not be reached']);
+    puterClientState.current = spy;
+    const aiAssistant = await loadAssistant();
+
+    const reply = await aiAssistant.generateResponse('اشرح الخوارزمية', undefined, {
+      mode: 'cs_assistant',
+      isGuest: true,
+    });
+    expect(reply).toBe(arCanned.guestSignupRequired);
+    expect(reply).toContain('__ACCOUNT_REQUIRED__');
+    expect(spy.ai.chat).not.toHaveBeenCalled();
+  });
+
+  it('guests in student_agent mode get the same prompt (no Puter, no generic error)', async () => {
+    const spy = streamingPuter(['nope']);
+    puterClientState.current = spy;
+    const aiAssistant = await loadAssistant();
+
+    const reply = await aiAssistant.generateResponse('ما المواد؟', undefined, {
+      mode: 'student_agent',
+      platformContext: 'مادة: هياكل بيانات',
+      isGuest: true,
+      locale: 'en',
+    });
+    expect(reply).toBe(enCanned.guestSignupRequired);
+    expect(spy.ai.chat).not.toHaveBeenCalled();
+  });
+});
+
 describe('generateResponse — insufficient-funds gate (spec 012)', () => {
   const fundsError = () => new Error('payment required: insufficient_funds (no usage left)');
 

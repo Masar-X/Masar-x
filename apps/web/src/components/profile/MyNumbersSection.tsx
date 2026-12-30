@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { useTranslations } from "next-intl";
-import { useSubjects } from "@/hooks/useSubjects";
+import { useEffectiveSubjects } from "@/hooks/useEffectiveSubjects";
 import useMyNumbers from "@/hooks/useMyNumbers";
 import useSubjectLectureCounts from "@/hooks/useSubjectLectureCounts";
 import {
@@ -64,23 +64,70 @@ function StatTile({
  * count stays visible and the unavailable lectures hint is omitted. The
  * material ratio may exceed 100% (units note in masarx-shared/progress), so
  * both counts stay visible beside it.
+ *
+ * #529: the subjects tile reads the derived effective-subject list
+ * (useEffectiveSubjects) — the cohort catalog plus this term's adds minus this
+ * term's hides — so an added subject counts as in-term and a hidden one drops
+ * out of the denominator, the same list the home feed and the subjects page
+ * read.
+ *
+ * #531: the subjects tile still tells an empty list apart from a failed read.
+ * It reads the query's own error instead of inferring failure from an empty
+ * array, and the derived hook reports whether the academic profile read failed
+ * and whether a term is declared at all. A failed read dashes the tile with no
+ * in-term / outside-term hint (we cannot know either list), while a student
+ * with no declared term gets a stated "no level or semester declared yet"
+ * hint — not a bare dash, not a 0 count. A failed profile read leaves the
+ * academic fields at their null defaults, so the hook's fetchFailed is the only
+ * thing that separates "unknown" from "no term declared"; that state dashes
+ * the tile with no hint.
  */
 export function MyNumbersSection() {
   const t = useTranslations("profile");
   const { data, isLoading, isError } = useMyNumbers();
-  const { subjects, loading: subjectsLoading } = useSubjects();
+  // #529: the tile reads the derived effective-subject list — the cohort
+  // catalog plus this term's adds minus this term's hides — so it agrees with
+  // the home feed and the subjects page instead of re-deriving the list from a
+  // level+semester catalog query. #531: the hook also reports whether the
+  // profile read failed and whether a term is declared at all, because an
+  // empty list means different things in those two states.
+  const {
+    subjects: effectiveSubjects,
+    loading: subjectsLoading,
+    isError: subjectsError,
+    // #531: a failed profile read leaves the academic fields at their null
+    // defaults, so the hook's own failure flag is the only thing that
+    // separates "unknown" from "no term declared".
+    fetchFailed: academicFetchFailed,
+    academicLoading,
+    termDeclared,
+  } = useEffectiveSubjects();
 
   const catalogNames = useMemo(
-    () => subjects.map((subject) => subject.name),
-    [subjects],
+    () => effectiveSubjects.map((subject) => subject.name),
+    [effectiveSubjects],
   );
-  // #521 follow-up: the subjects tile is only meaningful against a catalog
-  // that has settled. While the catalog read is in flight, or when it comes
-  // back empty (a student with a declared term always has one, so empty means
-  // the read failed), the tile dashes instead of reporting 0 with every
-  // attempted subject pushed into the "outside this term" hint.
-  const catalogPending = subjectsLoading;
-  const catalogUnavailable = !subjectsLoading && catalogNames.length === 0;
+  // #521 carry-over: the subjects tile is only meaningful against a catalog
+  // that has settled. #531 splits the states that used to share one dash.
+  const catalogPending = academicLoading || subjectsLoading;
+  // A failed read: the query's own error, not an inference from [].
+  const catalogFailed = !catalogPending && subjectsError;
+  // A failed profile read is not an undeclared term: dash it rather than name
+  // a missing term the student may have declared.
+  const academicFailed = !catalogPending && academicFetchFailed;
+  // No declared term is a legitimate empty catalog, and it gets a stated
+  // state rather than a bare dash (or a misleading 0 count).
+  const noTermDeclared =
+    !catalogPending && !catalogFailed && !academicFailed && !termDeclared;
+  // #521: a declared term that settles an empty catalog still dashes — with
+  // no failure to point at, "0 of 0 this term" would read as a real coverage
+  // result.
+  const catalogEmpty =
+    !catalogPending &&
+    !catalogFailed &&
+    termDeclared &&
+    catalogNames.length === 0;
+  const catalogUnavailable = catalogFailed || academicFailed || catalogEmpty;
   const lectureCounts = useSubjectLectureCounts(catalogNames);
 
   const attempts = useMemo(() => data?.attempts ?? [], [data]);
@@ -118,15 +165,13 @@ export function MyNumbersSection() {
     progressCount === 0;
 
   const materialHint =
-    attemptsPending || catalogUnavailable
+    attemptsPending || catalogUnavailable || noTermDeclared || lecturePending
       ? attemptsPending
         ? ""
         : t("myNumbers.itemsCompleted", { count: progressCount })
-      : lecturePending
-        ? t("myNumbers.itemsCompleted", { count: progressCount })
-        : t("myNumbers.itemsCompleted", { count: progressCount }) +
-          " · " +
-          t("myNumbers.lecturesAvailable", { count: lectureTotal });
+      : t("myNumbers.itemsCompleted", { count: progressCount }) +
+        " · " +
+        t("myNumbers.lecturesAvailable", { count: lectureTotal });
 
   return (
     <section>
@@ -158,20 +203,27 @@ export function MyNumbersSection() {
             <StatTile
               label={t("myNumbers.subjectsCovered")}
               value={
-                attemptsPending || catalogPending || catalogUnavailable
+                attemptsPending ||
+                catalogPending ||
+                catalogUnavailable ||
+                noTermDeclared
                   ? DASH
                   : String(inTerm.length)
               }
               hint={
                 catalogPending || catalogUnavailable
                   ? undefined
-                  : t("myNumbers.subjectsThisTerm", { count: subjects.length }) +
-                    (outsideTerm.length > 0
-                      ? " · " +
-                        t("myNumbers.subjectsOutsideTerm", {
-                          count: outsideTerm.length,
-                        })
-                      : "")
+                  : noTermDeclared
+                    ? t("myNumbers.noTermDeclared")
+                    : t("myNumbers.subjectsThisTerm", {
+                        count: effectiveSubjects.length,
+                      }) +
+                      (outsideTerm.length > 0
+                        ? " · " +
+                          t("myNumbers.subjectsOutsideTerm", {
+                            count: outsideTerm.length,
+                          })
+                        : "")
               }
             />
             <StatTile

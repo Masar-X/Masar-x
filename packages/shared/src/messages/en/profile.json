@@ -56,6 +56,7 @@
   "myNumbers": {
     "heading": "My numbers",
     "noData": "Nothing here yet — finish an exam or mark material complete to see your numbers.",
+    "noTermDeclared": "No level or semester declared yet — set them in your academic profile.",
     "examsFinished": "Exams finished",
     "averageScore": "Average score",
     "bestScore": "Best score",
