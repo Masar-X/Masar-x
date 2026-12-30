@@ -148,8 +148,12 @@ for (const locale of ["en", "ar"] as const) {
       );
 
       const copy = COPY[locale];
+      const main = page.getByRole("main");
       // First paint: loading copy visible, honest empty copy absent.
-      await expect(page.getByText(copy.loading)).toBeVisible({
+      // Scope to main: during Next.js streaming SSR, React 19 keeps the
+      // un-swapped <div hidden id="S:0"> payload in <body> for up to ~300ms
+      // while hydrating <main>, which trips strict mode on page.getByText().
+      await expect(main.getByText(copy.loading)).toBeVisible({
         timeout: 20_000,
       });
       await expect(page.getByText(copy.empty)).toHaveCount(0);
@@ -173,7 +177,8 @@ test("en guest mobile: loading state precedes the video, never claims no explana
     { waitUntil: "domcontentloaded" },
   );
 
-  await expect(page.getByText(COPY.en.loading)).toBeVisible({
+  const main = page.getByRole("main");
+  await expect(main.getByText(COPY.en.loading)).toBeVisible({
     timeout: 20_000,
   });
   await expect(page.getByText(COPY.en.empty)).toHaveCount(0);
@@ -190,7 +195,8 @@ test("en guest desktop: a lecture with genuinely no explanation shows the honest
     { waitUntil: "domcontentloaded" },
   );
 
-  await expect(page.getByText(COPY.en.loading)).toBeVisible({
+  const main = page.getByRole("main");
+  await expect(main.getByText(COPY.en.loading)).toBeVisible({
     timeout: 20_000,
   });
   await expect(page.getByText(COPY.en.empty)).toHaveCount(0);
