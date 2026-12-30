@@ -181,15 +181,17 @@ const requestAssistantResponse = async (params: {
   platformContext?: string;
   model?: string;
   locale: string;
+  isGuest: boolean;
   onDelta: (full: string) => void;
 }): Promise<string> => {
-  const { promptForModel, mode, chatHistory, platformContext, model, locale, onDelta } = params;
+  const { promptForModel, mode, chatHistory, platformContext, model, locale, isGuest, onDelta } = params;
   return aiAssistant.generateResponse(promptForModel, undefined, {
     mode,
     chatHistory,
     platformContext,
     model,
     locale,
+    isGuest,
     onDelta,
   });
 };
@@ -317,6 +319,9 @@ export const runSendMessage = async (
       platformContext,
       model: modelOverride,
       locale,
+      // Issue #540: null (signed-out resolved) is a guest; undefined means
+      // auth has not resolved yet and must not be misclassified.
+      isGuest: user === null,
       onDelta: (full) => sink.update(full),
     });
 

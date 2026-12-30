@@ -59,6 +59,14 @@ vi.mock("@/lib/puter", () => ({
 
 vi.mock("next-intl", () => nextIntlMockFactory());
 
+vi.mock("@/navigation", async () => {
+  const React = await import("react");
+  return {
+    Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) =>
+      React.createElement("a", { href: String(href), ...rest }, children),
+  };
+});
+
 import { ChatMessageItem } from "../ChatMessageItem";
 
 function msg(overrides: Partial<Parameters<typeof ChatMessageItem>[0]["message"]> = {}) {
@@ -202,6 +210,22 @@ describe("ChatMessageItem", () => {
       vi.advanceTimersByTime(2000);
     });
     expect(screen.getByLabelText("aiAssistant.copyContent")).toBeInTheDocument();
+  });
+
+  it("guest account-required reply renders an in-product sign-up link, not a Puter flow (issue #540)", () => {
+    renderItem({
+      message: msg({
+        content: "__ACCOUNT_REQUIRED__\nZANE AI is available to registered members. Create a free account or log in, then resend your question.",
+      }),
+    });
+
+    const link = screen.getByRole("link", { name: /auth.signUp/ });
+    expect(link).toHaveAttribute("href", "/signup");
+    expect(
+      screen.getAllByText(/ZANE AI is available to registered members/).length,
+    ).toBeGreaterThan(0);
+    expect(screen.queryByText(/__ACCOUNT_REQUIRED__/)).toBeNull();
+    expect(screen.queryByText("aiAssistant.signingIn")).toBeNull();
   });
 
   it("clipboard failures keep the copy affordance (no crash)", async () => {
