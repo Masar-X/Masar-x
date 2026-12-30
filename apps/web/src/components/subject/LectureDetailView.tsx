@@ -17,6 +17,7 @@ export function LectureDetailView(props: {
   explanationItems: ContentItem[];
   homeworkItems: ContentItem[];
   examItems: ContentItem[];
+  contentLoading: boolean;
   activeVideoUrl: string | null;
   activeVideoTitle: string | null;
   isTheatreMode: boolean;
@@ -43,6 +44,7 @@ export function LectureDetailView(props: {
     explanationItems,
     homeworkItems,
     examItems,
+    contentLoading,
     activeVideoUrl,
     activeVideoTitle,
     isTheatreMode,
@@ -116,6 +118,7 @@ export function LectureDetailView(props: {
       >
         <LectureHero
           isTheatreMode={isTheatreMode}
+          isLoading={contentLoading}
           hasActiveVideo={!!activeVideoUrl}
           onBackToSubjects={onBackToSubjects}
           onBackToLectures={onBackToLectures}
@@ -166,6 +169,7 @@ export function LectureDetailView(props: {
           {nonSummaryItems.length > 0 || summaryItems.length === 0 ? (
             <LectureExplanationSection
               explanationItems={nonSummaryItems}
+              isLoading={contentLoading}
               completedContent={completedContent}
               locale={locale}
               user={user}
@@ -178,6 +182,7 @@ export function LectureDetailView(props: {
               videoLabel={tSubjectPage("video")}
               fileLabel={tSubjectPage("file")}
               noContentLabel={tSubjectPage("noExplanationContent")}
+              loadingLabel={tSubjectPage("loadingContent")}
               viewContentLabel={tSubjectPage("viewContent")}
               contentTypeVideoLabel={tSubjectPage("contentType.video")}
               contentTypeSummaryLabel={tSubjectPage("contentType.summary")}

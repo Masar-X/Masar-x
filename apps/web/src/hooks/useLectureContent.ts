@@ -70,8 +70,20 @@ export function useLectureContent({
   // (shared matcher, masarx-shared/lectures).
   const lectureKey = resolveLectureKey({ lecture_key: lecture?.lecture_key ?? "" });
 
+  // #542: report loading on the first render of a newly selected lecture,
+  // before the fetch effect fires, so the detail view never paints the
+  // "no explanation content" empty state while content is still loading.
+  const requestKey =
+    show && subject && lecture
+      ? `${subject}\u0000${lecture.id}\u0000${lectureKey}`
+      : null;
+  const [completedRequestKey, setCompletedRequestKey] = useState<string | null>(
+    null,
+  );
+
   useEffect(() => {
     if (!show || !subject || !lecture) return;
+    const currentRequestKey = requestKey;
     let ignore = false;
 
     async function fetchAll() {
@@ -209,16 +221,20 @@ export function useLectureContent({
         setFiles([]);
         setQuizzes([]);
       } finally {
-        if (!ignore) setLoading(false);
+        if (!ignore) {
+          setCompletedRequestKey(currentRequestKey);
+          setLoading(false);
+        }
       }
     }
 
     fetchAll();
     return () => { ignore = true; };
-  }, [lecture, lectureKey, lecturesIndex, show, subject, subjectId]);
+  }, [lecture, lectureKey, lecturesIndex, requestKey, show, subject, subjectId]);
 
   return {
-    loading,
+    loading:
+      loading || (requestKey !== null && completedRequestKey !== requestKey),
     summaries,
     videos,
     files,

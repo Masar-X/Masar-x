@@ -24,6 +24,13 @@ type CannedMessages = typeof arMessages.canned;
  */
 export const CANNED_ERROR_PREFIXES = ["⚠️", "💳"] as const;
 
+/**
+ * Marker prefixed to the guest sign-up reply (issue #540). Guests never
+ * reach the Puter SDK — the response tells them ZANE needs an account, and
+ * ChatMessageItem renders an in-product sign-up CTA after stripping it.
+ */
+export const ACCOUNT_REQUIRED_MARKER = "__ACCOUNT_REQUIRED__";
+
 export const cannedMessagesFor = (locale?: string): CannedMessages =>
   (locale || "ar").toLowerCase().startsWith("ar")
     ? arMessages.canned

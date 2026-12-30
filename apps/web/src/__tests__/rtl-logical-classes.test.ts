@@ -124,6 +124,9 @@ describe("RTL logical-class drift guard (#430)", () => {
         const attrs = m[2];
         if (!attrs.includes("className")) continue; // unstyled decorative icon
         if (/(rtl|ltr):rotate-180/.test(attrs)) continue;
+        // A direction-scoped hide is the other valid treatment: the icon
+        // is removed in that direction instead of being flipped (#568).
+        if (/(rtl|ltr):hidden/.test(attrs)) continue;
         if (ICON_ALLOWLIST[rel] !== undefined) continue;
         const line = src.slice(0, m.index).split("\n").length;
         unflipped.push(`${rel}:${line}  <${m[1]}>`);
