@@ -7,6 +7,7 @@ import type { ContentItem } from "./types";
 
 export function LectureExplanationSection(props: {
   explanationItems: ContentItem[];
+  isLoading: boolean;
   completedContent: Set<string>;
   locale: string;
   user: unknown;
@@ -19,6 +20,7 @@ export function LectureExplanationSection(props: {
   videoLabel: string;
   fileLabel: string;
   noContentLabel: string;
+  loadingLabel: string;
   viewContentLabel: string;
   contentTypeVideoLabel: string;
   contentTypeSummaryLabel: string;
@@ -30,6 +32,7 @@ export function LectureExplanationSection(props: {
 }) {
   const {
     explanationItems,
+    isLoading,
     completedContent,
     locale,
     user,
@@ -42,6 +45,7 @@ export function LectureExplanationSection(props: {
     videoLabel,
     fileLabel,
     noContentLabel,
+    loadingLabel,
     viewContentLabel,
     contentTypeVideoLabel,
     contentTypeSummaryLabel,
@@ -96,7 +100,21 @@ export function LectureExplanationSection(props: {
           },
         }}
       >
-        {explanationItems.length === 0 ? (
+        {isLoading ? (
+          <div className="p-12 text-center rounded-[2.5rem] bg-slate-50 dark:bg-slate-900 border-2 border-dashed border-slate-200 dark:border-slate-800">
+            <div
+              className="flex flex-col items-center gap-3"
+              role="status"
+              aria-live="polite"
+            >
+              <div
+                className="w-8 h-8 animate-spin rounded-full border-b-2 border-brand-blue"
+                aria-hidden="true"
+              />
+              <div className="text-slate-400 font-bold">{loadingLabel}</div>
+            </div>
+          </div>
+        ) : explanationItems.length === 0 ? (
           <div className="p-12 text-center rounded-[2.5rem] bg-slate-50 dark:bg-slate-900 border-2 border-dashed border-slate-200 dark:border-slate-800">
             <div className="text-slate-400 font-black italic">{noContentLabel}</div>
           </div>

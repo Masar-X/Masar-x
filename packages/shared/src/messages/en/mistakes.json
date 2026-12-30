@@ -1,0 +1,100 @@
+{
+  "pageTitle": "My Mistakes",
+  "pageDescription": "Your personal error log — review it regularly so mistakes don't repeat.",
+  "stats": {
+    "total": "Total mistakes",
+    "mastered": "Mastered",
+    "needsReview": "Needs review"
+  },
+  "filters": {
+    "subjectAll": "All subjects",
+    "statusAll": "All statuses",
+    "statusNeedsReview": "Needs review",
+    "statusMastered": "Mastered",
+    "searchPlaceholder": "Search question text or notes..."
+  },
+  "card": {
+    "wrongAnswer": "Your wrong answer",
+    "correctAnswer": "Correct answer",
+    "explanation": "Explanation",
+    "note": "Your note",
+    "addNote": "Add a note",
+    "editNote": "Edit note",
+    "saveNote": "Save note",
+    "markMastered": "Mark as mastered",
+    "backToReview": "Back to review",
+    "masteredBadge": "Mastered",
+    "needsReviewBadge": "Review",
+    "quizSource": "From quiz",
+    "manualSource": "Manual",
+    "delete": "Delete",
+    "explainWithZane": "Explain why I missed it (ZANE)"
+  },
+  "quiz": {
+    "button": "Quiz Me on My Mistakes",
+    "title": "Quiz Me on My Mistakes",
+    "setupHint": "You have {count} mistakes needing review. Pick a scope and question count, then start.",
+    "scopeLabel": "Scope",
+    "scopeAll": "All subjects",
+    "countLabel": "Question count",
+    "countAll": "All",
+    "start": "Start quiz",
+    "questionOf": "Question {current} of {total}",
+    "streakCorrect": "Correct: {count}",
+    "revealAnswer": "I know the answer — show me",
+    "correctAnswerLabel": "Correct answer",
+    "gotItRight": "I got it right",
+    "stillWrong": "I still get it wrong",
+    "correctFeedback": "Correct!",
+    "wrongFeedback": "Wrong — check the explanation",
+    "explainWithZane": "Explain why I missed it (ZANE)",
+    "next": "Next",
+    "finish": "Finish",
+    "resultsTitle": "Review complete!",
+    "resultsCorrect": "Correct",
+    "resultsWrong": "Wrong",
+    "resultsMastered": "Newly mastered",
+    "backToBank": "Back to mistake bank",
+    "emptyPool": "No mistakes need review right now",
+    "masteredToast": "Nice! \"{question}\" is now mastered"
+  },
+  "explain": {
+    "title": "ZANE explanation",
+    "loading": "ZANE is thinking about your answer...",
+    "error": "Couldn't reach ZANE right now — please try again.",
+    "retry": "Try again",
+    "cached": "Saved explanation",
+    "close": "Close"
+  },
+  "empty": {
+    "title": "No mistakes logged yet",
+    "description": "Wrong answers from quizzes are saved here automatically — or add mistakes from your own study sessions.",
+    "goToQuizzes": "Go to quizzes",
+    "addFirst": "Add your first mistake"
+  },
+  "modal": {
+    "title": "Add a mistake",
+    "subjectLabel": "Subject",
+    "subjectPlaceholder": "e.g. Math 1",
+    "questionLabel": "Question / concept *",
+    "questionPlaceholder": "Write the question or concept you got wrong...",
+    "myWrongAnswerLabel": "My wrong answer",
+    "correctAnswerLabel": "Correct answer",
+    "noteLabel": "Note (optional)",
+    "notePlaceholder": "Why did you get it wrong? What do you remember now?",
+    "submit": "Save mistake",
+    "adding": "Saving..."
+  },
+  "toasts": {
+    "addSuccess": "Mistake saved successfully",
+    "addError": "Failed to save the mistake",
+    "statusError": "Failed to update mistake status",
+    "noteError": "Failed to save the note",
+    "deleteSuccess": "Mistake deleted",
+    "deleteError": "Failed to delete the mistake"
+  },
+  "mustLogin": "Log in to see your mistakes",
+  "loginPrompt": "Your mistakes are tied to your account — log in or create a new account.",
+  "addButton": "Add mistake",
+  "noResults": "No mistakes match the current filters"
+}

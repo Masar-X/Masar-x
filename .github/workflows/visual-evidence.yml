@@ -90,6 +90,7 @@ jobs:
         env:
           BASE_URL: http://127.0.0.1:3000
           OUT_DIR: visual-evidence
+          NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
         run: node apps/web/scripts/visual-evidence.mjs
 
       - name: Upload visual-evidence artifact (14-day retention)
@@ -126,7 +127,10 @@ jobs:
           | /en (home) | ✔ | ✔ |
           | /ar/trw | ✔ | ✔ |
           | /en/trw | ✔ | ✔ |
+          | /ar/onboarding/academic (first-run opening, #527) | ✔ | ✔ |
+          | /en/onboarding/academic (first-run opening, #527) | ✔ | ✔ |
 
+          Seeded first-run opening captures use a mocked client session and all-null academic profile (no credentials, no production backdoor).
           - **Screenshots artifact (retention: ${RETENTION_DAYS} days):** ${ARTIFACT_URL}
           - **Workflow run:** ${RUN_URL}
 

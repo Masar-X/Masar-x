@@ -129,11 +129,26 @@ describe("useSubjects — shared behavior (survives the TRW refactor merge)", ()
     expect((update!.args[0] as Record<string, unknown>).name).toBe("فيزياء");
   });
 
-  it("swallows query errors and returns [] (logger path)", async () => {
+  it("logs a failed catalog read, exposes isError, and still returns [] (#531)", async () => {
     chain.respondWith({ data: null, error: { message: "boom" } });
     const { result } = renderHookWithProviders(() => useSubjects());
     await waitFor(() => expect(result.current.loading).toBe(false));
+    // Backward compatible: consumers that read subjects/loading see an empty
+    // catalog, exactly as before.
     expect(result.current.subjects).toEqual([]);
+    // #531: the failure is now visible at the call site instead of being
+    // indistinguishable from a legitimately empty catalog.
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect((result.current.error as Error | null)?.message).toBe("boom");
+  });
+
+  it("keeps isError false for a successful empty catalog (#531)", async () => {
+    chain.respondWith({ data: [], error: null });
+    const { result } = renderHookWithProviders(() => useSubjects());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.subjects).toEqual([]);
+    expect(result.current.isError).toBe(false);
+    expect(result.current.error).toBeNull();
   });
 });
 

@@ -7,6 +7,7 @@ import { QuizzesSection } from "@/components/home/QuizzesSection";
 import { EditSummaryModal } from "@/components/EditSummaryModal";
 import { ZaneBotIcon } from "@/components/ai/ZaneBotIcon";
 import { useSummaries } from "@/hooks/useSummaries";
+import { useEffectiveSubjects } from "@/hooks/useEffectiveSubjects";
 import { useSubjects } from "@/hooks/useSubjects";
 import { useAuth } from "@/contexts/AuthContext";
 import { useAnalytics } from "@/hooks/useAnalytics";
@@ -14,7 +15,6 @@ import {
   SummaryWithRatings,
   Quiz,
   VideoWithRatings,
-  Subject,
 } from "@/types/database";
 import { useRouter, useParams } from "next/navigation";
 import { Link } from '@/navigation';
@@ -34,7 +34,34 @@ export default function HomeClient() {
   const tHome = useTranslations("home");
   const { user, isAdmin } = useAuth();
   const { summaries, editSummary, loading: summariesLoading } = useSummaries();
-  const { subjects, loading: subjectsLoading } = useSubjects();
+  // #529: the home feed gates on the same derived subject list every other
+  // surface reads, so a subject the student hid for this term stops showing
+  // summaries here too, and a subject they added starts.
+  //
+  // That list is a per-student answer and it is not always in hand: a guest
+  // has no cohort and no overrides, so the read is never issued; the read may
+  // still be in flight; or it may have failed, which is what happens when the
+  // deployed database does not carry the migration that defines
+  // `public.student_effective_subjects`. Gating on the empty set in those
+  // cases took the summaries, the videos and the quizzes down with the subject
+  // list. The catalog query is the gate whenever the derived answer is not in
+  // hand, which is what this page gated on before #529, and the subjects page
+  // made the same move in #551 — the two surfaces must not disagree about what
+  // a degraded read shows.
+  const {
+    subjects: effectiveSubjects,
+    loading: effectiveSubjectsLoading,
+    isError: effectiveSubjectsFailed,
+  } = useEffectiveSubjects();
+  const { subjects: catalogSubjects, loading: catalogLoading } = useSubjects();
+  const derivedSubjectsInHand =
+    Boolean(user?.id) && !effectiveSubjectsLoading && !effectiveSubjectsFailed;
+  const gatingSubjects: Array<{ name: string; show_on_home: boolean | null }> =
+    derivedSubjectsInHand ? effectiveSubjects : catalogSubjects;
+  // The quizzes read waits for whichever list the gate is built from.
+  const gatingLoading = derivedSubjectsInHand
+    ? effectiveSubjectsLoading
+    : catalogLoading;
   const { trackSummaryClick } = useAnalytics();
   const { videos: topVideos, loading: videosLoading } = useTopVideos(10);
   const [displayQuizzes, setDisplayQuizzes] = useState<Quiz[]>([]);
@@ -58,14 +85,14 @@ export default function HomeClient() {
     (value || "").trim().replace(/\s+/g, " "), []);
 
   const visibleSubjectSet = useMemo(() => {
-    // Spec 013: useSubjects already filters by the student's effective
-    // semester — home gating is visibility-only (plus general subjects that
-    // the query includes for every selection).
-    const names = (subjects as Subject[])
-      .filter((s) => s.show_on_home)
+    // #529: the effective-subject read already scopes to the student's term,
+    // so home gating is visibility-only on top of it. When that read is not in
+    // hand, gatingSubjects is the catalog instead of an empty set.
+    const names = gatingSubjects
+      .filter((s) => Boolean(s.show_on_home))
       .map((s) => normalizeSubjectName(s.name));
     return new Set(names.filter(Boolean));
-  }, [subjects, normalizeSubjectName]);
+  }, [gatingSubjects, normalizeSubjectName]);
 
   const displaySummaries = useMemo(() => {
     const approvedSummaries = (summaries as SummaryWithRatings[]).filter(
@@ -102,7 +129,7 @@ export default function HomeClient() {
   }, [topVideos, visibleSubjectSet, normalizeSubjectName]);
 
   useEffect(() => {
-    if (subjectsLoading) return;
+    if (gatingLoading) return;
 
     const loadQuizzes = async () => {
       try {
@@ -160,7 +187,7 @@ export default function HomeClient() {
     };
 
     loadQuizzes();
-  }, [subjectsLoading, visibleSubjectSet, normalizeSubjectName]);
+  }, [gatingLoading, visibleSubjectSet, normalizeSubjectName]);
 
   const handleEditSummary = (summary: SummaryWithRatings) => {
     setEditingSummary(summary);
@@ -274,7 +301,7 @@ export default function HomeClient() {
 
       <SummariesSection
         loading={summariesLoading}
-        subjectsLoading={subjectsLoading}
+        subjectsLoading={gatingLoading}
         displaySummaries={displaySummaries}
         tHome={tHome}
         onNavigate={onNavigate}
@@ -286,7 +313,7 @@ export default function HomeClient() {
 
       <VideosSection
         loading={videosLoading}
-        subjectsLoading={subjectsLoading}
+        subjectsLoading={gatingLoading}
         displayVideos={displayVideos}
         tHome={tHome}
         onNavigate={onNavigate}
@@ -294,7 +321,7 @@ export default function HomeClient() {
 
       <QuizzesSection
         loading={quizzesLoading}
-        subjectsLoading={subjectsLoading}
+        subjectsLoading={gatingLoading}
         displayQuizzes={displayQuizzes}
         tHome={tHome}
         onNavigate={onNavigate}

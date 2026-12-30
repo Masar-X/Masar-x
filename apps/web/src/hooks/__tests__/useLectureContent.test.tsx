@@ -51,6 +51,38 @@ beforeEach(() => {
   chain.resetResponses();
 });
 
+describe("initial loading state (#542)", () => {
+  it("reports loading on the first render for a newly selected lecture", async () => {
+    chain.respondWith({ data: [], error: null });
+    const { result } = renderHook(() => useLectureContent(base()));
+    expect(result.current.loading).toBe(true);
+    await waitFor(() => expect(result.current.loading).toBe(false));
+  });
+
+  it("reports loading immediately when switching to another lecture", async () => {
+    chain.respondWith({ data: [], error: null });
+    const { result, rerender } = renderHook(
+      ({ lecture }) => useLectureContent(base({ lecture })),
+      { initialProps: { lecture: LECTURE } },
+    );
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    let releaseNext!: (response: SupabaseQueryResult) => void;
+    chain.respondWith(
+      new Promise<SupabaseQueryResult>((resolve) => {
+        releaseNext = resolve;
+      }) as unknown as SupabaseQueryResult,
+    );
+    rerender({ lecture: INDEX[1] });
+    expect(result.current.loading).toBe(true);
+
+    await act(async () => {
+      releaseNext({ data: [], error: null });
+    });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+  });
+});
+
 describe("scoped fetching", () => {
   it("issues exactly one scoped query per table (4 parallel fetches)", async () => {
     for (const t of tables) {

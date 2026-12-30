@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Globe, Moon, Settings, Sun } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -14,12 +15,13 @@ import { useSwitchLocale } from "@/hooks/useSwitchLocale";
  * drawer keeps its labeled rows (MobileNav) — a nested menu there would
  * read worse.
  *
- * The rail's <aside> is overflow-hidden for its width transition, so the
- * panel is position:fixed with coordinates captured at open time — fixed
- * positioning escapes that clipping (no transformed ancestor) while the
- * panel stays a DOM descendant of the trigger wrapper for a11y and
- * click-outside containment. Menu pattern mirrors AdminTopbar's
- * hand-rolled menus (no Radix dropdown in the dependency set).
+ * The rail's <aside> is overflow-hidden for its width transition and carries
+ * its own z-index, so a panel rendered inside it is trapped in the rail's
+ * stacking context and the bottom banner stack (z-50) paints over it. The
+ * panel is therefore portalled to document.body: its fixed coordinates are
+ * still captured at open time, and the click-outside check covers both the
+ * trigger wrapper and the portalled panel. Menu pattern mirrors
+ * AdminTopbar's hand-rolled menus (no Radix dropdown in the dependency set).
  */
 export function SettingsMenu() {
   const tCommon = useTranslations("common");
@@ -33,11 +35,15 @@ export function SettingsMenu() {
     rtl: boolean;
   } | null>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!open) return;
     const onPointerDown = (e: PointerEvent) => {
-      if (!wrapperRef.current?.contains(e.target as Node)) setOpen(false);
+      const target = e.target as Node;
+      if (wrapperRef.current?.contains(target)) return;
+      if (panelRef.current?.contains(target)) return;
+      setOpen(false);
     };
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") setOpen(false);
@@ -85,47 +91,51 @@ export function SettingsMenu() {
         <Settings className="w-4 h-4" />
       </button>
 
-      {open && panelPos ? (
-        <div
-          role="menu"
-          aria-label={tCommon("settings")}
-          className="fixed z-popover w-60 overflow-hidden rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-950 p-1.5 shadow-lg"
-          style={
-            panelPos.rtl
-              ? { bottom: panelPos.bottom, right: panelPos.inlineStart }
-              : { bottom: panelPos.bottom, left: panelPos.inlineStart }
-          }
-        >
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              toggleTheme();
-              setOpen(false);
-            }}
-            className={menuItemClass}
-          >
-            {isDark ? (
-              <Sun className="w-4 h-4" />
-            ) : (
-              <Moon className="w-4 h-4" />
-            )}
-            {themeLabel}
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              setOpen(false);
-              switchLocale();
-            }}
-            className={menuItemClass}
-          >
-            <Globe className="w-4 h-4" />
-            {tCommon("changeLanguageAriaLabel")}
-          </button>
-        </div>
-      ) : null}
+      {open && panelPos && typeof document !== "undefined"
+        ? createPortal(
+            <div
+              ref={panelRef}
+              role="menu"
+              aria-label={tCommon("settings")}
+              className="fixed z-popover w-60 overflow-hidden rounded-xl border border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-950 p-1.5 shadow-lg"
+              style={
+                panelPos.rtl
+                  ? { bottom: panelPos.bottom, right: panelPos.inlineStart }
+                  : { bottom: panelPos.bottom, left: panelPos.inlineStart }
+              }
+            >
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  toggleTheme();
+                  setOpen(false);
+                }}
+                className={menuItemClass}
+              >
+                {isDark ? (
+                  <Sun className="w-4 h-4" />
+                ) : (
+                  <Moon className="w-4 h-4" />
+                )}
+                {themeLabel}
+              </button>
+              <button
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setOpen(false);
+                  switchLocale();
+                }}
+                className={menuItemClass}
+              >
+                <Globe className="w-4 h-4" />
+                {tCommon("changeLanguageAriaLabel")}
+              </button>
+            </div>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }

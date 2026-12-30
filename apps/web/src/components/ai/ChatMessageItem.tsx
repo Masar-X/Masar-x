@@ -2,12 +2,13 @@
 
 import { useState, useEffect, useCallback, useRef, Children, memo, type FC, type ReactNode, type HTMLAttributes, isValidElement } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { User, Copy, Check, Code, Eye, LogIn, RotateCcw } from "lucide-react";
+import { User, Copy, Check, Code, Eye, LogIn, RotateCcw, UserPlus } from "lucide-react";
 import { getTextDirection } from "@/utils/textDirection";
 import { LatexRenderer } from "@/components/LatexRenderer";
 import { LazyMarkdown } from "@/components/ai/LazyMarkdown";
 import { initPuterDiagnostics, signInToPuter, getPuterStatus } from "@/lib/puter";
-import { CANNED_ERROR_PREFIXES } from "@/lib/ai/canned-messages";
+import { ACCOUNT_REQUIRED_MARKER, CANNED_ERROR_PREFIXES } from "@/lib/ai/canned-messages";
+import { Link } from "@/navigation";
 import {
   validateZaneUiPayload,
   type ZaneUiPayload as ZaneUiPayloadType,
@@ -389,6 +390,10 @@ export const ChatMessageItem: FC<ChatMessageItemProps> = memo(({
   const PUTER_AUTH_MARKER = "__PUTER_AUTH_REQUIRED__";
   const isPuterAuthRequiredMessage =
     !isUser && typeof message.content === "string" && message.content.startsWith(PUTER_AUTH_MARKER);
+  // Issue #540: guest replies carry the account-needed marker; the body
+  // renders normally and an in-product sign-up CTA replaces any Puter flow.
+  const isAccountRequiredMessage =
+    !isUser && typeof message.content === "string" && message.content.startsWith(ACCOUNT_REQUIRED_MARKER);
   // Errors reach the transcript two ways: useAiChat's catch appends a message
   // with an `error_` id, while assistant.ts's catch RESOLVES with a canned
   // string (a "successful" response) — those are only recognizable by content.
@@ -462,7 +467,9 @@ export const ChatMessageItem: FC<ChatMessageItemProps> = memo(({
 
   const withoutPuterMarker = isPuterAuthRequiredMessage
     ? message.content.replace(PUTER_AUTH_MARKER, "").trim()
-    : message.content;
+    : isAccountRequiredMessage
+      ? message.content.replace(ACCOUNT_REQUIRED_MARKER, "").trim()
+      : message.content;
 
   const { cleaned: displayContent, ui: zaneUiBlocks } = extractZaneUiBlocks(withoutPuterMarker);
 
@@ -649,6 +656,18 @@ export const ChatMessageItem: FC<ChatMessageItemProps> = memo(({
                         </div>
                       </div>
                     ))}
+                  </div>
+                )}
+
+                {isAccountRequiredMessage && (
+                  <div className={`flex ${isRTL ? "justify-end" : "justify-start"}`}>
+                    <Link
+                      href="/signup"
+                      className="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-lg shadow-indigo-500/20 transition-all active:scale-[0.98]"
+                    >
+                      <UserPlus className="w-4 h-4" aria-hidden="true" />
+                      <span>{tAuth("signUp")}</span>
+                    </Link>
                   </div>
                 )}
 

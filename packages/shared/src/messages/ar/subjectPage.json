@@ -16,6 +16,7 @@
   "viewContent": "عرض المحتوى",
   "lectureDefaultTitle": "المحاضرة",
   "noExplanationContent": "لا يوجد محتوى شرح لهذه المحاضرة حالياً.",
+  "loadingContent": "جارٍ تحميل الشرح...",
   "inactive": "(غير نشط)",
   "descriptionWillAppear": "وصف المادة سيظهر هنا بمجرد تحديثه من قبل المشرف.",
   "scheduleTitle": "الجدول الزمني",
