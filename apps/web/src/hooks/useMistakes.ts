@@ -9,7 +9,7 @@ import {
   type MistakeStatus,
   type NewManualMistake,
   type StudentMistake,
-} from "../lib/mistakes";
+} from "../lib/supabase/mistakes";
 
 const QUERY_KEY = ["mistakes"] as const;
 

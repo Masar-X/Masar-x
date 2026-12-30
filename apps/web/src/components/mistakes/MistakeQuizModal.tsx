@@ -14,7 +14,7 @@ import {
 import MathDisplay from "@/components/MathDisplay";
 import { MistakeExplainPanel } from "@/components/mistakes/MistakeExplainPanel";
 import { logger } from "@/lib/logger";
-import { mistakeService, type StudentMistake } from "@/lib/mistakes";
+import { mistakeService, type StudentMistake } from "@/lib/supabase/mistakes";
 
 /**
  * "اختبرني في أخطائي" — focused review session over the student's
