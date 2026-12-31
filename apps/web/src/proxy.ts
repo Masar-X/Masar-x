@@ -157,6 +157,23 @@ export function appendSetCookies(target: Headers, source: Headers): void {
   }
 }
 
+// Middleware such as next-intl returns request-header overrides as
+// `x-middleware-override-headers` plus one `x-middleware-request-*` header per
+// overridden value (next-intl sets X-NEXT-INTL-LOCALE so server components
+// resolve the locale from the URL). The response copy in `proxy` skips
+// `x-middleware-*` so our own override list (x-nonce, x-pathname, CSP)
+// survives; merge the other middleware's overridden request values into the
+// forwarded headers first so they are part of that list instead of lost.
+export function mergeMiddlewareRequestHeaders(target: Headers, source: Headers): void {
+  const prefix = "x-middleware-request-";
+  source.forEach((value: string, key: string) => {
+    const lowerKey = key.toLowerCase();
+    if (lowerKey.startsWith(prefix)) {
+      target.set(lowerKey.slice(prefix.length), value);
+    }
+  });
+}
+
 // #543: Masar X is Arabic-first. Strip Accept-Language before calling
 // intlMiddleware so a browser's OS language (e.g. en-US on mobile/cloud
 // browsers) cannot override defaultLocale ("ar") for a first-time visitor,
@@ -229,6 +246,13 @@ export default async function proxy(request: NextRequest) {
     // leaves those scripts nonce-less, and the browser blocks them, so the app
     // never hydrates. The response header keeps its own copy below.
     forwardedHeaders.set("content-security-policy", getCspHeader(nonce, host));
+
+    // next-intl's X-NEXT-INTL-LOCALE override travels on its response as
+    // x-middleware-request-*; carry it into our forwarded headers before the
+    // override list is built below (the copy loop skips x-middleware-*).
+    if (intlResponse) {
+      mergeMiddlewareRequestHeaders(forwardedHeaders, intlResponse.headers);
+    }
 
     const finalResponse = NextResponse.next({
       request: {
