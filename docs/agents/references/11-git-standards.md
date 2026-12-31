@@ -153,13 +153,19 @@ merge creates two production deployments. Deployments are a scarce budget:
 local commits are free, pushes are not.
 
 - **Preview is opt-in by branch name.** `apps/web/vercel.json` sets
-  `git.deploymentEnabled` to an allowlist: everything is off except `ui/*`
-  (UI/UX changes that need visual review) and `preview/*` (changes that
+  `git.deploymentEnabled` to an allowlist: everything is off except `ui/**`
+  (UI/UX changes that need visual review) and `preview/**` (changes that
   need a hosted runtime, such as CSP/proxy headers, auth redirects, tenant
-  branding or environment, or PWA/service-worker behaviour). `fix/*`,
-  `feat/*`, `docs/*`, `tests/*`, `chore/*`, and `dependabot/*` branches get
+  branding or environment, or PWA/service-worker behaviour). `fix/**`,
+  `feat/**`, `docs/**`, `tests/**`, `chore/**`, and `dependabot/**` branches get
   no preview; CI already runs the production build, e2e, and visual
-  evidence. Push a `ui/*` or `preview/*` branch once per review round.
+  evidence. Push a `ui/**` or `preview/**` branch once per review round. The patterns
+  must use globstar: a single `*` does not match branch names containing a
+  slash, so `{"*": false}` silently leaves slashed branches deploying
+  (verified live on PR #591). When a branch matches multiple rules and at
+  least one is `true`, Vercel deploys it, so `ui/**` and `preview/**` win
+  over `"**": false`
+  ([Vercel Git configuration](https://vercel.com/docs/project-configuration/git-configuration)).
 - **Production is manual and batched.** `main` is not in the allowlist, so
   merging does not deploy. Merges are batched, then production is deployed
   once per tenant: `masar-x-next` first as the canary with a smoke check,

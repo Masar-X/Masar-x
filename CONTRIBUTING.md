@@ -107,8 +107,10 @@ deployments are therefore opt-in by branch name:
   CSP or proxy headers, auth redirects, tenant branding or environment, or
   PWA behaviour.
 - Every other branch (`fix/*`, `feat/*`, `docs/*`, `tests/*`, `chore/*`,
-  dependency updates) gets no preview. CI runs the production build, the
-  test suites, e2e, and visual evidence on every pull request.
+  dependency updates) gets no preview. CI runs the production build and
+  the test suites on every pull request, plus e2e and visual evidence on
+  branches from this repository (those two are skipped for fork pull
+  requests).
 
 Production deployment is manual and batched: merging to `main` does not
 deploy by itself. Maintainers batch merges and deploy once per tenant,
