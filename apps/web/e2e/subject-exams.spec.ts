@@ -134,8 +134,11 @@ test.describe("subject exams (spec 068, guest)", () => {
     // its first client query) BEFORE domcontentloaded resolves — waiting for
     // that request afterwards races. The content assertion below is the wait.
 
+    // Scope to main: during Next.js streaming SSR, React 19 keeps the
+    // un-swapped <div hidden id="S:0"> payload in <body> for up to ~300ms
+    // while hydrating <main>, which trips strict mode on page.getByText().
     await expect(
-      page.getByText("لا توجد اختبارات لهذه المحاضرة حالياً."),
+      page.getByRole("main").getByText("لا توجد اختبارات لهذه المحاضرة حالياً."),
     ).toBeVisible({ timeout: 20_000 });
     await expect(page.getByText("اختبار المادة — ميدتيرم")).toHaveCount(0);
   });
