@@ -165,22 +165,22 @@ export function UserMenu({
   }
 
   return (
-    <div className="flex w-full items-center justify-center gap-1 px-1">
+    <div className="flex w-full min-w-0 items-center justify-center gap-1 px-1">
       <button
         onClick={() => handleNavigate("login")}
-        className="inline-flex items-center gap-1.5 px-2 py-2 rounded-lg text-sm font-semibold whitespace-nowrap text-slate-700 dark:text-slate-200 hover:bg-slate-100/70 dark:hover:bg-white/5 transition-colors"
+        className="inline-flex min-w-0 items-center gap-1.5 px-2 py-2 rounded-lg text-sm font-semibold whitespace-nowrap text-slate-700 dark:text-slate-200 hover:bg-slate-100/70 dark:hover:bg-white/5 transition-colors"
         type="button"
       >
         <LogIn className="w-4 h-4 shrink-0" />
-        <span>{tNav("loginShort")}</span>
+        <span className="min-w-0 truncate">{tNav("loginShort")}</span>
       </button>
       <button
         onClick={() => handleNavigate("signup")}
-        className="inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-sm font-bold whitespace-nowrap bg-brand-blue text-white hover:opacity-90 transition-opacity"
+        className="inline-flex min-w-0 items-center gap-1.5 px-2.5 py-2 rounded-lg text-sm font-bold whitespace-nowrap bg-brand-blue text-white hover:opacity-90 transition-opacity"
         type="button"
       >
         <UserPlus className="w-4 h-4 shrink-0" />
-        <span>{tNav("signupShort")}</span>
+        <span className="min-w-0 truncate">{tNav("signupShort")}</span>
       </button>
     </div>
   );

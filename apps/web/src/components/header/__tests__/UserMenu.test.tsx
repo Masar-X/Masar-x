@@ -69,6 +69,21 @@ describe("UserMenu", () => {
     expect(baseProps.handleNavigate).toHaveBeenCalledWith("signup");
   });
 
+  it("guest rail actions can shrink and truncate labels to fit the rail (#566)", () => {
+    renderMenu({ user: null });
+    const login = screen.getByRole("button", { name: "nav.loginShort" });
+    const signup = screen.getByRole("button", { name: "nav.signupShort" });
+    const row = login.parentElement;
+    expect(row?.className).toContain("w-full");
+    expect(row?.className).toContain("min-w-0");
+    expect(row?.className).not.toContain("shrink-0");
+    for (const button of [login, signup]) {
+      expect(button.className).toContain("min-w-0");
+      expect(button.className).not.toContain("shrink-0");
+      expect(button.querySelector("span")?.className).toContain("truncate");
+    }
+  });
+
   it("compact guest uses icon buttons with aria-labels", async () => {
     const user = userEvent.setup();
     renderMenu({ user: null, compact: true });
