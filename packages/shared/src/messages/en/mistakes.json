@@ -56,7 +56,8 @@
     "resultsMastered": "Newly mastered",
     "backToBank": "Back to mistake bank",
     "emptyPool": "No mistakes need review right now",
-    "masteredToast": "Nice! \"{question}\" is now mastered"
+    "masteredToast": "Nice! \"{question}\" is now mastered",
+    "saveError": "Couldn't save your answer — please try again."
   },
   "explain": {
     "title": "ZANE explanation",

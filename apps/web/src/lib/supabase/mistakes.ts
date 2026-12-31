@@ -34,6 +34,7 @@ export interface StudentMistake {
   created_at: string;
   updated_at: string;
   mastered_at: string | null;
+  deleted_at?: string | null;
   consecutive_correct: number;
   ai_explanation: string | null;
   ai_explained_at: string | null;
@@ -51,11 +52,12 @@ export interface NewManualMistake {
 
 const MISTAKES_TABLE = "student_mistakes" as const;
 
-class MistakeService {
+export class MistakeService {
   /**
    * Pull wrong answers from finished quiz attempts into the bank, then
-   * return the caller's full list. Sync is idempotent (unique index on
-   * user_id+question_id), so calling it on every page load is cheap.
+   * return the caller's active (non-deleted) list. Sync is idempotent (unique
+   * index on user_id+question_id), and soft-deleted rows keep their conflict
+   * target so deleted quiz mistakes never come back on reload.
    */
   async listWithSync(): Promise<StudentMistake[]> {
     const { error: syncError } = await supabase.rpc("sync_quiz_mistakes");
@@ -67,6 +69,7 @@ class MistakeService {
     const { data, error } = await supabase
       .from(MISTAKES_TABLE)
       .select("*")
+      .is("deleted_at", null)
       .order("created_at", { ascending: false });
 
     if (error) throw error;
@@ -104,7 +107,8 @@ class MistakeService {
         status,
         mastered_at: status === "mastered" ? new Date().toISOString() : null,
       })
-      .eq("id", id);
+      .eq("id", id)
+      .is("deleted_at", null);
 
     if (error) throw error;
   }
@@ -124,6 +128,7 @@ class MistakeService {
       .from(MISTAKES_TABLE)
       .select("status, consecutive_correct")
       .eq("id", id)
+      .is("deleted_at", null)
       .single();
 
     if (fetchError) throw fetchError;
@@ -140,7 +145,8 @@ class MistakeService {
           ? { status: "mastered", mastered_at: new Date().toISOString() }
           : {}),
       })
-      .eq("id", id);
+      .eq("id", id)
+      .is("deleted_at", null);
 
     if (error) throw error;
     return { mastered };
@@ -154,7 +160,8 @@ class MistakeService {
         ai_explanation: explanation,
         ai_explained_at: new Date().toISOString(),
       })
-      .eq("id", id);
+      .eq("id", id)
+      .is("deleted_at", null);
 
     if (error) throw error;
   }
@@ -163,13 +170,23 @@ class MistakeService {
     const { error } = await supabase
       .from(MISTAKES_TABLE)
       .update({ note: note?.trim() || null })
-      .eq("id", id);
+      .eq("id", id)
+      .is("deleted_at", null);
 
     if (error) throw error;
   }
 
+  /**
+   * Soft-delete a mistake by stamping `deleted_at`. Keeping the row in place
+   * preserves the (user_id, question_id) conflict target so subsequent
+   * `sync_quiz_mistakes` RPC runs do not re-materialize a deleted quiz mistake.
+   */
   async remove(id: string): Promise<void> {
-    const { error } = await supabase.from(MISTAKES_TABLE).delete().eq("id", id);
+    const { error } = await supabase
+      .from(MISTAKES_TABLE)
+      .update({ deleted_at: new Date().toISOString() })
+      .eq("id", id)
+      .is("deleted_at", null);
     if (error) throw error;
   }
 }
