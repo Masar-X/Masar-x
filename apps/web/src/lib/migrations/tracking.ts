@@ -148,7 +148,7 @@ export function normalizeAppliedMigrationRow(
 
 /**
  * Detects the specific PostgREST / Postgres error codes emitted when
- * `20261231000000_schema_migrations_tracking.sql` has not been applied to the
+ * `20261231000100_schema_migrations_tracking.sql` has not been applied to the
  * target database yet.
  */
 export function isMissingTrackingRpcError(error: {

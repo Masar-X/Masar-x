@@ -21,19 +21,19 @@ This spec combines **(1) and (2)** — a repo-owned `public.schema_migrations` t
 
 - **Zero extra manual step for MCP / CLI applies.** When the owner applies a migration through Supabase MCP `apply_migration` or `supabase db push`, Supabase automatically writes to `supabase_migrations.schema_migrations`. Reading that ledger automatically removes human-memory drift.
 - **Explicit recording still works for SQL Editor hand-applies.** `public.schema_migrations` lets an owner record hand-applied SQL Editor migrations (and self-seeds on replay so vanilla `postgres:17` environments like CI `db-verify` work identically).
-- **Immediate day-one signal.** Even before `20261231000000_schema_migrations_tracking.sql` is applied to production, `/api/health/db` reports `status: "degraded"` and `migrations.inSync: false` (`reason: "tracking_not_installed"`) while preserving `database: "connected"`.
+- **Immediate day-one signal.** Even before `20261231000100_schema_migrations_tracking.sql` is applied to production, `/api/health/db` reports `status: "degraded"` and `migrations.inSync: false` (`reason: "tracking_not_installed"`) while preserving `database: "connected"`.
 - **No expanded attack surface.** `/api/health/db` already fails closed in production without `HEALTH_CHECK_SECRET`; both the table and the RPC revoke all privileges from `PUBLIC`, `anon`, and `authenticated` and grant access to `service_role` only.
 
 ## 2. Architecture & design
 
-### 2.1 Database migration (`supabase/migrations/20261231000000_schema_migrations_tracking.sql`)
+### 2.1 Database migration (`supabase/migrations/20261231000100_schema_migrations_tracking.sql`)
 
 1. **Table `public.schema_migrations`**:
    - `version text primary key` (`check (version ~ '^[0-9]{14}$')`)
    - `name text not null` (`check (char_length(trim(name)) > 0)`)
    - `applied_at timestamptz not null default now()`
    - RLS enabled **and forced** (`enable row level security` + `force row level security`), zero client policies, explicit `revoke all ... from public, anon, authenticated`, `grant select, insert, update ... to service_role`.
-   - Self-seeds `('20261231000000', 'schema_migrations_tracking')` with `on conflict (version) do nothing`.
+   - Self-seeds `('20261231000100', 'schema_migrations_tracking')` with `on conflict (version) do nothing`.
 
 2. **Function `public.get_latest_applied_migration()`**:
    - `returns table (version text, name text, source text)`, `language plpgsql stable security definer set search_path = ''`.

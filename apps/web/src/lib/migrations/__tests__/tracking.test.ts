@@ -11,9 +11,9 @@ import {
 } from "../tracking";
 
 const EXPECTED: ExpectedMigration = {
-  version: "20261231000000",
+  version: "20261231000100",
   name: "schema_migrations_tracking",
-  file: "20261231000000_schema_migrations_tracking.sql",
+  file: "20261231000100_schema_migrations_tracking.sql",
 };
 
 afterEach(() => {
@@ -34,8 +34,8 @@ describe("parseMigrationFilename & findLatestMigrationFromFilenames", () => {
   it("ignores README, non-SQL files, and malformed version prefixes", () => {
     expect(parseMigrationFilename("README.md")).toBeNull();
     expect(parseMigrationFilename("001_legacy.sql")).toBeNull();
-    expect(parseMigrationFilename("20261231000000.sql")).toBeNull();
-    expect(parseMigrationFilename("20261231000000_notes.txt")).toBeNull();
+    expect(parseMigrationFilename("20261231000100.sql")).toBeNull();
+    expect(parseMigrationFilename("20261231000100_notes.txt")).toBeNull();
   });
 
   it("picks the lexically highest migration regardless of input order", () => {
@@ -43,7 +43,7 @@ describe("parseMigrationFilename & findLatestMigrationFromFilenames", () => {
       "README.md",
       "20261229120000_mistake_review_mode.sql",
       "20261031000000_baseline.sql",
-      "20261231000000_schema_migrations_tracking.sql",
+      "20261231000100_schema_migrations_tracking.sql",
       "20261227130000_student_effective_subjects.sql",
     ]);
     expect(latest).toEqual(EXPECTED);
@@ -91,7 +91,7 @@ describe("getExpectedLatestMigration", () => {
     expect(expected).not.toBeNull();
     if (!expected) return;
     expect(expected.version).toMatch(/^\d{14}$/);
-    expect(expected.version >= "20261231000000").toBe(true);
+    expect(expected.version >= "20261231000100").toBe(true);
   });
 });
 
@@ -100,13 +100,13 @@ describe("normalizeAppliedMigrationRow & isMissingTrackingRpcError", () => {
     expect(
       normalizeAppliedMigrationRow([
         {
-          version: "20261231000000",
+          version: "20261231000100",
           name: "schema_migrations_tracking",
           source: "public.schema_migrations",
         },
       ]),
     ).toEqual({
-      version: "20261231000000",
+      version: "20261231000100",
       name: "schema_migrations_tracking",
       source: "public.schema_migrations",
     });
@@ -115,11 +115,11 @@ describe("normalizeAppliedMigrationRow & isMissingTrackingRpcError", () => {
   it("normalizes a single object payload and defaults missing source", () => {
     expect(
       normalizeAppliedMigrationRow({
-        version: "20261231000000",
+        version: "20261231000100",
         name: "schema_migrations_tracking",
       }),
     ).toEqual({
-      version: "20261231000000",
+      version: "20261231000100",
       name: "schema_migrations_tracking",
       source: "unknown",
     });
@@ -152,7 +152,7 @@ describe("normalizeAppliedMigrationRow & isMissingTrackingRpcError", () => {
 describe("compareMigrationState", () => {
   it("reports in_sync on exact version and name match", () => {
     const applied: AppliedMigration = {
-      version: "20261231000000",
+      version: "20261231000100",
       name: "schema_migrations_tracking",
       source: "public.schema_migrations",
     };
@@ -167,7 +167,7 @@ describe("compareMigrationState", () => {
 
   it("reports in_sync on exact version match when ledger row has empty name", () => {
     const applied: AppliedMigration = {
-      version: "20261231000000",
+      version: "20261231000100",
       name: "",
       source: "supabase_migrations.schema_migrations",
     };
@@ -227,7 +227,7 @@ describe("compareMigrationState", () => {
 
   it("reports name mismatch when versions match but non-empty names differ", () => {
     const applied: AppliedMigration = {
-      version: "20261231000000",
+      version: "20261231000100",
       name: "different_migration",
       source: "public.schema_migrations",
     };
@@ -253,7 +253,7 @@ describe("compareMigrationState", () => {
 
   it("reports unknown when build expected metadata is unavailable", () => {
     const applied: AppliedMigration = {
-      version: "20261231000000",
+      version: "20261231000100",
       name: "schema_migrations_tracking",
       source: "public.schema_migrations",
     };

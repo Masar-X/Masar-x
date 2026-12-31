@@ -1671,8 +1671,8 @@ BEGIN
   SELECT version, name, source INTO v_row
     FROM public.get_latest_applied_migration();
 
-  IF v_row.version IS NULL OR v_row.version < '20261231000000' THEN
-    RAISE EXCEPTION '6c FAIL: expected seeded migration version >= 20261231000000, got %', v_row.version;
+  IF v_row.version IS NULL OR v_row.version < '20261231000100' THEN
+    RAISE EXCEPTION '6c FAIL: expected seeded migration version >= 20261231000100, got %', v_row.version;
   END IF;
 
   INSERT INTO public.schema_migrations (version, name)

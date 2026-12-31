@@ -85,7 +85,7 @@ including the auth-schema prelude and seed fixtures, lives in
 
 ## Verifying production sync (#554)
 
-`20261231000000_schema_migrations_tracking.sql` adds `public.schema_migrations`
+`20261231000100_schema_migrations_tracking.sql` adds `public.schema_migrations`
 and a `service_role`-only RPC `public.get_latest_applied_migration()` that reads
 the highest recorded version across both `public.schema_migrations` and
 Supabase's native `supabase_migrations.schema_migrations` ledger.

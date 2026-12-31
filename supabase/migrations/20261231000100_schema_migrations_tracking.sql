@@ -47,7 +47,7 @@ grant select, insert, update on table public.schema_migrations to service_role;
 -- Seed this migration itself so both fresh replays (CI db-verify) and an owner
 -- applying this file immediately record the tracking baseline.
 insert into public.schema_migrations (version, name)
-values ('20261231000000', 'schema_migrations_tracking')
+values ('20261231000100', 'schema_migrations_tracking')
 on conflict (version) do nothing;
 
 create or replace function public.get_latest_applied_migration()

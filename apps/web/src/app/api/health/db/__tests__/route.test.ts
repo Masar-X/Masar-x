@@ -23,7 +23,7 @@ const req = (headers: Record<string, string> = {}) =>
 const devReq = (headers: Record<string, string> = {}) =>
   new Request('http://127.0.0.1:3000/api/health/db', { headers });
 
-const EXPECTED_VERSION = '20261231000000';
+const EXPECTED_VERSION = '20261231000100';
 const EXPECTED_NAME = 'schema_migrations_tracking';
 const EXPECTED_FILE = `${EXPECTED_VERSION}_${EXPECTED_NAME}.sql`;
 
