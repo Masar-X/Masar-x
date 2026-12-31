@@ -7,7 +7,7 @@ import { Sparkles, X } from "lucide-react";
 import MathDisplay from "@/components/MathDisplay";
 import { consumeTextStream } from "@/lib/ai/stream-reader";
 import { logger } from "@/lib/logger";
-import { mistakeService, type StudentMistake } from "@/lib/mistakes";
+import { mistakeService, type StudentMistake } from "@/lib/supabase/mistakes";
 
 /**
  * "اشرحلي ليه غلطت (ZANE)" side panel. Streams an explanation from

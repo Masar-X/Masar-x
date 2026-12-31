@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 
 import MathDisplay from "@/components/MathDisplay";
-import type { StudentMistake } from "@/lib/mistakes";
+import type { StudentMistake } from "@/lib/supabase/mistakes";
 
 interface MistakeCardProps {
   mistake: StudentMistake;
