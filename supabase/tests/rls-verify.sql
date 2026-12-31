@@ -1510,10 +1510,204 @@ BEGIN
 END
 $t55$;
 
-DO $summary$
+ROLLBACK;
+
+-- ----------------------------------------------------------------------------
+-- Section 6: schema_migrations + get_latest_applied_migration (#554) ---------
+--   Service-role-only migration tracking ledger and status RPC.
+--   6a  table has RLS enabled and forced, zero grants for anon/authenticated,
+--       and service_role grants; RPC is SECURITY DEFINER, revoked from anon
+--       and authenticated, and executable by service_role;
+--   6b  anon and authenticated cannot read the table or execute the RPC;
+--   6c  service_role reads the seeded tracking baseline via RPC, observes a
+--       newly inserted higher version via RPC, and invalid version formats are
+--       rejected by the CHECK constraint.
+-- ----------------------------------------------------------------------------
+BEGIN;
+
+DO $t60$
+DECLARE
+  v_forced        boolean;
+  v_definer       boolean;
+  v_anon_tbl      boolean;
+  v_auth_tbl      boolean;
+  v_service_tbl   boolean;
+  v_anon_fn       boolean;
+  v_auth_fn       boolean;
+  v_service_fn    boolean;
 BEGIN
-  RAISE NOTICE 'RLS VERIFY COMPLETE: Sections 1-2 asserted, Section 3 behavioral blocks passed (or explicitly SKIPped).';
+  SELECT (c.relrowsecurity AND c.relforcerowsecurity) INTO v_forced
+    FROM pg_class c
+    JOIN pg_namespace n ON n.oid = c.relnamespace
+   WHERE n.nspname = 'public' AND c.relname = 'schema_migrations';
+
+  IF v_forced IS DISTINCT FROM true THEN
+    RAISE EXCEPTION '6a FAIL: public.schema_migrations must have RLS enabled AND forced';
+  END IF;
+
+  v_anon_tbl := has_table_privilege('anon', 'public.schema_migrations', 'SELECT')
+             OR has_table_privilege('anon', 'public.schema_migrations', 'INSERT');
+  IF v_anon_tbl THEN
+    RAISE EXCEPTION '6a FAIL: anon holds privileges on public.schema_migrations; revoke from public and anon';
+  END IF;
+
+  v_auth_tbl := has_table_privilege('authenticated', 'public.schema_migrations', 'SELECT')
+             OR has_table_privilege('authenticated', 'public.schema_migrations', 'INSERT');
+  IF v_auth_tbl THEN
+    RAISE EXCEPTION '6a FAIL: authenticated holds privileges on public.schema_migrations; revoke from authenticated';
+  END IF;
+
+  v_service_tbl := has_table_privilege('service_role', 'public.schema_migrations', 'SELECT')
+               AND has_table_privilege('service_role', 'public.schema_migrations', 'INSERT');
+  IF NOT v_service_tbl THEN
+    RAISE EXCEPTION '6a FAIL: service_role lost SELECT/INSERT on public.schema_migrations';
+  END IF;
+
+  SELECT p.prosecdef INTO v_definer
+    FROM pg_proc p
+    JOIN pg_namespace n ON n.oid = p.pronamespace
+   WHERE n.nspname = 'public' AND p.proname = 'get_latest_applied_migration';
+
+  IF v_definer IS DISTINCT FROM true THEN
+    RAISE EXCEPTION '6a FAIL: public.get_latest_applied_migration() must exist as SECURITY DEFINER';
+  END IF;
+
+  v_anon_fn := has_function_privilege('anon', 'public.get_latest_applied_migration()', 'EXECUTE');
+  IF v_anon_fn THEN
+    RAISE EXCEPTION '6a FAIL: anon can execute public.get_latest_applied_migration()';
+  END IF;
+
+  v_auth_fn := has_function_privilege('authenticated', 'public.get_latest_applied_migration()', 'EXECUTE');
+  IF v_auth_fn THEN
+    RAISE EXCEPTION '6a FAIL: authenticated can execute public.get_latest_applied_migration()';
+  END IF;
+
+  v_service_fn := has_function_privilege('service_role', 'public.get_latest_applied_migration()', 'EXECUTE');
+  IF NOT v_service_fn THEN
+    RAISE EXCEPTION '6a FAIL: service_role cannot execute public.get_latest_applied_migration()';
+  END IF;
+
+  RAISE NOTICE '6a PASS: schema_migrations and get_latest_applied_migration() have service_role-only posture';
 END
-$summary$;
+$t60$;
+
+-- 6b: anon and authenticated are blocked from both table and RPC.
+SET LOCAL ROLE anon;
+SELECT set_config('request.jwt.claims', '{"role": "anon"}', true);
+
+DO $t61$
+DECLARE
+  v_seen int := NULL;
+BEGIN
+  BEGIN
+    SELECT count(*) INTO v_seen FROM public.schema_migrations;
+  EXCEPTION
+    WHEN insufficient_privilege THEN
+      v_seen := 0;
+  END;
+
+  IF coalesce(v_seen, 0) <> 0 THEN
+    RAISE EXCEPTION '6b FAIL: anon read % row(s) from public.schema_migrations', v_seen;
+  END IF;
+
+  BEGIN
+    PERFORM * FROM public.get_latest_applied_migration();
+    RAISE EXCEPTION '6b FAIL: anon executed public.get_latest_applied_migration()';
+  EXCEPTION
+    WHEN insufficient_privilege THEN
+      NULL;
+  END;
+
+  RAISE NOTICE '6b PASS: anon blocked from schema_migrations and get_latest_applied_migration()';
+END
+$t61$;
+
+RESET ROLE;
+SET LOCAL ROLE authenticated;
+SELECT set_config(
+  'request.jwt.claims',
+  '{"sub": "00000000-0000-0000-0000-0000000000a1", "role": "authenticated"}',
+  true
+);
+
+DO $t62$
+DECLARE
+  v_seen int := NULL;
+BEGIN
+  BEGIN
+    SELECT count(*) INTO v_seen FROM public.schema_migrations;
+  EXCEPTION
+    WHEN insufficient_privilege THEN
+      v_seen := 0;
+  END;
+
+  IF coalesce(v_seen, 0) <> 0 THEN
+    RAISE EXCEPTION '6b FAIL: authenticated read % row(s) from public.schema_migrations', v_seen;
+  END IF;
+
+  BEGIN
+    PERFORM * FROM public.get_latest_applied_migration();
+    RAISE EXCEPTION '6b FAIL: authenticated executed public.get_latest_applied_migration()';
+  EXCEPTION
+    WHEN insufficient_privilege THEN
+      NULL;
+  END;
+
+  RAISE NOTICE '6b PASS: authenticated blocked from schema_migrations and get_latest_applied_migration()';
+END
+$t62$;
+
+-- 6c: service_role reads baseline and newly recorded migration; malformed
+-- version is rejected by the CHECK constraint.
+RESET ROLE;
+SET LOCAL ROLE service_role;
+SELECT set_config('request.jwt.claims', '{"role": "service_role"}', true);
+
+DO $t63$
+DECLARE
+  v_row        record;
+  v_bad_failed boolean := false;
+BEGIN
+  SELECT version, name, source INTO v_row
+    FROM public.get_latest_applied_migration();
+
+  IF v_row.version IS NULL OR v_row.version < '20261231000000' THEN
+    RAISE EXCEPTION '6c FAIL: expected seeded migration version >= 20261231000000, got %', v_row.version;
+  END IF;
+
+  INSERT INTO public.schema_migrations (version, name)
+  VALUES ('20991231235959', 'rls_harness_probe');
+
+  SELECT version, name, source INTO v_row
+    FROM public.get_latest_applied_migration();
+
+  IF v_row.version <> '20991231235959'
+     OR v_row.name <> 'rls_harness_probe'
+     OR v_row.source <> 'public.schema_migrations' THEN
+    RAISE EXCEPTION '6c FAIL: expected RPC to return newly recorded migration, got (%, %, %)',
+      v_row.version, v_row.name, v_row.source;
+  END IF;
+
+  BEGIN
+    INSERT INTO public.schema_migrations (version, name)
+    VALUES ('not-a-timestamp', 'bad_version');
+  EXCEPTION
+    WHEN check_violation THEN
+      v_bad_failed := true;
+  END;
+
+  IF NOT v_bad_failed THEN
+    RAISE EXCEPTION '6c FAIL: malformed version string was accepted by public.schema_migrations';
+  END IF;
+
+  RAISE NOTICE '6c PASS: service_role reads/records migrations via RPC and version format CHECK holds';
+END
+$t63$;
 
 ROLLBACK;
+
+DO $summary$
+BEGIN
+  RAISE NOTICE 'RLS VERIFY COMPLETE: Sections 1-2 asserted, Section 3-6 behavioral blocks passed (or explicitly SKIPped).';
+END
+$summary$;
