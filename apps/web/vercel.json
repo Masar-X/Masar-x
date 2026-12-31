@@ -52,9 +52,9 @@
     ],
     "git": {
         "deploymentEnabled": {
-            "*": false,
-            "ui/*": true,
-            "preview/*": true
+            "**": false,
+            "ui/**": true,
+            "preview/**": true
         }
     }
 }
