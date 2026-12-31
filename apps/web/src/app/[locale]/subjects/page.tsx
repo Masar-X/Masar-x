@@ -12,9 +12,10 @@ function SubjectsPage() {
   const router = useRouter();
   const tSubjects = useTranslations("subjects");
   // Owner decision 2026-11-05: level selection lives in the profile, not on
-  // this page (the spec 034 tab bar is gone). The default hook scopes the
-  // query server-side to the viewer's profile level/semester; admins see
-  // everything and guests fall back to level 1 + effective semester.
+  // this page (the spec 034 tab bar is gone). Board decision 2026-12-30:
+  // guests see every published subject, so the catalog is read all-levels
+  // (anonymous visitors keep only the show_on_home filter); level filtering
+  // starts once a student level is known.
   const {
     subjects: catalog,
     loading,
