@@ -204,6 +204,12 @@ export default async function proxy(request: NextRequest) {
     const forwardedHeaders = new Headers(request.headers);
     forwardedHeaders.set("x-pathname", pathname);
     forwardedHeaders.set("x-nonce", nonce);
+    // Next reads the nonce for its own inline scripts (the Turbopack chunk
+    // bootstrap and the RSC payload pushes) from the request's
+    // `content-security-policy` header. Setting the CSP on the response alone
+    // leaves those scripts nonce-less, and the browser blocks them, so the app
+    // never hydrates. The response header keeps its own copy below.
+    forwardedHeaders.set("content-security-policy", getCspHeader(nonce, host));
 
     const finalResponse = NextResponse.next({
       request: {
@@ -213,7 +219,16 @@ export default async function proxy(request: NextRequest) {
 
     const baseResponse = intlResponse ?? sessionResponse;
     baseResponse.headers.forEach((value: string, key: string) => {
-      if (key.toLowerCase() === "set-cookie") return;
+      const lowerKey = key.toLowerCase();
+      if (lowerKey === "set-cookie") return;
+      // Next transports middleware request-header overrides in
+      // `x-middleware-override-headers` plus one `x-middleware-request-*` per
+      // overridden header. Copying those onto the response replaces the
+      // override list `NextResponse.next` built above with the narrower one
+      // next-intl built, which drops `x-nonce` and `x-pathname`: the render
+      // then sees no nonce and CSP blocks every inline script. Only the
+      // platform reads these headers; keep ours intact.
+      if (lowerKey.startsWith("x-middleware-")) return;
       finalResponse.headers.set(key, value);
     });
 
@@ -243,6 +258,10 @@ export default async function proxy(request: NextRequest) {
     const fallbackHeaders = new Headers(request.headers);
     fallbackHeaders.set("x-pathname", pathname);
     fallbackHeaders.set("x-nonce", fallbackNonce);
+    fallbackHeaders.set(
+      "content-security-policy",
+      getCspHeader(fallbackNonce, fallbackHost),
+    );
 
     const fallbackResponse = NextResponse.next({
       request: {
