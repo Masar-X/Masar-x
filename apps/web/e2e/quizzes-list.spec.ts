@@ -7,13 +7,12 @@ import { seedAuthedSession } from "./helpers/auth";
  *
  * The page renders client-only (dynamic ssr:false) via useQuizzesData:
  * GET /rest/v1/quizzes?select=*&status=eq.approved&order=created_at.desc
- * (admin omits the status filter) + GET /rest/v1/subjects?...&order=name.asc
- * (guest adds show_on_home=eq.true and level/semester or-filters; the
- * client-side filter drops quizzes whose subject is not in the subjects
- * list — the subjects fixture must carry show_on_home: true and matching
- * names). isAdmin comes from the JWT app_metadata.role (seeded via the
- * spec-056 helper role option): admins see the manage header + new-exam
- * button and no previous-exams button; students/guests the reverse.
+ * (admin omits the status filter) + GET /rest/v1/subjects?...&order=name.asc.
+ * #541: the guest-only subject allowlist was removed — guests see every
+ * approved quiz regardless of the subjects fixture (RLS limits anon reads
+ * to approved rows). isAdmin comes from the JWT app_metadata.role (seeded
+ * via the spec-056 helper role option): admins see the manage header +
+ * new-exam button and no previous-exams button; students/guests the reverse.
  *
  * Mocked: catch-all rest/v1 → [], quizzes/subjects/academic_levels/
  * departments fixtures, platform_settings (single object), profiles (filled
