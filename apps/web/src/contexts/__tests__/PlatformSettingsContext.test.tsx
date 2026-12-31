@@ -20,6 +20,8 @@ import {
   useOptionalPlatformSettingsContext,
 } from "../PlatformSettingsContext";
 import { queryCache } from "@/lib/queryCache";
+import { logger } from "@/lib/logger";
+import { DEFAULT_FALLBACK_SEMESTER } from "@/lib/platformSettings";
 
 // Realtime channel stub capturing the .on callback + filter.
 let onHandler: ((payload: unknown) => void) | null = null;
@@ -63,13 +65,13 @@ beforeEach(() => {
 });
 
 describe("initial fetch", () => {
-  it("queries platform_settings scoped to key=eq.default_semester via .single()", async () => {
+  it("queries platform_settings scoped to key=eq.default_semester via .maybeSingle()", async () => {
     chain.respondWith(
       {
         data: { key: "default_semester", value: { semester: 2 }, updated_at: "2026-01-01" },
         error: null,
       },
-      { table: "platform_settings", method: "single" },
+      { table: "platform_settings", method: "maybeSingle" },
     );
 
     renderProvider();
@@ -80,7 +82,8 @@ describe("initial fetch", () => {
       "default_semester",
     ]);
     expect(chain.calls.some((c) => c.method === "limit")).toBe(true);
-    expect(chain.calls.some((c) => c.method === "single")).toBe(true);
+    expect(chain.calls.some((c) => c.method === "maybeSingle")).toBe(true);
+    expect(chain.calls.some((c) => c.method === "single")).toBe(false);
 
     expect(screen.getByTestId("semester")).toHaveTextContent("2");
     expect(screen.getByTestId("error")).toHaveTextContent("null");
@@ -91,7 +94,7 @@ describe("initial fetch", () => {
   it("extracts value.semester and writes the localStorage mirror", async () => {
     chain.respondWith(
       { data: { key: "default_semester", value: { semester: 3 } }, error: null },
-      { table: "platform_settings", method: "single" },
+      { table: "platform_settings", method: "maybeSingle" },
     );
 
     renderProvider();
@@ -99,36 +102,60 @@ describe("initial fetch", () => {
     expect(localStorage.getItem("defaultSemester")).toBe("3");
   });
 
-  it("tolerates PGRST116 (no row) and falls back to semester 1", async () => {
+  it("treats an absent row (empty maybeSingle result) as the fallback constant with no error", async () => {
+    const errorSpy = vi.spyOn(logger, "error");
     chain.respondWith(
-      { data: null, error: { message: "no rows", code: "PGRST116" } },
-      { table: "platform_settings", method: "single" },
+      { data: null, error: null },
+      { table: "platform_settings", method: "maybeSingle" },
     );
 
     renderProvider();
     await waitFor(() => expect(screen.getByTestId("loading")).toHaveTextContent("false"));
 
-    expect(screen.getByTestId("semester")).toHaveTextContent("1");
+    expect(screen.getByTestId("semester")).toHaveTextContent(String(DEFAULT_FALLBACK_SEMESTER));
     expect(screen.getByTestId("error")).toHaveTextContent("null");
+    expect(errorSpy).not.toHaveBeenCalled();
+    expect(localStorage.getItem("defaultSemester")).toBe(String(DEFAULT_FALLBACK_SEMESTER));
+    errorSpy.mockRestore();
   });
 
-  it("tolerates PGRST205 (table missing) and falls back to semester 1", async () => {
+  it("tolerates PGRST205 (table missing) and falls back to the fallback constant", async () => {
+    const errorSpy = vi.spyOn(logger, "error");
     chain.respondWith(
       { data: null, error: { message: "schema cache", code: "PGRST205" } },
-      { table: "platform_settings", method: "single" },
+      { table: "platform_settings", method: "maybeSingle" },
     );
 
     renderProvider();
     await waitFor(() => expect(screen.getByTestId("loading")).toHaveTextContent("false"));
 
-    expect(screen.getByTestId("semester")).toHaveTextContent("1");
+    expect(screen.getByTestId("semester")).toHaveTextContent(String(DEFAULT_FALLBACK_SEMESTER));
     expect(screen.getByTestId("error")).toHaveTextContent("null");
+    expect(errorSpy).not.toHaveBeenCalled();
+    errorSpy.mockRestore();
+  });
+
+  it("no longer treats PGRST116 as an expected branch", async () => {
+    const errorSpy = vi.spyOn(logger, "error").mockImplementation(() => {});
+    chain.respondWith(
+      { data: null, error: { message: "no rows", code: "PGRST116" } },
+      { table: "platform_settings", method: "maybeSingle" },
+    );
+
+    renderProvider();
+    await waitFor(() =>
+      expect(screen.getByTestId("error")).not.toHaveTextContent("null"),
+    );
+
+    expect(screen.getByTestId("loading")).toHaveTextContent("false");
+    expect(errorSpy).toHaveBeenCalled();
+    errorSpy.mockRestore();
   });
 
   it("surfaces other errors as error state without crashing", async () => {
     chain.respondWith(
       { data: null, error: { message: "db exploded", code: "42501" } },
-      { table: "platform_settings", method: "single" },
+      { table: "platform_settings", method: "maybeSingle" },
     );
 
     renderProvider();
@@ -156,8 +183,8 @@ describe("initial fetch", () => {
 describe("defaultSemesterChanged window event (optimistic admin update)", () => {
   it("accepts 1..3, writes the mirror, ignores out-of-range and non-numbers", async () => {
     chain.respondWith(
-      { data: null, error: { message: "no rows", code: "PGRST116" } },
-      { table: "platform_settings", method: "single" },
+      { data: null, error: null },
+      { table: "platform_settings", method: "maybeSingle" },
     );
     renderProvider();
     await waitFor(() => expect(screen.getByTestId("loading")).toHaveTextContent("false"));
@@ -189,8 +216,8 @@ describe("defaultSemesterChanged window event (optimistic admin update)", () => 
 describe("realtime subscription", () => {
   it("subscribes with the platform_settings default_semester filter and cleans up on unmount", async () => {
     chain.respondWith(
-      { data: null, error: { message: "no rows", code: "PGRST116" } },
-      { table: "platform_settings", method: "single" },
+      { data: null, error: null },
+      { table: "platform_settings", method: "maybeSingle" },
     );
     const { unmount } = renderProvider();
     await waitFor(() => expect(channelStub.on).toHaveBeenCalled());
@@ -208,8 +235,8 @@ describe("realtime subscription", () => {
 
   it("coerces numeric payload values and updates the mirror", async () => {
     chain.respondWith(
-      { data: null, error: { message: "no rows", code: "PGRST116" } },
-      { table: "platform_settings", method: "single" },
+      { data: null, error: null },
+      { table: "platform_settings", method: "maybeSingle" },
     );
     renderProvider();
     await waitFor(() => expect(onHandler).not.toBeNull());
@@ -227,7 +254,7 @@ describe("realtime subscription", () => {
         data: { key: "default_semester", value: { semester: 2 } },
         error: null,
       },
-      { table: "platform_settings", method: "single" },
+      { table: "platform_settings", method: "maybeSingle" },
     );
     renderProvider();
     await waitFor(() => expect(screen.getByTestId("semester")).toHaveTextContent("2"));

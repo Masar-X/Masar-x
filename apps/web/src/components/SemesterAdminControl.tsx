@@ -8,6 +8,7 @@ import { supabase } from "../lib/supabase";
 import { logger } from "@/lib/logger";
 import { queryCache, cacheKeys } from "../lib/queryCache";
 import { usePlatformSettings } from "../hooks/usePlatformSettings";
+import { DEFAULT_FALLBACK_SEMESTER } from "@/lib/platformSettings";
 
 const TERM_KEYS = { 1: "term1", 2: "term2", 3: "term3" } as const;
 const SEMESTERS = [1, 2, 3] as const;
@@ -32,7 +33,7 @@ export function SemesterAdminControl() {
     setMounted(true);
   }, []);
 
-  const value = selected ?? (mounted ? defaultSemester : 1);
+  const value = selected ?? (mounted ? defaultSemester : DEFAULT_FALLBACK_SEMESTER);
   const semesterName = (s: number) => tOnboarding(TERM_KEYS[s as 1 | 2 | 3]);
 
   const apply = async () => {

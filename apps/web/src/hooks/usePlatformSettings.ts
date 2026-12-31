@@ -2,6 +2,7 @@ import { useOptionalPlatformSettingsContext } from "@/contexts/PlatformSettingsC
 import { useState, useCallback, useEffect } from "react";
 import { supabase } from "../lib/supabase";
 import { queryCache, cacheKeys, cacheTTL } from "../lib/queryCache";
+import { DEFAULT_FALLBACK_SEMESTER } from "@/lib/platformSettings";
 
 /**
  * Spec 013 — read-only access to the platform DEFAULT semester, with local
@@ -24,10 +25,10 @@ export function readDefaultSemesterValue(value: unknown): number {
     !Array.isArray(value) &&
     "semester" in value
   ) {
-    const parsed = Number(value.semester ?? 1);
-    return Number.isFinite(parsed) && parsed >= 1 ? parsed : 1;
+    const parsed = Number(value.semester ?? DEFAULT_FALLBACK_SEMESTER);
+    return Number.isFinite(parsed) && parsed >= 1 ? parsed : DEFAULT_FALLBACK_SEMESTER;
   }
-  return 1;
+  return DEFAULT_FALLBACK_SEMESTER;
 }
 export function usePlatformSettings() {
   const context = useOptionalPlatformSettingsContext();
@@ -36,9 +37,9 @@ export function usePlatformSettings() {
   const getInitialSemester = () => {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('defaultSemester');
-      return saved ? Number(saved) : 1;
+      return saved ? Number(saved) : DEFAULT_FALLBACK_SEMESTER;
     }
-    return 1;
+    return DEFAULT_FALLBACK_SEMESTER;
   };
 
   const [localLoading, setLocalLoading] = useState(true);
@@ -57,14 +58,16 @@ export function usePlatformSettings() {
         }
       }
 
+      // Issue #587: maybeSingle() keeps the plain JSON Accept header, so an
+      // absent row is a 200 with `data: null` instead of a 406/PGRST116.
       const { data, error } = await supabase
         .from("platform_settings")
         .select("key, value")
         .eq("key", "default_semester")
         .limit(1)
-        .single();
+        .maybeSingle();
 
-      if (error && error.code !== "PGRST116" && error.code !== "PGRST205") throw error;
+      if (error && error.code !== "PGRST205") throw error;
 
       const newSemester = readDefaultSemesterValue(data?.value);
 
@@ -115,7 +118,7 @@ export function usePlatformSettings() {
   return {
     loading: localLoading,
     settings: localSettings,
-    defaultSemester: localSettings.default_semester || 1,
+    defaultSemester: localSettings.default_semester || DEFAULT_FALLBACK_SEMESTER,
     fetchSettings,
     isFallback: true,
   };

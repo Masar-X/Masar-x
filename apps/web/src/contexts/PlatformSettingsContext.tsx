@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase";
 import { queryCache, cacheKeys, cacheTTL } from "@/lib/queryCache";
 import { RealtimePostgresChangesPayload, RealtimeChannel } from "@supabase/supabase-js";
 import { logger } from "@/lib/logger";
+import { DEFAULT_FALLBACK_SEMESTER } from "@/lib/platformSettings";
 
 /**
  * Spec 013 — platform DEFAULT semester only.
@@ -76,9 +77,9 @@ export function PlatformSettingsFallback({ children }: { children: ReactNode }) 
   const getInitialSemester = () => {
     if (typeof window !== "undefined") {
       const saved = localStorage.getItem("defaultSemester");
-      return saved ? Number(saved) : 1;
+      return saved ? Number(saved) : DEFAULT_FALLBACK_SEMESTER;
     }
-    return 1;
+    return DEFAULT_FALLBACK_SEMESTER;
   };
 
   const [settings] = useState<PlatformSettings>({ default_semester: getInitialSemester() });
@@ -86,7 +87,7 @@ export function PlatformSettingsFallback({ children }: { children: ReactNode }) 
   const value = useMemo(() => ({
     loading: false,
     settings,
-    defaultSemester: settings.default_semester || 1,
+    defaultSemester: settings.default_semester || DEFAULT_FALLBACK_SEMESTER,
     fetchSettings: async () => {}, // No-op in fallback
     error: new Error("PlatformSettingsProvider failed, using fallback"),
   }), [settings]);
@@ -112,9 +113,9 @@ function PlatformSettingsInternalProvider({ children }: { children: ReactNode })
   const getInitialSemester = () => {
     if (typeof window !== "undefined") {
       const saved = localStorage.getItem("defaultSemester");
-      return saved ? Number(saved) : 1;
+      return saved ? Number(saved) : DEFAULT_FALLBACK_SEMESTER;
     }
-    return 1;
+    return DEFAULT_FALLBACK_SEMESTER;
   };
 
   // Spec 063 (audit RENDER-3): a warm queryCache is surfaced synchronously —
@@ -148,25 +149,29 @@ function PlatformSettingsInternalProvider({ children }: { children: ReactNode })
     try {
       setLoading(true);
 
+      // Issue #587: maybeSingle() keeps the plain JSON Accept header, so an
+      // absent row is a 200 with `data: null` instead of a 406/PGRST116.
       const { data, error: fetchError } = await supabase
         .from("platform_settings")
         .select("key, value")
         .eq("key", "default_semester")
         .limit(1)
-        .single();
+        .maybeSingle();
 
-      if (fetchError && fetchError.code !== "PGRST116" && fetchError.code !== "PGRST205") {
+      // PGRST205 (table missing / schema cache) still degrades to the fallback;
+      // an absent row no longer reaches this branch.
+      if (fetchError && fetchError.code !== "PGRST205") {
         throw fetchError;
       }
 
-      let newSemester = 1;
+      let newSemester = DEFAULT_FALLBACK_SEMESTER;
       if (data && data.value) {
         const v = data.value as unknown;
         const semesterValue =
           typeof v === "object" && v !== null && "semester" in v
             ? (v as { semester?: unknown }).semester
             : undefined;
-        newSemester = Number(semesterValue ?? 1);
+        newSemester = Number(semesterValue ?? DEFAULT_FALLBACK_SEMESTER);
       }
 
       const updatedSettings = { default_semester: newSemester };
@@ -268,7 +273,7 @@ function PlatformSettingsInternalProvider({ children }: { children: ReactNode })
   const value = useMemo(() => ({
     loading,
     settings,
-    defaultSemester: settings.default_semester || 1,
+    defaultSemester: settings.default_semester || DEFAULT_FALLBACK_SEMESTER,
     fetchSettings,
     error,
   }), [loading, settings, fetchSettings, error]);
