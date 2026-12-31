@@ -1,4 +1,4 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import createMiddleware from "next-intl/middleware";
 import { defineRouting } from "next-intl/routing";
 
@@ -14,6 +14,9 @@ const routing = defineRouting({
   locales: ["ar", "en"],
   defaultLocale: "ar",
   localePrefix: "always",
+  // Keep localeDetection enabled so an explicit NEXT_LOCALE cookie choice is
+  // honored by next-intl. Accept-Language is stripped via
+  // withoutAcceptLanguage() below so first-time visitors always land on /ar.
   localeDetection: true,
 });
 
@@ -154,6 +157,22 @@ export function appendSetCookies(target: Headers, source: Headers): void {
   }
 }
 
+// #543: Masar X is Arabic-first. Strip Accept-Language before calling
+// intlMiddleware so a browser's OS language (e.g. en-US on mobile/cloud
+// browsers) cannot override defaultLocale ("ar") for a first-time visitor,
+// while keeping next-intl's localeDetection enabled so NEXT_LOCALE cookies
+// continue to remember an explicit language switch.
+// spec 040: exported for unit tests.
+export function withoutAcceptLanguage(request: NextRequest): NextRequest {
+  if (!request.headers.has("accept-language")) return request;
+  const headers = new Headers(request.headers);
+  headers.delete("accept-language");
+  return new NextRequest(request.url, {
+    method: request.method,
+    headers,
+  });
+}
+
 export default async function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   const nonce = generateNonce();
@@ -172,7 +191,7 @@ export default async function proxy(request: NextRequest) {
     requestHeaders.set("x-nonce", nonce);
 
     const sessionResponse = await updateSession(request);
-    const intlResponse = intlMiddleware(request);
+    const intlResponse = intlMiddleware(withoutAcceptLanguage(request));
 
     if (intlResponse && isRedirectResponse(intlResponse)) {
       intlResponse.headers.set("x-pathname", pathname);

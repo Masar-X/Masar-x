@@ -54,7 +54,7 @@ export function LectureExamsSection(props: {
 
       <motion.div
         className="space-y-4"
-        initial="hidden"
+        initial={false}
         animate="show"
         variants={{
           hidden: { opacity: 0 },

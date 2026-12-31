@@ -93,7 +93,7 @@ export function LectureExplanationSection(props: {
 
       <motion.div
         className="grid grid-cols-1 gap-4"
-        initial="hidden"
+        initial={false}
         animate="show"
         variants={{
           hidden: { opacity: 0 },
