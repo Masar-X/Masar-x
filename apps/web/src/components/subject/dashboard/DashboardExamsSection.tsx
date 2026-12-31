@@ -11,6 +11,9 @@ export interface SubjectExamItem {
 interface DashboardExamsSectionProps {
   isAdmin: boolean;
   exams: SubjectExamItem[];
+  /** #574: the exams read is pending / failed — the empty state waits for it. */
+  loading?: boolean;
+  isError?: boolean;
   tSubjectPage: (key: string) => string;
   onAddExam: () => void;
   onPlayExam: (examId: string) => void;
@@ -25,6 +28,8 @@ interface DashboardExamsSectionProps {
 export function DashboardExamsSection({
   isAdmin,
   exams,
+  loading = false,
+  isError = false,
   tSubjectPage,
   onAddExam,
   onPlayExam,
@@ -50,7 +55,21 @@ export function DashboardExamsSection({
         )}
       </div>
 
-      {exams.length === 0 ? (
+      {loading ? (
+        <div
+          role="status"
+          className="p-8 text-center rounded-3xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800 text-slate-400 font-bold"
+        >
+          {tSubjectPage("loadingExams")}
+        </div>
+      ) : isError ? (
+        <div
+          role="alert"
+          className="p-8 text-center rounded-3xl bg-rose-50 dark:bg-rose-900/10 border border-rose-200 dark:border-rose-900/40 text-rose-600 dark:text-rose-300 font-bold"
+        >
+          {tSubjectPage("examsLoadError")}
+        </div>
+      ) : exams.length === 0 ? (
         <div className="p-8 text-center rounded-3xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800 text-slate-400 font-bold italic">
           {tSubjectPage("noSubjectExams")}
         </div>

@@ -10,7 +10,14 @@ export interface SummaryWithRatingsOptimistic extends SummaryWithRatings {
 export function useSummaries() {
   const queryClient = useQueryClient();
 
-  const { data: summaries = [], isLoading: loading, refetch: fetchSummaries } = useQuery({
+  // #574: report failure instead of collapsing into an empty array so the
+  // home section can show its error message rather than "no summaries yet".
+  const {
+    data: summaries = [],
+    isLoading: loading,
+    isError,
+    refetch: fetchSummaries,
+  } = useQuery({
     queryKey: ['summaries'],
     staleTime: 5 * 60 * 1000, // 5 minutes (standardized)
     queryFn: async () => {
@@ -26,7 +33,7 @@ export function useSummaries() {
         return data || [];
       } catch (error) {
         logger.error("Failed to fetch summaries", error);
-        return [];
+        throw error;
       }
     }
   });
@@ -137,6 +144,7 @@ export function useSummaries() {
   return {
     summaries,
     loading,
+    isError,
     fetchSummaries: () => fetchSummaries(),
     addOptimisticSummary,
     removeOptimisticSummary,

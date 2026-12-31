@@ -117,6 +117,10 @@ export default function SubjectPageClient({
   // Subject-level exams for the dashboard section (incl. lecture-less
   // midterms/finals), fetched with the subject record.
   const [subjectExams, setSubjectExams] = useState<SubjectExamItem[]>([]);
+  // #574: the exams list starts pending — the dashboard must not paint the
+  // "no exams" empty state before the read settles, nor after it failed.
+  const [subjectExamsLoading, setSubjectExamsLoading] = useState(true);
+  const [subjectExamsError, setSubjectExamsError] = useState(false);
 
   // Video and Progress State
   const [activeVideoUrl, setActiveVideoUrl] = useState<string | null>(null);
@@ -146,8 +150,14 @@ export default function SubjectPageClient({
     [subjectLectures],
   );
 
-  const { summaries, videos, files, quizzes, loading: contentLoading } =
-    useLectureContent({
+  const {
+    summaries,
+    videos,
+    files,
+    quizzes,
+    loading: contentLoading,
+    isError: contentError,
+  } = useLectureContent({
     show: !!selectedLectureForContent,
     subject: normalizedSubjectName,
     subjectId,
@@ -196,6 +206,8 @@ export default function SubjectPageClient({
   // for the exam linkage mock this query in the browser, and the section sits
   // below the dashboard hero, so it never blocks the first paint.
   const fetchSubjectExams = useCallback(async (id: string) => {
+    setSubjectExamsLoading(true);
+    setSubjectExamsError(false);
     try {
       const { data, error } = await supabase
         .from("quizzes")
@@ -222,12 +234,18 @@ export default function SubjectPageClient({
       );
     } catch (error) {
       logger.error("Error fetching subject exams", error);
+      setSubjectExams([]);
+      setSubjectExamsError(true);
+    } finally {
+      setSubjectExamsLoading(false);
     }
   }, []);
 
   const fetchSubjectData = useCallback(async () => {
     try {
       setLoading(true);
+      setSubjectExamsLoading(true);
+      setSubjectExamsError(false);
       // Fetch subject details
       const { data: subjectData, error: subjectError } = await supabase
         .from("subjects")
@@ -314,9 +332,11 @@ export default function SubjectPageClient({
       }
     } catch (error) {
       logger.error("Error fetching subject data", error);
+      setSubjectExamsError(true);
       toast.error(t("errorLoadingSubject"));
     } finally {
       setLoading(false);
+      setSubjectExamsLoading(false);
     }
   }, [normalizedSubjectName, t, lectureIdParam]);
 
@@ -570,6 +590,7 @@ export default function SubjectPageClient({
           homeworkItems={files}
           examItems={quizzes}
           contentLoading={contentLoading}
+          contentError={contentError}
           activeVideoUrl={activeVideoUrl}
           activeVideoTitle={activeVideoTitle}
           isTheatreMode={isTheatreMode}
@@ -628,6 +649,8 @@ export default function SubjectPageClient({
             router.push(`/${locale}/quiz-play/${examId}`);
           }}
           exams={subjectExams}
+          examsLoading={subjectExamsLoading}
+          examsError={subjectExamsError}
           onSelectLecture={(key) => {
             const lecUi = lectureIndex.find((l) => l.key === key);
             if (!lecUi) return;

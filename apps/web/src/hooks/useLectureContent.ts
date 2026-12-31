@@ -80,6 +80,10 @@ export function useLectureContent({
   const [completedRequestKey, setCompletedRequestKey] = useState<string | null>(
     null,
   );
+  // #574: remember which request failed so a failed read is a distinct state
+  // from a settled empty one. Keying it to the request also clears it for free
+  // when the student selects another lecture.
+  const [failedRequestKey, setFailedRequestKey] = useState<string | null>(null);
 
   useEffect(() => {
     if (!show || !subject || !lecture) return;
@@ -178,6 +182,8 @@ export function useLectureContent({
         // A newer selection may already have started while these queries ran.
         if (ignore) return;
 
+        setFailedRequestKey(null);
+
         const lectureMatch = (row: { lecture_id?: string | null; lecture_key?: string | null; title: string; id: string }) => {
           // Tiers 1+2 (lecture_id first, then trimmed lecture_key vs the
           // lecture's resolved key; key-less rows never key-match) are the
@@ -216,6 +222,7 @@ export function useLectureContent({
       } catch (e) {
         if (ignore) return;
         logger.error("Error fetching lecture content:", e);
+        setFailedRequestKey(currentRequestKey);
         setSummaries([]);
         setVideos([]);
         setFiles([]);
@@ -235,6 +242,7 @@ export function useLectureContent({
   return {
     loading:
       loading || (requestKey !== null && completedRequestKey !== requestKey),
+    isError: requestKey !== null && failedRequestKey === requestKey,
     summaries,
     videos,
     files,

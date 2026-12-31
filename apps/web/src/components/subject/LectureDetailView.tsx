@@ -18,6 +18,8 @@ export function LectureDetailView(props: {
   homeworkItems: ContentItem[];
   examItems: ContentItem[];
   contentLoading: boolean;
+  /** #574: the lecture content read failed. */
+  contentError: boolean;
   activeVideoUrl: string | null;
   activeVideoTitle: string | null;
   isTheatreMode: boolean;
@@ -45,6 +47,7 @@ export function LectureDetailView(props: {
     homeworkItems,
     examItems,
     contentLoading,
+    contentError,
     activeVideoUrl,
     activeVideoTitle,
     isTheatreMode,
@@ -170,6 +173,7 @@ export function LectureDetailView(props: {
             <LectureExplanationSection
               explanationItems={nonSummaryItems}
               isLoading={contentLoading}
+              isError={contentError}
               completedContent={completedContent}
               locale={locale}
               user={user}
@@ -183,6 +187,7 @@ export function LectureDetailView(props: {
               fileLabel={tSubjectPage("file")}
               noContentLabel={tSubjectPage("noExplanationContent")}
               loadingLabel={tSubjectPage("loadingContent")}
+              errorLabel={tSubjectPage("contentLoadError")}
               viewContentLabel={tSubjectPage("viewContent")}
               contentTypeVideoLabel={tSubjectPage("contentType.video")}
               contentTypeSummaryLabel={tSubjectPage("contentType.summary")}
@@ -215,6 +220,8 @@ export function LectureDetailView(props: {
             <LectureExamsSection
               isRTL={isRTL}
               examItems={examItems}
+              isLoading={contentLoading}
+              isError={contentError}
               completedContent={completedContent}
               isAdmin={isAdmin}
               onToggleProgress={onToggleProgress}
@@ -222,6 +229,8 @@ export function LectureDetailView(props: {
               onAddExam={onAddExam}
               title={tSubjectPage("exams")}
               noExamsLabel={tSubjectPage("noExams")}
+              loadingLabel={tSubjectPage("loadingExams")}
+              errorLabel={tSubjectPage("contentLoadError")}
               markAsCompletedLabel={tSubjectPage("markAsCompleted")}
               unmarkCompletedLabel={tSubjectPage("unmarkCompleted")}
               startChallengeLabel={tSubjectPage("startChallenge")}

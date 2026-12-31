@@ -33,7 +33,12 @@ import {
 export default function HomeClient() {
   const tHome = useTranslations("home");
   const { user, isAdmin } = useAuth();
-  const { summaries, editSummary, loading: summariesLoading } = useSummaries();
+  const {
+    summaries,
+    editSummary,
+    loading: summariesLoading,
+    isError: summariesError,
+  } = useSummaries();
   // #529: the home feed gates on the same derived subject list every other
   // surface reads, so a subject the student hid for this term stops showing
   // summaries here too, and a subject they added starts.
@@ -53,7 +58,11 @@ export default function HomeClient() {
     loading: effectiveSubjectsLoading,
     isError: effectiveSubjectsFailed,
   } = useEffectiveSubjects();
-  const { subjects: catalogSubjects, loading: catalogLoading } = useSubjects();
+  const {
+    subjects: catalogSubjects,
+    loading: catalogLoading,
+    isError: catalogError,
+  } = useSubjects();
   const derivedSubjectsInHand =
     Boolean(user?.id) && !effectiveSubjectsLoading && !effectiveSubjectsFailed;
   const gatingSubjects: Array<{ name: string; show_on_home: boolean | null }> =
@@ -62,10 +71,18 @@ export default function HomeClient() {
   const gatingLoading = derivedSubjectsInHand
     ? effectiveSubjectsLoading
     : catalogLoading;
+  // #574: if the gate itself failed, the sections must show an error instead
+  // of an empty state that claims there is nothing to show.
+  const gatingError = derivedSubjectsInHand ? false : Boolean(catalogError);
   const { trackSummaryClick } = useAnalytics();
-  const { videos: topVideos, loading: videosLoading } = useTopVideos(10);
+  const {
+    videos: topVideos,
+    loading: videosLoading,
+    isError: videosError,
+  } = useTopVideos(10);
   const [displayQuizzes, setDisplayQuizzes] = useState<Quiz[]>([]);
   const [quizzesLoading, setQuizzesLoading] = useState(true);
+  const [quizzesError, setQuizzesError] = useState(false);
   const [editingSummary, setEditingSummary] =
     useState<SummaryWithRatings | null>(null);
   const [showEditModal, setShowEditModal] = useState(false);
@@ -134,6 +151,7 @@ export default function HomeClient() {
     const loadQuizzes = async () => {
       try {
         setQuizzesLoading(true);
+        setQuizzesError(false);
 
         const cacheKey = `home_quizzes_approved`;
         const cached = queryCache.get<Quiz[]>(cacheKey);
@@ -181,6 +199,7 @@ export default function HomeClient() {
         });
       } catch {
         setDisplayQuizzes([]);
+        setQuizzesError(true);
       } finally {
         setQuizzesLoading(false);
       }
@@ -302,6 +321,7 @@ export default function HomeClient() {
       <SummariesSection
         loading={summariesLoading}
         subjectsLoading={gatingLoading}
+        isError={Boolean(summariesError) || gatingError}
         displaySummaries={displaySummaries}
         tHome={tHome}
         onNavigate={onNavigate}
@@ -314,6 +334,7 @@ export default function HomeClient() {
       <VideosSection
         loading={videosLoading}
         subjectsLoading={gatingLoading}
+        isError={Boolean(videosError) || gatingError}
         displayVideos={displayVideos}
         tHome={tHome}
         onNavigate={onNavigate}
@@ -322,6 +343,7 @@ export default function HomeClient() {
       <QuizzesSection
         loading={quizzesLoading}
         subjectsLoading={gatingLoading}
+        isError={quizzesError || gatingError}
         displayQuizzes={displayQuizzes}
         tHome={tHome}
         onNavigate={onNavigate}

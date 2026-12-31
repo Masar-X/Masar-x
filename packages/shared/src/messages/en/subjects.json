@@ -44,5 +44,6 @@
     }
   },
   "derivedUnavailable": "Your personal subject list could not be loaded, so the full catalog is shown. Subjects you hid or added this term are not applied right now.",
-  "derivedRetry": "Try again"
+  "derivedRetry": "Try again",
+  "loadError": "Could not load the subjects. Try again in a moment."
 }

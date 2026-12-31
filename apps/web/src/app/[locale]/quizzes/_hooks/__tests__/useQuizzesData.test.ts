@@ -3,7 +3,7 @@
 // The chain mock records the exact insert/update payloads so the tests can
 // pin the columns every future exam row must carry.
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { renderHook } from "@testing-library/react";
+import { renderHook, waitFor } from "@testing-library/react";
 
 const { chain } = await vi.hoisted(async () => {
   const { createSupabaseMock } = await import("@/test/mocks/supabase");
@@ -13,6 +13,7 @@ const { chain } = await vi.hoisted(async () => {
 vi.mock("@/lib/supabase", () => ({ supabase: chain.supabase }));
 
 import { useQuizzesData } from "../useQuizzesData";
+import { queryCache } from "@/lib/queryCache";
 import type { QuizFormData } from "../../_types";
 import type { Quiz } from "@/types/database";
 
@@ -55,6 +56,19 @@ beforeEach(() => {
   vi.clearAllMocks();
   chain.calls.length = 0;
   chain.resetResponses();
+  queryCache.invalidate("quizzes_all_admin_true");
+});
+
+describe("quizzes read error state (#574)", () => {
+  it("reports a failed read as isError instead of a settled empty list", async () => {
+    chain.respondWith(
+      { data: null, error: { message: "boom" } },
+      { table: "quizzes", method: "order" },
+    );
+    const { result } = renderData();
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.isError).toBe(true);
+  });
 });
 
 describe("saveQuiz anchoring (spec 068)", () => {

@@ -9,6 +9,8 @@ import { Skeleton } from "../ui/Skeleton";
 interface QuizzesSectionProps {
   loading: boolean;
   subjectsLoading: boolean;
+  /** #574: the quizzes or subject-gate read failed. */
+  isError?: boolean;
   displayQuizzes: Quiz[];
   tHome: (key: string) => string;
   onNavigate: (page: string, id?: string) => void;
@@ -67,6 +69,7 @@ function getQuizMeta(quiz: Quiz): QuizMeta {
 export function QuizzesSection({
   loading,
   subjectsLoading,
+  isError = false,
   displayQuizzes,
   tHome,
   onNavigate,
@@ -117,6 +120,13 @@ export function QuizzesSection({
               </div>
             </div>
           ))}
+        </div>
+      ) : isError ? (
+        <div
+          role="alert"
+          className="modern-card p-12 text-center text-sm font-bold text-rose-700 dark:text-rose-300 bg-rose-50/50 dark:bg-rose-900/10 border-rose-200 dark:border-rose-900/40"
+        >
+          {tHome("loadError")}
         </div>
       ) : displayQuizzes.length === 0 ? (
         <div className="modern-card p-12 text-center flex flex-col items-center">

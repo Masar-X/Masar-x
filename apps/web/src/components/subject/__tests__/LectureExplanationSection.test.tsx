@@ -10,6 +10,7 @@ import { LectureExplanationSection } from "../lecture-detail/LectureExplanationS
 
 const baseProps = {
   explanationItems: [],
+  isError: false,
   completedContent: new Set<string>(),
   locale: "en",
   user: null,
@@ -23,6 +24,7 @@ const baseProps = {
   fileLabel: "File",
   noContentLabel: "No explanation content available for this lecture yet.",
   loadingLabel: "Loading explanation content...",
+  errorLabel: "Could not load this lecture's content. Try again in a moment.",
   viewContentLabel: "View Content",
   contentTypeVideoLabel: "Video",
   contentTypeSummaryLabel: "Summary",
@@ -38,6 +40,22 @@ describe("LectureExplanationSection", () => {
     render(<LectureExplanationSection {...baseProps} isLoading />);
     expect(screen.getByRole("status")).toHaveTextContent(
       "Loading explanation content...",
+    );
+    expect(
+      screen.queryByText("No explanation content available for this lecture yet."),
+    ).not.toBeInTheDocument();
+  });
+
+  it("shows the error message instead of the empty copy when the read failed", () => {
+    render(
+      <LectureExplanationSection
+        {...baseProps}
+        isLoading={false}
+        isError
+      />,
+    );
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Could not load this lecture's content. Try again in a moment.",
     );
     expect(
       screen.queryByText("No explanation content available for this lecture yet."),
