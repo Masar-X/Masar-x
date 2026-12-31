@@ -18,8 +18,9 @@ export function LectureDetailView(props: {
   homeworkItems: ContentItem[];
   examItems: ContentItem[];
   contentLoading: boolean;
-  /** #574: the lecture content read failed. */
-  contentError: boolean;
+  /** #574: the lecture content read failed. Optional so callers that do not
+   *  track a failed read (e.g. #576 first-paint fixtures) keep compiling. */
+  contentError?: boolean;
   activeVideoUrl: string | null;
   activeVideoTitle: string | null;
   isTheatreMode: boolean;
@@ -47,7 +48,7 @@ export function LectureDetailView(props: {
     homeworkItems,
     examItems,
     contentLoading,
-    contentError,
+    contentError = false,
     activeVideoUrl,
     activeVideoTitle,
     isTheatreMode,
