@@ -1,10 +1,31 @@
 import createNextIntlPlugin from "next-intl/plugin";
 import bundleAnalyzer from "@next/bundle-analyzer";
+import { existsSync, readdirSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+// Spec 078 (#554): bake the latest supabase/migrations filename into the web
+// build so /api/health/db can compare expected vs applied migrations in Vercel
+// serverless functions and Electron standalone builds where supabase/ is absent.
+function readExpectedLatestMigration() {
+  const migrationsDir = path.resolve(__dirname, "..", "..", "supabase", "migrations");
+  if (!existsSync(migrationsDir)) return null;
+  let latest = null;
+  for (const file of readdirSync(migrationsDir)) {
+    const match = /^(\d{14})_(.+)\.sql$/.exec(file);
+    if (!match) continue;
+    const [, version, name] = match;
+    if (!latest || version > latest.version || (version === latest.version && file > latest.file)) {
+      latest = { version, name, file };
+    }
+  }
+  return latest;
+}
+
+const expectedLatestMigration = readExpectedLatestMigration();
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
@@ -53,6 +74,13 @@ if (isProductionBuild) {
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  env: expectedLatestMigration
+    ? {
+        MASARX_EXPECTED_MIGRATION_VERSION: expectedLatestMigration.version,
+        MASARX_EXPECTED_MIGRATION_NAME: expectedLatestMigration.name,
+        MASARX_EXPECTED_MIGRATION_FILE: expectedLatestMigration.file,
+      }
+    : {},
   transpilePackages: ["next-intl", "masarx-shared"],
   serverExternalPackages: ["pg"],
   // T020.2: switch the web app to Next.js standalone output so the
