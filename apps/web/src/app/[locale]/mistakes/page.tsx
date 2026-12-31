@@ -21,7 +21,7 @@ import { AddMistakeModal } from "@/components/mistakes/AddMistakeModal";
 import { MistakeCard } from "@/components/mistakes/MistakeCard";
 import { MistakeExplainPanel } from "@/components/mistakes/MistakeExplainPanel";
 import { MistakeQuizModal } from "@/components/mistakes/MistakeQuizModal";
-import type { MistakeStatus, StudentMistake } from "@/lib/mistakes";
+import type { MistakeStatus, StudentMistake } from "@/lib/supabase/mistakes";
 
 type StatusFilter = "all" | MistakeStatus;
 
