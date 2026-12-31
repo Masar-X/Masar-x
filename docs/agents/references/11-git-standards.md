@@ -29,7 +29,7 @@ All commit messages must follow the standard format:
 ## PR Cleanliness & Diff Guardrails
 
 - **Minimal Diffs:** Never pollute PRs with unrelated workspace files, unnecessary lockfile recreations, or mass formatting changes. Keep changes scoped strictly to the problem.
-- **Branch Synchronization:** Before creating a PR or pushing changes, always fetch and rebase against the latest `upstream/main` (or default target branch) to avoid divergent histories and bloated diff counts.
+- **Branch Synchronization:** Rebase against the latest `origin/main` only before a branch's first push. Once a branch is pushed, update it with a merge commit from `origin/main`; never rebase or force-push pushed history without the owner's explicit confirmation (I16).
 - **Verification:** Ensure that you can trace and explain every modified line. Avoid unreviewed bulk changes.
 - **Visual Evidence & Desktop Rebuild (I17):** Any PR changing web UI, layout, or styling must verify touched flows with Playwright E2E and include real Before/After screenshots (committed in `docs/media/`, ≤500 KB each, per [14-docs-media.md](./14-docs-media.md)) embedded in the PR description. Desktop-affecting PRs must also verify with the `window.masarxDesktop` Playwright stub and state local desktop rebuild/reinstall status (or confirm with the owner before overwriting their installed desktop app).
 
@@ -61,8 +61,9 @@ the same branch out twice — that is the real cross-session lock, so the
 4. **Re-assert the branch at commit time** — inside the same command as the
    add/commit — and **stage explicit paths only** (never `git add .`,
    `git commit -a`, `git checkout -- .`). Verify with `git show HEAD --stat`.
-5. **Branch synchronization** (unchanged): fetch and rebase against the
-   latest target branch before pushing. Everything — including
+5. **Branch synchronization:** rebase against the latest target branch only
+   before the first push; after that, merge `origin/main` into the branch.
+   Everything — including
    owner-directed maintenance/docs — goes through the PR flow
    (**`main` is protected; direct pushes are rejected**).
 6. **After merge, self-clean:** `git worktree remove <path> &&
@@ -141,5 +142,49 @@ clone, the agent set the identity explicitly (`fotedev` / `fotedev@users.noreply
 matching this repo's dominant convention) instead of inheriting the machine global config.
 Not a command-time override (I15's letter), but an undisclosed choice of identity source —
 any deliberate identity selection must be stated in the report.
+
+
+## Merge, Preview, and Production Policy (owner decision, 2026-12-31)
+
+Two Vercel projects (`masar-x-next` and `masnu-x`) build the same
+`apps/web` from this repository on a free Hobby plan, so every enabled
+branch push creates two preview deployments and every automatic production
+merge creates two production deployments. Deployments are a scarce budget:
+local commits are free, pushes are not.
+
+- **Preview is opt-in by branch name.** `apps/web/vercel.json` sets
+  `git.deploymentEnabled` to an allowlist: everything is off except `ui/*`
+  (UI/UX changes that need visual review) and `preview/*` (changes that
+  need a hosted runtime, such as CSP/proxy headers, auth redirects, tenant
+  branding or environment, or PWA/service-worker behaviour). `fix/*`,
+  `feat/*`, `docs/*`, `tests/*`, `chore/*`, and `dependabot/*` branches get
+  no preview; CI already runs the production build, e2e, and visual
+  evidence. Push a `ui/*` or `preview/*` branch once per review round.
+- **Production is manual and batched.** `main` is not in the allowlist, so
+  merging does not deploy. Merges are batched, then production is deployed
+  once per tenant: `masar-x-next` first as the canary with a smoke check,
+  then `masnu-x`. The previous production deployment is the rollback
+  target and must not be burned by repeated deploys.
+- **Manual merge queue.** Strict required status checks make every open PR
+  stale after each merge. Do not update all PRs: the owner orders them,
+  only the next PR is updated and re-checked, then merged. A large PR that
+  may need repeated updates goes last or merges in a quiet window; split it
+  first where possible.
+- **Merge method.** Squash and merge is the default for small and medium
+  PRs: one commit per PR on `main`, author preserved, clean bisect and
+  revert. Rebase and merge is the exception for clean, independent commits
+  worth preserving; it keeps history linear and creates no merge commit.
+  Merge commits are not used: `required_linear_history` is enabled, and
+  the admin bypass must not be used to create one.
+- **Bypass is emergency-only.** The admin bypass exists for a critical
+  security fix or a CI outage with a known cause. Every use is recorded
+  with the reason, the checks skipped, and the follow-up. Never bypass for
+  quota, convenience, or unexplained red CI.
+- **Review routing.** There is no CODEOWNERS file and one maintainer: the
+  builder is never the reviewer, database, security, workflow, and tenant
+  changes need a specialist cross-review, and merging stays with the owner.
+  Every PR states its tenant impact (Masar X, MASNU-X, or both); a merged
+  migration is not an applied migration, so database PRs state application
+  status per tenant.
 
 **Back to:** [references index](./README.md)

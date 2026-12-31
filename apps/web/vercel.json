@@ -52,11 +52,9 @@
     ],
     "git": {
         "deploymentEnabled": {
-            "docs/*": false,
-            "docs-*": false,
-            "test/*": false,
-            "tests/*": false,
-            "chore/*": false
+            "*": false,
+            "ui/*": true,
+            "preview/*": true
         }
     }
 }

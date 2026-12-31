@@ -10,6 +10,7 @@ Thanks for contributing. This document covers the workflows specific to this mon
 - [Adding a new shared package](#adding-a-new-shared-package)
 - [Adding a new user story](#adding-a-new-user-story)
 - [Before you open a PR](#before-you-open-a-pr)
+- [Branch names, previews, and merging](#branch-names-previews-and-merging)
 - [CI gates](#ci-gates)
 - [Credit & recognition](#credit--recognition)
 - [Licensing](#licensing)
@@ -94,6 +95,30 @@ Open your PR against `main` using the [PR template](./.github/PULL_REQUEST_TEMPL
 - New env vars are documented in `.env.example` (with scope comments) — never committed as real values.
 - Any change touching `packages/shared/` states whether it alters a cross-platform contract.
 - Spec-affecting changes update the relevant files under `specs/`.
+
+## Branch names, previews, and merging
+
+Two Vercel projects build the same web app from this repository, so a
+preview deployment is created per project, not per pull request. Preview
+deployments are therefore opt-in by branch name:
+
+- `ui/<topic>` — UI/UX changes that need visual review on a hosted preview.
+- `preview/<topic>` — changes that need a hosted runtime to verify, such as
+  CSP or proxy headers, auth redirects, tenant branding or environment, or
+  PWA behaviour.
+- Every other branch (`fix/*`, `feat/*`, `docs/*`, `tests/*`, `chore/*`,
+  dependency updates) gets no preview. CI runs the production build, the
+  test suites, e2e, and visual evidence on every pull request.
+
+Production deployment is manual and batched: merging to `main` does not
+deploy by itself. Maintainers batch merges and deploy once per tenant,
+Masar X first, then MASNU-X.
+
+Update a branch by rebasing onto `main` only before its first push. Once a
+branch is pushed, merge `main` into it instead of rebasing, so pushed
+history is never rewritten. Pull requests are squash-merged by default;
+rebase-and-merge is reserved for clean, independent commits worth
+preserving. History on `main` stays linear.
 
 ## CI gates
 
