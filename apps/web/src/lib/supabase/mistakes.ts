@@ -1,4 +1,4 @@
-import { supabase } from "./supabase";
+import { supabase } from "../supabase";
 
 /**
  * Student mistakes bank ("أخطائي"). Rows come from two sources:
@@ -7,6 +7,9 @@ import { supabase } from "./supabase";
  *               inside the definer function; the answer key never reaches
  *               the client — spec 040 column grants stay intact).
  *  - 'manual' — student-entered mistakes for offline study.
+ *
+ * Lives under `src/lib/supabase/` because the browser-client import ratchet
+ * (docs/ARCHITECTURE.md) keeps client creation inside the data layer.
  */
 
 export type MistakeSource = "manual" | "quiz";

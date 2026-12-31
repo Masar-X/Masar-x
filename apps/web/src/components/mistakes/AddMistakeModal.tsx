@@ -4,7 +4,7 @@ import { type FormEvent, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { CircleAlert, X } from "lucide-react";
 
-import type { NewManualMistake } from "@/lib/mistakes";
+import type { NewManualMistake } from "@/lib/supabase/mistakes";
 
 interface AddMistakeModalProps {
   isOpen: boolean;
