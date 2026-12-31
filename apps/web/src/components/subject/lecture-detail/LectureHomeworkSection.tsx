@@ -37,7 +37,7 @@ export function LectureHomeworkSection(props: {
       </div>
       <motion.div
         className="grid grid-cols-1 sm:grid-cols-2 gap-6"
-        initial="hidden"
+        initial={false}
         animate="show"
         variants={{
           hidden: { opacity: 0 },
