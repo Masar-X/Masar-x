@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 
 // src/proxy.ts is the edge proxy (Next 16's middleware). The default export
 // orchestrates updateSession + intlMiddleware; the spec 040 export seams
@@ -20,6 +20,7 @@ import {
   generateNonce,
   getCspHeader,
   isRedirectResponse,
+  withoutAcceptLanguage,
 } from '../proxy';
 // isLocalHost moved to lib/desktop-host (spec 041 R18) — tests follow it.
 import { isLocalHost } from '../lib/desktop-host';
@@ -257,5 +258,49 @@ describe('config.matcher — static-file exclusions', () => {
     '/en/news/some-slug.mp4-lookalike',
   ])('%s → matched (still routed through the proxy)', (path) => {
     expect(matcher.test(path)).toBe(true);
+  });
+});
+
+describe('withoutAcceptLanguage — Arabic-first default locale (#543)', () => {
+  it('returns the same request instance when Accept-Language is absent', () => {
+    const req = new NextRequest('https://masarx.vercel.app/');
+    expect(withoutAcceptLanguage(req)).toBe(req);
+  });
+
+  it('strips Accept-Language without mutating the original request', () => {
+    const req = new NextRequest('https://masarx.vercel.app/?ref=test', {
+      headers: {
+        'accept-language': 'en-US,en;q=0.9',
+        cookie: 'NEXT_LOCALE=en; other=1',
+        host: 'masarx.vercel.app',
+      },
+    });
+
+    const stripped = withoutAcceptLanguage(req);
+
+    expect(stripped).not.toBe(req);
+    expect(stripped.headers.has('accept-language')).toBe(false);
+    // Original request keeps its header untouched.
+    expect(req.headers.get('accept-language')).toBe('en-US,en;q=0.9');
+    // URL, query string, method, cookies, and other headers are preserved so
+    // explicit NEXT_LOCALE choices and deep links keep working.
+    expect(stripped.url).toBe('https://masarx.vercel.app/?ref=test');
+    expect(stripped.method).toBe('GET');
+    expect(stripped.cookies.get('NEXT_LOCALE')?.value).toBe('en');
+    expect(stripped.cookies.get('other')?.value).toBe('1');
+    expect(stripped.headers.get('host')).toBe('masarx.vercel.app');
+  });
+
+  it('preserves non-GET methods when stripping Accept-Language', () => {
+    const req = new NextRequest('https://masarx.vercel.app/ar/login', {
+      method: 'POST',
+      headers: {
+        'Accept-Language': 'en-GB,en;q=0.8',
+      },
+    });
+
+    const stripped = withoutAcceptLanguage(req);
+    expect(stripped.method).toBe('POST');
+    expect(stripped.headers.has('accept-language')).toBe(false);
   });
 });

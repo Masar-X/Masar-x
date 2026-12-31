@@ -12,19 +12,18 @@ async function getDetectedLocale(): Promise<Locale> {
   const requestLocale = headersList.get("x-next-intl-locale");
   const cookieStore = await cookies();
   const cookieLocale = cookieStore.get("NEXT_LOCALE")?.value;
-  const acceptLanguage = headersList.get("accept-language")?.toLowerCase() || "";
 
   if (requestLocale === "en" || requestLocale === "ar") return requestLocale as Locale;
   if (cookieLocale === "en" || cookieLocale === "ar") return cookieLocale as Locale;
-  
+
   try {
     const intlLocale = await getLocale();
     if (intlLocale === "en" || intlLocale === "ar") return intlLocale as Locale;
   } catch {
-    // Fallback to headers
+    // Fallback to default locale
   }
 
-  return acceptLanguage.includes("en") ? "en" : "ar";
+  return "ar";
 }
 
 export async function generateMetadata() {

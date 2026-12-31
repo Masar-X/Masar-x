@@ -362,6 +362,24 @@ describe("SubjectPage", () => {
     expect(progressCalls("insert")).toHaveLength(0);
   });
 
+  it("renders the deep-linked lecture on the very first render from the server payload", async () => {
+    states.params = { locale: "en", subject: "calculus-1", lectureId: "lec-2" };
+    render(
+      <SubjectPage
+        initialSubject={SUBJECT_ROW}
+        initialLectures={LECTURE_ROWS}
+        initialProgress={[]}
+        initialLectureKey="lec-2"
+      />,
+    );
+    expect(screen.getByText("lecture-detail")).toBeInTheDocument();
+    expect(screen.queryByText("subject-dashboard")).toBeNull();
+    expect((states.detailProps.current as DetailProps).selectedLecture.key).toBe("lec-2");
+    await waitFor(() =>
+      expect(chain.calls.some((c) => c.table === "quizzes")).toBe(true),
+    );
+  });
+
   it("the desktop runtime renders the study workspace with the lecture list", async () => {
     seedSubjectData();
     states.isDesktop = true;
