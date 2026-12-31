@@ -53,6 +53,7 @@ import arHeader from "../messages/ar/header.json";
 import arHome from "../messages/ar/home.json";
 import arLectureSelect from "../messages/ar/lectureSelect.json";
 import arMetadata from "../messages/ar/metadata.json";
+import arMistakes from "../messages/ar/mistakes.json";
 import arMobileNav from "../messages/ar/mobileNav.json";
 import arNav from "../messages/ar/nav.json";
 import arNews from "../messages/ar/news.json";
@@ -107,6 +108,7 @@ import enHeader from "../messages/en/header.json";
 import enHome from "../messages/en/home.json";
 import enLectureSelect from "../messages/en/lectureSelect.json";
 import enMetadata from "../messages/en/metadata.json";
+import enMistakes from "../messages/en/mistakes.json";
 import enMobileNav from "../messages/en/mobileNav.json";
 import enNav from "../messages/en/nav.json";
 import enNews from "../messages/en/news.json";
@@ -165,6 +167,7 @@ const arMessages = {
   home: arHome,
   lectureSelect: arLectureSelect,
   metadata: arMetadata,
+  mistakes: arMistakes,
   mobileNav: arMobileNav,
   nav: arNav,
   news: arNews,
@@ -233,6 +236,7 @@ const enMessages: Record<I18nNamespace, unknown> = {
   home: enHome,
   lectureSelect: enLectureSelect,
   metadata: enMetadata,
+  mistakes: enMistakes,
   mobileNav: enMobileNav,
   nav: enNav,
   news: enNews,

@@ -33,7 +33,6 @@ export function useQuizzesFilters(args: {
   subjectsLoading: boolean;
   academicLevels: { name?: string | null }[];
   getDepartmentsForLevelName: (levelName: string) => { name: string }[];
-  user: unknown;
 }) {
   const {
     quizzes,
@@ -41,7 +40,6 @@ export function useQuizzesFilters(args: {
     subjectsLoading,
     academicLevels,
     getDepartmentsForLevelName,
-    user,
   } = args;
 
   const [filters, setFilters] = useState<FiltersState>({
@@ -179,21 +177,15 @@ export function useQuizzesFilters(args: {
 
   const filteredQuizzes = useMemo(() => {
     const s = filters.search.trim().toLowerCase();
-    const allowedSubjects = user
-      ? null
-      : new Set(
-          allSubjects.map((sub) => (sub.name || "").trim()).filter(Boolean),
-        );
 
+    // #541: no subject allowlist here. The old guest-only guard dropped every
+    // quiz whose subject text fell outside the viewer's level/semester-
+    // scoped subjects list, so /quizzes showed "Total exams 0" to guests
+    // while lecture pages counted the same exams. RLS already limits anon
+    // reads to approved quizzes, and quiz-play plays them in guest mode —
+    // the list must match those surfaces.
     return quizzesWithMeta
       .filter(({ quiz, meta }: QuizWithMeta) => {
-        if (
-          allowedSubjects &&
-          meta.subject &&
-          !allowedSubjects.has(meta.subject.trim())
-        )
-          return false;
-
         if (filters.subject && meta.subject !== filters.subject) return false;
         if (filters.department && meta.department !== filters.department)
           return false;
@@ -210,14 +202,12 @@ export function useQuizzesFilters(args: {
       })
       .map(({ quiz }: QuizWithMeta) => quiz);
   }, [
-    allSubjects,
     filters.department,
     filters.search,
     filters.semester,
     filters.subject,
     filters.year,
     quizzesWithMeta,
-    user,
   ]);
 
   return {

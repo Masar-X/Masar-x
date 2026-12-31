@@ -68,12 +68,24 @@ interface SubjectPageClientProps {
   initialSubject?: SubjectRow | null;
   initialLectures?: SubjectLecture[];
   initialProgress?: string[];
+  /** #544: the lecture route renders the detail view on the first paint. */
+  initialLectureKey?: string | null;
+}
+
+function lectureIndexItemFrom(lecture: SubjectLecture): LectureIndexItem {
+  return {
+    key: lecture.lecture_key,
+    label: lecture.lecture_label,
+    order: lecture.order_index,
+    counts: { summaries: 0, videos: 0, files: 0, exams: 0 },
+  };
 }
 
 export default function SubjectPageClient({
   initialSubject = null,
   initialLectures = [],
   initialProgress = [],
+  initialLectureKey = null,
 }: SubjectPageClientProps) {
   const params = useParams();
   const rawSubjectName = (params?.subject as string) || "";
@@ -100,13 +112,28 @@ export default function SubjectPageClient({
   );
 
   const [loading, setLoading] = useState(!initialSubject);
-  const [selectedLecture, setSelectedLecture] =
-    useState<LectureIndexItem | null>(null);
+  // #544: deep-linked lecture routes (server render passes initialLectureKey)
+  // mount directly on LectureDetailView instead of flashing the dashboard
+  // while a post-hydration effect resolves the param.
+  const initialLecture = initialLectureKey
+    ? initialLectures.find((l) => l.lecture_key === initialLectureKey) ?? null
+    : null;
+  const [selectedLecture, setSelectedLecture] = useState<LectureIndexItem | null>(
+    () => (initialLecture ? lectureIndexItemFrom(initialLecture) : null),
+  );
   const [selectedLectureForContent, setSelectedLectureForContent] = useState<{
     id: string;
     lecture_key: string;
     lecture_label?: string | null;
-  } | null>(null);
+  } | null>(() =>
+    initialLecture
+      ? {
+          id: initialLecture.id,
+          lecture_key: initialLecture.lecture_key,
+          lecture_label: initialLecture.lecture_label,
+        }
+      : null,
+  );
   const [subjectLectures, setSubjectLectures] =
     useState<SubjectLecture[]>(initialLectures);
   // Spec 068 (#437): the resolved subject row's uuid — the quizzes fetch
