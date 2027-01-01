@@ -19,6 +19,7 @@
 | `CLOUDINARY_API_KEY`/`_API_SECRET`/`_URL` | server-only | ✅ | Server-side Cloudinary creds present |
 | `VERCEL_MCP_BYPASS_SECRET` | server-only | ❌ absent | `/api/mcp` fail-closed in prod (by design, `9953135`) — MCP endpoint simply not usable in prod; owner to decide whether to provision |
 | `AI_GATEWAY_API_KEY` | flag-equivalent | ❌ absent | This is the actual `ai_chat_disabled` gate (`api/ai/chat/route.ts:61`): absent key → 503 → client falls back to **Puter.js** (the zane client-side path). Consistent with the Puter-first architecture — **owner to confirm intent** |
+| `SENTRY_DSN` / `NEXT_PUBLIC_SENTRY_DSN` | optional | ❌ absent (2026-09-17 sweep; G7.1) | #594: browser bundles only inline `NEXT_PUBLIC_*`, so client forwarding reads `NEXT_PUBLIC_SENTRY_DSN` (server prefers `SENTRY_DSN`; same DSN value, a write-only ingestion key public by design). Owner step: set both in Vercel Production (+ Preview if wanted) to enable error/warn forwarding |
 
 Also checked: no AI provider keys / service-role key exposed in any `NEXT_PUBLIC_*` var (I1) ✅. Legacy duplicates `PUBLIC_SUPABASE_URL`/`PUBLIC_SUPABASE_ANON_KEY` (no `NEXT_PUBLIC_` prefix) exist — inert, cleanup optional.
 

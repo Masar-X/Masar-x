@@ -49,7 +49,8 @@ cp .env.example .env.local
 | `NEXT_PUBLIC_GA_ID` | No | client | Google Analytics ID |
 | `NEXT_PUBLIC_FACULTY` | No | client | Faculty white-label preset (`masnu-x`, `bis`) |
 | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | No | server only | Durable rate limiting (flows fail open when unset) |
-| `SENTRY_DSN` | No | server only | Error monitoring (blank = disabled) |
+| `SENTRY_DSN` | No | server only | Error monitoring (blank = disabled; server prefers this and falls back to `NEXT_PUBLIC_SENTRY_DSN`) |
+| `NEXT_PUBLIC_SENTRY_DSN` | No | client | Error monitoring in the browser (#594; same DSN value — a Sentry DSN is a write-only ingestion key, public by design) |
 | `VERCEL_MCP_BYPASS_SECRET` | No | server only | Auth secret for `/api/mcp` |
 | `ANALYZE` | No | build | Enable the Next.js bundle analyzer |
 

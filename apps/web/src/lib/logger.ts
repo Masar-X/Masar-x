@@ -150,9 +150,17 @@ const parseSentryDsn = (dsn: string): SentryDsnConfig | null => {
 
 const getSentryDsn = (): SentryDsnConfig | null => {
   if (parsedSentryDsn === undefined) {
-    const raw = process.env.SENTRY_DSN;
-    parsedSentryDsn = raw ? parseSentryDsn(raw) : null;
-    if (raw && parsedSentryDsn === null) {
+    // #594: the browser bundle only inlines NEXT_PUBLIC_* vars, so the
+    // server-only SENTRY_DSN is always undefined in client components and
+    // client error/warn forwarding could never fire. A Sentry DSN is a
+    // write-only ingestion key (public by design), so NEXT_PUBLIC_SENTRY_DSN
+    // is the supported client-side read: the server prefers SENTRY_DSN and
+    // falls back to the public var when SENTRY_DSN is unset or unparseable.
+    const serverRaw = process.env.SENTRY_DSN;
+    const serverDsn = serverRaw ? parseSentryDsn(serverRaw) : null;
+    const publicRaw = process.env.NEXT_PUBLIC_SENTRY_DSN;
+    parsedSentryDsn = serverDsn ?? (publicRaw ? parseSentryDsn(publicRaw) : null);
+    if (serverRaw && serverDsn === null && parsedSentryDsn === null) {
       console.warn(
         "[MONITOR] SENTRY_DSN is set but could not be parsed - error forwarding disabled",
       );
@@ -230,7 +238,7 @@ const sendToMonitoring = (
         JSON.stringify({
           level: "warn",
           message: "error forwarding unconfigured",
-          hint: "Set SENTRY_DSN to forward error/warn events to Sentry",
+          hint: "Set SENTRY_DSN (server) or NEXT_PUBLIC_SENTRY_DSN (client) to forward error/warn events to Sentry",
           timestamp: new Date().toISOString(),
         }),
       );
