@@ -20,6 +20,7 @@ import {
   generateNonce,
   getCspHeader,
   isRedirectResponse,
+  mergeMiddlewareRequestHeaders,
   withoutAcceptLanguage,
 } from '../proxy';
 // isLocalHost moved to lib/desktop-host (spec 041 R18) — tests follow it.
@@ -224,6 +225,44 @@ describe('appendSetCookies — chunked Supabase cookie merge', () => {
     const target = new Headers();
     appendSetCookies(target, new Headers());
     expect(target.getSetCookie()).toHaveLength(0);
+  });
+});
+
+describe('mergeMiddlewareRequestHeaders — keep next-intl locale override', () => {
+  it('copies x-middleware-request-* values onto the forwarded headers', () => {
+    const target = new Headers();
+    target.set('x-nonce', 'abc');
+    const source = new Headers();
+    source.set('x-middleware-override-headers', 'x-next-intl-locale');
+    source.set('x-middleware-request-x-next-intl-locale', 'en');
+    source.set('x-middleware-next', '1');
+
+    mergeMiddlewareRequestHeaders(target, source);
+
+    expect(target.get('x-next-intl-locale')).toBe('en');
+    // The CSP/nonce headers stay intact, and none of the transport headers
+    // leak into the forwarded request.
+    expect(target.get('x-nonce')).toBe('abc');
+    expect([...target.keys()].some((key) => key.startsWith('x-middleware-'))).toBe(false);
+  });
+
+  it('matches the x-middleware-request- prefix case-insensitively', () => {
+    const target = new Headers();
+    const source = new Headers();
+    source.set('X-Middleware-Request-X-Next-Intl-Locale', 'ar');
+
+    mergeMiddlewareRequestHeaders(target, source);
+
+    expect(target.get('x-next-intl-locale')).toBe('ar');
+  });
+
+  it('is a no-op when the source carries no request overrides', () => {
+    const target = new Headers({ 'x-nonce': 'abc' });
+    const source = new Headers({ 'x-middleware-next': '1' });
+
+    mergeMiddlewareRequestHeaders(target, source);
+
+    expect([...target.entries()]).toEqual([['x-nonce', 'abc']]);
   });
 });
 
