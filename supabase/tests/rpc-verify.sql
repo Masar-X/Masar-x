@@ -14,6 +14,10 @@
 --                invalid/expired/inactive rejection, duplicate rejection,
 --                membership upsert (revoke reset), redemption ledger,
 --                used_count + auto-deactivation at exhaustion, audit row
+--   Section 5  sync_quiz_mistakes()               — #579 soft-delete tombstone:
+--                materializes wrong answers from finished attempts, idempotent
+--                re-sync, and soft-deleted rows (deleted_at IS NOT NULL) are
+--                not re-inserted on subsequent sync calls
 --
 -- WHERE IT RUNS
 --   Any PostgreSQL 17 built per supabase/migrations/README.md (vanilla PG +
@@ -405,11 +409,90 @@ END $$;
 ROLLBACK;
 
 -- ----------------------------------------------------------------------------
+-- Section 5: sync_quiz_mistakes() + soft-delete tombstone (#579)
+-- ----------------------------------------------------------------------------
+DO $$ BEGIN RAISE NOTICE 'Section 5: sync_quiz_mistakes + soft-delete'; END $$;
+BEGIN;
+DO $sc5$
+DECLARE
+  inserted_count int;
+  active_count   int;
+  deleted_ts     timestamptz;
+BEGIN
+  PERFORM set_config('request.jwt.claims', '', false);
+
+  -- unauthenticated caller refused
+  PERFORM rpc_verify.assert_raises(
+    $q$SELECT public.sync_quiz_mistakes()$q$,
+    'sync_quiz_mistakes refuses unauthenticated caller');
+
+  PERFORM set_config('request.jwt.claims',
+    '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}', false);
+
+  INSERT INTO auth.users (id, email, role) VALUES
+    ('11111111-1111-1111-1111-111111111111', 'owner@rpc-verify.local', 'authenticated');
+
+  INSERT INTO public.quizzes (id, title, subject, status) VALUES
+    ('33333333-3333-3333-3333-333333333333', 'Mistake Sync Quiz', 'Math', 'approved');
+
+  INSERT INTO public.quiz_questions (id, quiz_id, question, options, correct_answer, order_index) VALUES
+    ('22222222-2222-2222-2222-222222222222', '33333333-3333-3333-3333-333333333333', 'Q1', '["a","b","c","d"]', 1, 0),
+    ('44444444-4444-4444-4444-444444444444', '33333333-3333-3333-3333-333333333333', 'Q2', '["a","b","c","d"]', 2, 1);
+
+  INSERT INTO public.quiz_attempts (id, quiz_id, user_id, score, total_questions, started_at)
+  VALUES ('55555555-5555-5555-5555-555555555555', '33333333-3333-3333-3333-333333333333',
+          '11111111-1111-1111-1111-111111111111', 0, 0, now() - interval '30 seconds');
+
+  INSERT INTO public.quiz_answers (attempt_id, question_id, selected_option) VALUES
+    ('55555555-5555-5555-5555-555555555555', '22222222-2222-2222-2222-222222222222', 1), -- correct
+    ('55555555-5555-5555-5555-555555555555', '44444444-4444-4444-4444-444444444444', 0); -- wrong
+
+  PERFORM public.finish_quiz_attempt('55555555-5555-5555-5555-555555555555');
+
+  -- First sync materializes only the wrong answer
+  SELECT public.sync_quiz_mistakes() INTO inserted_count;
+  PERFORM rpc_verify.assert_true(inserted_count = 1, 'initial sync materializes 1 wrong answer');
+
+  SELECT count(*) INTO active_count
+  FROM public.student_mistakes
+  WHERE user_id = '11111111-1111-1111-1111-111111111111'
+    AND deleted_at IS NULL;
+  PERFORM rpc_verify.assert_true(active_count = 1, '1 active mistake row exists after sync');
+
+  -- Second sync is idempotent
+  SELECT public.sync_quiz_mistakes() INTO inserted_count;
+  PERFORM rpc_verify.assert_true(inserted_count = 0, 'repeat sync inserts 0 duplicates');
+
+  -- Soft-delete the quiz-sourced mistake and re-sync: row must stay absent
+  UPDATE public.student_mistakes
+     SET deleted_at = now()
+   WHERE user_id = '11111111-1111-1111-1111-111111111111'
+     AND question_id = '44444444-4444-4444-4444-444444444444';
+
+  SELECT public.sync_quiz_mistakes() INTO inserted_count;
+  PERFORM rpc_verify.assert_true(inserted_count = 0, 're-sync after soft-delete inserts 0 rows');
+
+  SELECT count(*) INTO active_count
+  FROM public.student_mistakes
+  WHERE user_id = '11111111-1111-1111-1111-111111111111'
+    AND deleted_at IS NULL;
+  PERFORM rpc_verify.assert_true(active_count = 0, 'soft-deleted quiz mistake stays absent after re-sync');
+
+  SELECT deleted_at INTO deleted_ts
+  FROM public.student_mistakes
+  WHERE user_id = '11111111-1111-1111-1111-111111111111'
+    AND question_id = '44444444-4444-4444-4444-444444444444';
+  PERFORM rpc_verify.assert_true(deleted_ts IS NOT NULL, 'soft-delete tombstone timestamp preserved');
+END
+$sc5$;
+ROLLBACK;
+
+-- ----------------------------------------------------------------------------
 -- Cleanup helpers + summary
 -- ----------------------------------------------------------------------------
 DROP SCHEMA rpc_verify CASCADE;
 
 DO $$
 BEGIN
-  RAISE NOTICE 'rpc-verify: ALL SECTIONS PASSED (norm_subject_name, check_rate_limit, finish_quiz_attempt + guard, trw_redeem_access_code)';
+  RAISE NOTICE 'rpc-verify: ALL SECTIONS PASSED (norm_subject_name, check_rate_limit, finish_quiz_attempt + guard, trw_redeem_access_code, sync_quiz_mistakes)';
 END $$;

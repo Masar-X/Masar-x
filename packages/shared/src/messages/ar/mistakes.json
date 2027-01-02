@@ -56,7 +56,8 @@
     "resultsMastered": "اتحوّلت لإتقان",
     "backToBank": "رجوع لبنك الأخطاء",
     "emptyPool": "مفيش أخطاء محتاجة مراجعة دلوقتي",
-    "masteredToast": "أحسنت! «{question}» اتحوّلت لإتقان"
+    "masteredToast": "أحسنت! «{question}» اتحوّلت لإتقان",
+    "saveError": "فشل حفظ إجابتك — حاول تاني."
   },
   "explain": {
     "title": "شرح ZANE",

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import {
@@ -73,9 +73,11 @@ export function MistakeQuizModal({
   const [wrongCount, setWrongCount] = useState(0);
   const [masteredCount, setMasteredCount] = useState(0);
   const [recording, setRecording] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [explainTarget, setExplainTarget] = useState<StudentMistake | null>(
     null,
   );
+  const sessionIdRef = useRef(0);
 
   const subjects = useMemo(
     () =>
@@ -98,8 +100,10 @@ export function MistakeQuizModal({
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [isOpen, onClose, explainTarget]);
 
-  // Reset to a fresh setup every time the modal opens.
+  // Reset to a fresh setup every time the modal opens, and invalidate any
+  // in-flight write whenever the modal opens or closes.
   useEffect(() => {
+    sessionIdRef.current += 1;
     if (!isOpen) return;
     setStep("setup");
     setSubject(defaultSubject ?? "all");
@@ -112,6 +116,8 @@ export function MistakeQuizModal({
     setCorrectCount(0);
     setWrongCount(0);
     setMasteredCount(0);
+    setRecording(false);
+    setSaveError(null);
     setExplainTarget(null);
   }, [isOpen, defaultSubject]);
 
@@ -137,6 +143,7 @@ export function MistakeQuizModal({
       count === "all" ? scoped.length : count,
     );
     if (session.length === 0) return;
+    sessionIdRef.current += 1;
     setDeck(session);
     setIndex(0);
     setSelected(null);
@@ -145,17 +152,28 @@ export function MistakeQuizModal({
     setCorrectCount(0);
     setWrongCount(0);
     setMasteredCount(0);
+    setRecording(false);
+    setSaveError(null);
     setStep("play");
   };
 
-  const recordAnswer = async (correct: boolean) => {
+  const recordAnswer = async (
+    correct: boolean,
+    onCommitted: () => void,
+  ) => {
     if (!current || recording) return;
+    const activeSession = sessionIdRef.current;
     setRecording(true);
+    setSaveError(null);
     try {
       const { mastered } = await mistakeService.recordReviewResult(
         current.id,
         correct,
       );
+      if (sessionIdRef.current !== activeSession) return;
+      onCommitted();
+      if (correct) setCorrectCount((c) => c + 1);
+      else setWrongCount((c) => c + 1);
       if (mastered) {
         setMasteredCount((c) => c + 1);
         toast.success(
@@ -169,31 +187,32 @@ export function MistakeQuizModal({
       logger.warn("Failed to record review result", {
         error: error instanceof Error ? error.message : String(error),
       });
+      if (sessionIdRef.current !== activeSession) return;
+      const message = t("saveError");
+      setSaveError(message);
+      toast.error(message);
     } finally {
-      setRecording(false);
+      if (sessionIdRef.current === activeSession) {
+        setRecording(false);
+      }
     }
   };
 
   const handleMcqSelect = (option: string) => {
-    if (answered || recording) return;
-    setSelected(option);
+    if (!current || answered || recording) return;
     const correct =
-      current?.correct_answer != null &&
+      current.correct_answer != null &&
       norm(option) === norm(current.correct_answer);
-    if (correct) setCorrectCount((c) => c + 1);
-    else setWrongCount((c) => c + 1);
-    void recordAnswer(correct);
+    void recordAnswer(correct, () => setSelected(option));
   };
 
   const handleSelfCheck = (result: "right" | "wrong") => {
-    if (!revealed || answered || recording) return;
-    setSelfResult(result);
-    if (result === "right") setCorrectCount((c) => c + 1);
-    else setWrongCount((c) => c + 1);
-    void recordAnswer(result === "right");
+    if (!current || !revealed || answered || recording) return;
+    void recordAnswer(result === "right", () => setSelfResult(result));
   };
 
   const goNext = () => {
+    setSaveError(null);
     if (isLast) {
       setStep("done");
     } else {
@@ -341,6 +360,16 @@ export function MistakeQuizModal({
                 </span>
               )}
 
+              {saveError && (
+                <div
+                  role="alert"
+                  className="flex items-center gap-2 rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-900/50 px-3 py-2 text-xs font-semibold text-red-700 dark:text-red-300"
+                >
+                  <CircleAlert className="w-4 h-4 shrink-0" aria-hidden />
+                  <span>{saveError}</span>
+                </div>
+              )}
+
               {/* MCQ */}
               {mcq && (
                 <div className="space-y-2">
@@ -413,15 +442,17 @@ export function MistakeQuizModal({
                         <div className="grid grid-cols-2 gap-2">
                           <button
                             type="button"
+                            disabled={recording}
                             onClick={() => handleSelfCheck("right")}
-                            className="px-4 py-2.5 rounded-xl bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 font-bold text-sm hover:bg-emerald-200 dark:hover:bg-emerald-900/50 transition-colors"
+                            className="px-4 py-2.5 rounded-xl bg-emerald-100 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 font-bold text-sm hover:bg-emerald-200 dark:hover:bg-emerald-900/50 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
                           >
                             {t("gotItRight")}
                           </button>
                           <button
                             type="button"
+                            disabled={recording}
                             onClick={() => handleSelfCheck("wrong")}
-                            className="px-4 py-2.5 rounded-xl bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 font-bold text-sm hover:bg-red-200 dark:hover:bg-red-900/50 transition-colors"
+                            className="px-4 py-2.5 rounded-xl bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-300 font-bold text-sm hover:bg-red-200 dark:hover:bg-red-900/50 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
                           >
                             {t("stillWrong")}
                           </button>
