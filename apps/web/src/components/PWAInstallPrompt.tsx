@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Download, X } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { isMobileUserAgent } from "@/lib/github-releases";
 
 interface BeforeInstallPromptEvent extends Event {
   readonly platforms: ReadonlyArray<string>;
@@ -29,6 +30,14 @@ export function PWAInstallPrompt({
 
   useEffect(() => {
     const handleBeforeInstallPrompt = (e: Event) => {
+      // Issue #569: the install card is the mobile affordance. On desktop the
+      // Windows download strip (DesktopAppBanner) is the only install action,
+      // so the card never shows there — and the event is still swallowed so
+      // no native install banner competes with the strip.
+      if (!isMobileUserAgent(navigator.userAgent)) {
+        e.preventDefault();
+        return;
+      }
       // Don't show on reset-password page or if dismissed
       if (
         window.location.pathname.includes("reset-password") ||

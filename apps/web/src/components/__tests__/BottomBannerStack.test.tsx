@@ -26,6 +26,17 @@ import { BOTTOM_BANNER_STACK_HEIGHT_VAR } from "@/lib/bannerStackHeight";
 const INSTALL_TITLE = "pwa.title";
 const NOTIFICATIONS_TITLE = "notifications.promptTitle";
 
+// Issue #569: the install card is gated to phones. jsdom's own UA is a
+// desktop one, so the suites that exercise the card stub an Android UA.
+const ANDROID_UA =
+  "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36";
+const WINDOWS_UA =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36";
+
+function stubUserAgent(ua: string) {
+  return vi.spyOn(window.navigator, "userAgent", "get").mockReturnValue(ua);
+}
+
 /** jsdom has no ResizeObserver; this one lets a test push a height in. */
 class FakeResizeObserver {
   static instances: FakeResizeObserver[] = [];
@@ -77,9 +88,12 @@ beforeEach(() => {
   localStorage.clear();
   FakeResizeObserver.instances = [];
   vi.stubGlobal("ResizeObserver", FakeResizeObserver);
+  // Issue #569: the install card only exists on phones.
+  stubUserAgent(ANDROID_UA);
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   document.documentElement.style.removeProperty(BOTTOM_BANNER_STACK_HEIGHT_VAR);
 });
@@ -170,5 +184,29 @@ describe("BottomBannerStack (issues #447, #503)", () => {
         BOTTOM_BANNER_STACK_HEIGHT_VAR,
       ),
     ).toBe("");
+  });
+});
+
+describe("install-card platform gating (issue #569)", () => {
+  it("shows the install card on a phone", () => {
+    stubUserAgent(ANDROID_UA);
+    renderStack();
+
+    expect(screen.getByText(INSTALL_TITLE)).toBeDefined();
+  });
+
+  it("suppresses the install card on desktop and swallows the native prompt", () => {
+    stubUserAgent(WINDOWS_UA);
+    render(<BottomBannerStack />);
+
+    const event = new Event("beforeinstallprompt", { cancelable: true });
+    act(() => {
+      window.dispatchEvent(event);
+    });
+
+    expect(event.defaultPrevented).toBe(true);
+    expect(screen.queryByText(INSTALL_TITLE)).toBeNull();
+    // With no install card in the slot, the notifications card owns it.
+    expect(screen.getByText(NOTIFICATIONS_TITLE)).toBeDefined();
   });
 });

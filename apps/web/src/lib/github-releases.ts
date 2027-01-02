@@ -54,6 +54,22 @@ export function detectPlatform(userAgent: string | null | undefined): Platform {
 }
 
 /**
+ * True when the UA looks like a phone or tablet (Android or iOS).
+ *
+ * Issue #569: keeps the two install affordances mutually exclusive — the
+ * PWA install card renders on phones only, the Windows download strip on
+ * desktop only. Reuses the mobile tokens of `detectPlatform` (Android must
+ * be matched before the desktop hints, since Android UAs also contain
+ * "Linux", plus the iOS tokens it routes to "other").
+ */
+export function isMobileUserAgent(
+  userAgent: string | null | undefined,
+): boolean {
+  if (!userAgent) return false;
+  return /Android|iPhone|iPad|iPod/i.test(userAgent);
+}
+
+/**
  * Fetch the latest release from GitHub and return the actual
  * `browser_download_url` for the Windows installer and portable
  * builds.
