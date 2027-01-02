@@ -369,6 +369,49 @@ describe('streaming success path', () => {
   });
 });
 
+describe('mistake_explain mode (mistakes panel)', () => {
+  it('accepts mistake_explain in the request schema', () => {
+    const parsed = chatRequestSchema.safeParse({
+      prompt: 'why was my answer wrong?',
+      mode: 'mistake_explain',
+    });
+    expect(parsed.success).toBe(true);
+    if (parsed.success) expect(parsed.data.mode).toBe('mistake_explain');
+  });
+
+  it('does not 400 on mistake_explain and hands its persona to streamText', async () => {
+    mockAuth(makeUser());
+    allowRateLimit();
+
+    const res = await POST(
+      post({ prompt: 'explain my mistake', mode: 'mistake_explain' }),
+    );
+
+    expect(res.status).toBe(200);
+    expect(streamTextMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        system: expect.stringContaining('using exactly 3 short numbered points'),
+      }),
+    );
+  });
+
+  it('keeps the disabled path unchanged: mistake_explain without a key is still 503 ai_chat_disabled', async () => {
+    stubGatewayKey(undefined);
+    mockAuth(makeUser());
+
+    const res = await POST(
+      post({ prompt: 'explain my mistake', mode: 'mistake_explain' }),
+    );
+
+    expect(res.status).toBe(503);
+    await expect(res.json()).resolves.toEqual({
+      error: 'ai_chat_disabled',
+      message: 'AI chat is not available on this deployment.',
+    });
+    expect(streamTextMock).not.toHaveBeenCalled();
+  });
+});
+
 describe('spec 055 — faculty prompt brand injection', () => {
   it('buildSystemPrompt substitutes the brand only for student_agent', () => {
     expect(buildSystemPrompt('student_agent' as never, 'MASNU-X')).toBe(

@@ -64,6 +64,10 @@
     "loading": "ZANE is thinking about your answer...",
     "error": "Couldn't reach ZANE right now — please try again.",
     "retry": "Try again",
+    "unavailable": "ZANE explanations aren't available on this platform yet.",
+    "offline": "You're offline. Reconnect, then try again.",
+    "auth": "Your session expired. Sign in again to see the explanation.",
+    "signIn": "Sign in",
     "cached": "Saved explanation",
     "close": "Close"
   },
