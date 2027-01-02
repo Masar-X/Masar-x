@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { detectPlatform, formatBytes, getLatestReleaseUrls } from '../github-releases';
+import { detectPlatform, formatBytes, getLatestReleaseUrls, isMobileUserAgent } from '../github-releases';
 
 // getLatestReleaseUrls uses the global fetch (two URLs: the GitHub API and
 // the latest.yml download). Each test stubs fetch and restores afterwards.
@@ -62,6 +62,36 @@ describe('detectPlatform — UA matrix', () => {
 
   it('falls back to "other" for unrecognized UA text', () => {
     expect(detectPlatform('curl/8.0')).toBe('other');
+  });
+});
+
+describe('isMobileUserAgent — device class for install-affordance gating (issue #569)', () => {
+  it('matches Android and iOS devices', () => {
+    expect(
+      isMobileUserAgent('Mozilla/5.0 (Linux; Android 14; Pixel 8) Chrome/130 Mobile Safari/537.36'),
+    ).toBe(true);
+    expect(
+      isMobileUserAgent('Mozilla/5.0 (iPhone; CPU iPhone OS 17_0) AppleWebKit/605.1.15 Mobile Safari'),
+    ).toBe(true);
+    expect(isMobileUserAgent('Mozilla/5.0 (iPad; CPU OS 17_0)')).toBe(true);
+    expect(isMobileUserAgent('Mozilla/5.0 (iPod touch)')).toBe(true);
+  });
+
+  it('rejects desktop UAs (Linux desktops included — the Android token is what makes a UA mobile)', () => {
+    expect(
+      isMobileUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130'),
+    ).toBe(false);
+    expect(detectPlatform('Mozilla/5.0 (Linux; Android 14)') === 'android').toBe(true);
+    expect(isMobileUserAgent('Mozilla/5.0 (X11; Linux x86_64) Firefox/130')).toBe(false);
+    expect(
+      isMobileUserAgent('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Safari'),
+    ).toBe(false);
+  });
+
+  it('returns false for null/undefined/empty UAs (desktop is the safe default)', () => {
+    expect(isMobileUserAgent(null)).toBe(false);
+    expect(isMobileUserAgent(undefined)).toBe(false);
+    expect(isMobileUserAgent('')).toBe(false);
   });
 });
 

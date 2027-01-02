@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { Link } from "@/navigation";
 import { useIsDesktopRuntime } from "@/lib/desktop/useIsDesktopRuntime";
+import { isMobileUserAgent } from "@/lib/github-releases";
 import type { Platform, ReleaseUrls } from "@/lib/github-releases";
 import {
   Download,
@@ -35,6 +36,12 @@ export function DesktopAppBannerClient({
 }: DesktopAppBannerClientProps) {
   const isDesktop = useIsDesktopRuntime();
   const [isDismissed, setIsDismissed] = useState(false);
+  // Issue #569: on phones the Windows strip is irrelevant — the PWA install
+  // card (PWAInstallPrompt) is the only install affordance there, so this
+  // banner hides. Same hydration-safe pattern as the Electron gate below:
+  // render on the first paint (SSR UA and client UA can disagree), refine
+  // from navigator.userAgent post-mount.
+  const [isMobile, setIsMobile] = useState(false);
   const [platform, setPlatform] = useState<Platform>(initialPlatform);
 
   useEffect(() => {
@@ -53,6 +60,7 @@ export function DesktopAppBannerClient({
       else if (/Windows/i.test(ua)) setPlatform("windows");
       else if (/Mac OS X|macOS/i.test(ua)) setPlatform("macos");
       else if (/Linux/i.test(ua)) setPlatform("other");
+      setIsMobile(isMobileUserAgent(ua));
     }
   }, [release.version]);
 
@@ -76,6 +84,9 @@ export function DesktopAppBannerClient({
   if (isDesktop) return null;
 
   if (isDismissed) return null;
+
+  // Issue #569: phones get the PWA install card only.
+  if (isMobile) return null;
 
   const isWindows = platform === "windows";
   const isMac = platform === "macos";

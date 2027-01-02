@@ -18,6 +18,15 @@ import { expect, test, type Page } from "@playwright/test";
 const STACK = '[data-testid="bottom-banner-stack"]';
 const SEND = '[data-testid="chat-send-button"]';
 
+// Issue #569: the install card is now the phone-only affordance (desktop shows
+// the Windows download strip instead), so these install-card geometry tests
+// run with a phone UA. Viewport stays desktop so the composer layout is the
+// same one #503 originally measured.
+test.use({
+  userAgent:
+    "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36",
+});
+
 /** Fire the event Chromium emits on a PWA-eligible page. */
 async function fireInstallPrompt(page: Page) {
   await page.evaluate(() => {

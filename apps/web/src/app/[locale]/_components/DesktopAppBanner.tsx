@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import {
   detectPlatform,
   getLatestReleaseUrls,
+  isMobileUserAgent,
   type Platform,
   type ReleaseUrls,
 } from "@/lib/github-releases";
@@ -19,11 +20,15 @@ import { DesktopAppBannerClient } from "./DesktopAppBannerClient";
 export async function DesktopAppBanner({ locale }: { locale: string }) {
   const t = await getTranslations("downloads");
 
-  const [ua, release] = await Promise.all([
-    headers().then((h) => h.get("user-agent")),
-    getLatestReleaseUrls().catch<ReleaseUrls | null>(() => null),
-  ]);
+  const ua = await headers().then((h) => h.get("user-agent"));
 
+  // Issue #569: phones get the PWA install card only. Suppress the Windows
+  // strip here so it never reaches the SSR HTML (and skip the release fetch).
+  if (isMobileUserAgent(ua)) return null;
+
+  const release = await getLatestReleaseUrls().catch<ReleaseUrls | null>(
+    () => null,
+  );
   if (!release) return null;
 
   const initialPlatform: Platform = detectPlatform(ua);
