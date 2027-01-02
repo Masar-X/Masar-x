@@ -9,6 +9,8 @@ import { Skeleton } from "../ui/Skeleton";
 interface VideosSectionProps {
   loading: boolean;
   subjectsLoading: boolean;
+  /** #574: the videos or subject-gate read failed. */
+  isError?: boolean;
   displayVideos: VideoWithRatings[];
   tHome: (key: string, values?: Record<string, string | number>) => string;
   onNavigate: (page: string, id?: string) => void;
@@ -32,6 +34,7 @@ const itemVariants = {
 export function VideosSection({
   loading,
   subjectsLoading,
+  isError = false,
   displayVideos,
   tHome,
   onNavigate,
@@ -81,6 +84,13 @@ export function VideosSection({
               </div>
             </div>
           ))}
+        </div>
+      ) : isError ? (
+        <div
+          role="alert"
+          className="modern-card p-12 text-center text-sm font-bold text-rose-700 dark:text-rose-300 bg-rose-50/50 dark:bg-rose-900/10 border-rose-200 dark:border-rose-900/40"
+        >
+          {tHome("loadError")}
         </div>
       ) : displayVideos.length === 0 ? (
         <div className="modern-card p-12 text-center flex flex-col items-center">

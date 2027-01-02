@@ -19,8 +19,15 @@ interface SubjectsGridProps {
    * Spec 034: optional pre-fetched list (e.g. the /subjects page's
    * all-levels fetch filtered by its level tabs). When omitted the grid
    * fetches its own profile-scoped list, exactly as before.
+   *
+   * #574: when provided, the grid takes the loading and error state of THAT
+   * list from the caller instead of starting (and reporting) a second read.
    */
   subjects?: Subject[];
+  /** #574: the read behind `subjects` is still pending. */
+  loading?: boolean;
+  /** #574: the read behind `subjects` failed. */
+  isError?: boolean;
   /**
    * #530: optional per-card action (the "hide from this term" control). The
    * card itself stays a button, so the action is rendered as a sibling in a
@@ -29,18 +36,48 @@ interface SubjectsGridProps {
   renderSubjectAction?: (subject: Subject) => React.ReactNode;
 }
 
-export function SubjectsGrid({
+export function SubjectsGrid(props: SubjectsGridProps) {
+  if (props.subjects !== undefined) {
+    return (
+      <SubjectsGridContent
+        {...props}
+        subjects={props.subjects}
+        loading={props.loading ?? false}
+        isError={props.isError ?? false}
+      />
+    );
+  }
+  return <ScopedSubjectsGrid {...props} />;
+}
+
+function ScopedSubjectsGrid(props: SubjectsGridProps) {
+  const { subjects, loading, isError } = useSubjects();
+  return (
+    <SubjectsGridContent
+      {...props}
+      subjects={subjects}
+      loading={loading}
+      isError={isError}
+    />
+  );
+}
+
+function SubjectsGridContent({
   onSubjectClick,
   showOnlyOnHome = false,
-  subjects: subjectsProp,
+  subjects,
+  loading,
+  isError,
   renderSubjectAction,
-}: SubjectsGridProps) {
+}: SubjectsGridProps & {
+  subjects: Subject[];
+  loading: boolean;
+  isError: boolean;
+}) {
   const locale = useLocale();
   const router = useRouter();
   const shouldReduceMotion = useReducedMotion();
   const tSubjects = useTranslations("subjects");
-  const { subjects: scopedSubjects, loading } = useSubjects();
-  const subjects = subjectsProp ?? scopedSubjects;
 
   // Spec 013: the DB query already filters by the student's effective
   // semester (profile-driven) — no client-side semester re-filter here.
@@ -60,6 +97,21 @@ export function SubjectsGrid({
             </div>
           </div>
         ))}
+      </div>
+    );
+  }
+
+  // #574: a failed read gets its own message — never the "no subjects" copy,
+  // which would claim the catalog is empty when it is actually unknown.
+  if (isError) {
+    return (
+      <div role="alert" className="text-center py-16 flex flex-col items-center">
+        <div className="w-20 h-20 bg-rose-50 dark:bg-rose-900/20 rounded-3xl flex items-center justify-center mb-6">
+          <BookOpen className="w-10 h-10 text-rose-400" />
+        </div>
+        <p className="text-slate-600 dark:text-slate-300 font-bold max-w-sm">
+          {tSubjects("loadError")}
+        </p>
       </div>
     );
   }

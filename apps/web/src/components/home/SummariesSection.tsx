@@ -11,6 +11,8 @@ import { Skeleton } from "../ui/Skeleton";
 interface SummariesSectionProps {
   loading: boolean;
   subjectsLoading: boolean;
+  /** #574: the summaries or subject-gate read failed. */
+  isError?: boolean;
   displaySummaries: SummaryWithRatingsOptimistic[];
   tHome: (key: string) => string;
   onNavigate: (page: string, id?: string) => void;
@@ -38,6 +40,7 @@ const itemVariants = {
 export function SummariesSection({
   loading,
   subjectsLoading,
+  isError = false,
   displaySummaries,
   tHome,
   onNavigate,
@@ -90,6 +93,13 @@ export function SummariesSection({
               </div>
             </div>
           ))}
+        </div>
+      ) : isError ? (
+        <div
+          role="alert"
+          className="modern-card p-10 text-center text-sm font-bold text-rose-700 dark:text-rose-300 bg-rose-50/50 dark:bg-rose-900/10 border-rose-200 dark:border-rose-900/40 rounded-[32px]"
+        >
+          {tHome("loadError")}
         </div>
       ) : displaySummaries.length === 0 ? (
         <div className="modern-card p-10 sm:p-12 text-center flex flex-col items-center justify-center bg-slate-50/50 dark:bg-slate-900/20 border-dashed border-2 border-slate-200 dark:border-slate-800 rounded-[32px]">

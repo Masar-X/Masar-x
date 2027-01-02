@@ -6,11 +6,15 @@ import { VideoWithRatings } from "../types/database";
 export function useTopVideos(limit = 10) {
   const [videos, setVideos] = useState<VideoWithRatings[]>([]);
   const [loading, setLoading] = useState(true);
+  // #574: a failed read is reported so the section shows an error message
+  // instead of claiming there are no videos.
+  const [isError, setIsError] = useState(false);
 
   useEffect(() => {
     const fetchTopVideos = async () => {
       try {
         setLoading(true);
+        setIsError(false);
 
         const { data, error } = await supabase
           .from("lectures_with_ratings")
@@ -25,6 +29,7 @@ export function useTopVideos(limit = 10) {
       } catch (err) {
         logger.error("Failed to fetch top videos:", err);
         setVideos([]);
+        setIsError(true);
       } finally {
         setLoading(false);
       }
@@ -36,5 +41,6 @@ export function useTopVideos(limit = 10) {
   return {
     videos,
     loading,
+    isError,
   };
 }

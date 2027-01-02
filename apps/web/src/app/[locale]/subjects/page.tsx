@@ -12,10 +12,15 @@ function SubjectsPage() {
   const router = useRouter();
   const tSubjects = useTranslations("subjects");
   // Owner decision 2026-11-05: level selection lives in the profile, not on
-  // this page (the spec 034 tab bar is gone). The default hook scopes the
-  // query server-side to the viewer's profile level/semester; admins see
-  // everything and guests fall back to level 1 + effective semester.
-  const { subjects: catalog, loading } = useSubjects({ allLevels: true });
+  // this page (the spec 034 tab bar is gone). Board decision 2026-12-30:
+  // guests see every published subject, so the catalog is read all-levels
+  // (anonymous visitors keep only the show_on_home filter); level filtering
+  // starts once a student level is known.
+  const {
+    subjects: catalog,
+    loading,
+    isError: catalogError,
+  } = useSubjects({ allLevels: true });
   // #530: the grid shows the term's effective list — the cohort catalog minus
   // the subjects hidden this term, plus the ones added — and each cohort card
   // carries a "hide from this term" action with a way back in the panel.
@@ -88,7 +93,13 @@ function SubjectsPage() {
       <div className="modern-card p-6 sm:p-8">
         <SubjectsGrid
           onSubjectClick={handleSubjectClick}
-          subjects={loading ? undefined : visibleSubjects}
+          // #574: the grid renders this page's read — always pass the list and
+          // its state so the grid never starts a second read whose settled
+          // empty result paints "No subjects" while this read is still pending
+          // or after it failed.
+          subjects={visibleSubjects}
+          loading={loading}
+          isError={catalogError}
           renderSubjectAction={(subject) => {
             if (!useDerivedList) return null;
             const override = bySubject.get(subject.id);

@@ -20,5 +20,6 @@
   "noReviewsYet": "No reviews yet",
   "askZane": "Ask Zane",
   "generalSubject": "General",
-  "uploading": "Uploading..."
+  "uploading": "Uploading...",
+  "loadError": "Could not load this section. Try again in a moment."
 }

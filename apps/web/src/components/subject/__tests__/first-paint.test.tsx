@@ -123,7 +123,12 @@ describe("#544 first-paint visibility", () => {
     const { container } = render(<LectureDetailView {...loadingProps} />);
 
     expect(screen.getByRole("heading", { level: 1, name: "Lecture 1" })).toBeInTheDocument();
-    expect(screen.getByRole("status")).toBeInTheDocument();
+    // #574: the explanation and exams sections each expose a loading status,
+    // so assert on the explanation loading region specifically.
+    const statuses = screen.getAllByRole("status");
+    expect(
+      statuses.some((status) => status.textContent?.includes("subjectPage.loadingContent")),
+    ).toBe(true);
     expect(hiddenNodes(container)).toHaveLength(0);
   });
 

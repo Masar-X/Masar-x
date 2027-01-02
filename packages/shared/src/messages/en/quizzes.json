@@ -87,6 +87,7 @@
   "myPreviousExams": "My previous exams",
   "viewDetails": "View details",
   "noExamsFound": "No exams found",
+  "loadError": "Could not load the exams. Try again in a moment.",
   "noDescription": "No description available",
   "questions": "Questions",
   "question": "Question",

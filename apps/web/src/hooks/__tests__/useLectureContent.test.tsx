@@ -304,7 +304,26 @@ describe("error handling", () => {
     expect(result.current.videos).toEqual([]);
     expect(result.current.files).toEqual([]);
     expect(result.current.quizzes).toEqual([]);
+    expect(result.current.isError).toBe(true);
     expect(loggerError).toHaveBeenCalled();
+  });
+
+  it("reports isError for the failed request and clears it when another lecture succeeds", async () => {
+    chain.respondWith(
+      { data: null, error: { message: "boom" } },
+      { table: "videos", method: "limit" },
+    );
+    const { result, rerender } = renderHook(
+      ({ lecture }) => useLectureContent(base({ lecture })),
+      { initialProps: { lecture: LECTURE } },
+    );
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.isError).toBe(true);
+
+    chain.respondWith({ data: [], error: null });
+    rerender({ lecture: INDEX[1] });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    expect(result.current.isError).toBe(false);
   });
 });
 

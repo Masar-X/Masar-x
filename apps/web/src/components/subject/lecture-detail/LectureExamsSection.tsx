@@ -6,6 +6,9 @@ import type { ContentItem } from "./types";
 export function LectureExamsSection(props: {
   isRTL: boolean;
   examItems: ContentItem[];
+  /** #574: the lecture content read is pending / failed. */
+  isLoading: boolean;
+  isError: boolean;
   completedContent: Set<string>;
   isAdmin: boolean;
   onToggleProgress: (contentId: string) => void;
@@ -13,6 +16,8 @@ export function LectureExamsSection(props: {
   onAddExam: () => void;
   title: string;
   noExamsLabel: string;
+  loadingLabel: string;
+  errorLabel: string;
   markAsCompletedLabel: string;
   unmarkCompletedLabel: string;
   startChallengeLabel: string;
@@ -21,6 +26,8 @@ export function LectureExamsSection(props: {
   const {
     isRTL,
     examItems,
+    isLoading,
+    isError,
     completedContent,
     isAdmin,
     onToggleProgress,
@@ -28,6 +35,8 @@ export function LectureExamsSection(props: {
     onAddExam,
     title,
     noExamsLabel,
+    loadingLabel,
+    errorLabel,
     markAsCompletedLabel,
     unmarkCompletedLabel,
     startChallengeLabel,
@@ -57,7 +66,21 @@ export function LectureExamsSection(props: {
           },
         }}
       >
-        {examItems.length === 0 ? (
+        {isLoading ? (
+          <div
+            role="status"
+            className="p-8 text-center rounded-3xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800 text-slate-400 font-bold"
+          >
+            {loadingLabel}
+          </div>
+        ) : isError ? (
+          <div
+            role="alert"
+            className="p-8 text-center rounded-3xl bg-rose-50 dark:bg-rose-900/10 border border-rose-200 dark:border-rose-900/40 text-rose-600 dark:text-rose-300 font-bold"
+          >
+            {errorLabel}
+          </div>
+        ) : examItems.length === 0 ? (
           <div className="p-8 text-center rounded-3xl bg-slate-50 dark:bg-slate-900 border border-slate-100 dark:border-slate-800 text-slate-400 font-bold italic">
             {noExamsLabel}
           </div>

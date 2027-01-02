@@ -17,6 +17,9 @@ export function useQuizzesData(props: {
 
   const [quizzes, setQuizzes] = useState<Quiz[]>([]);
   const [loading, setLoading] = useState(true);
+  // #574: a failed quizzes read is its own state — the page must show an
+  // error message instead of the "no exams found" empty state.
+  const [isError, setIsError] = useState(false);
   const [summaries, setSummaries] = useState<Summary[]>([]);
   // Spec 068 (#437): lectures of the chosen subject — feeds the form's
   // optional lecture-link select (the summaries-select data pattern).
@@ -29,6 +32,7 @@ export function useQuizzesData(props: {
         const cached = queryCache.get<Quiz[]>(cacheKey);
         if (cached) {
           setQuizzes(cached);
+          setIsError(false);
           setLoading(false);
           return;
         }
@@ -36,6 +40,7 @@ export function useQuizzesData(props: {
 
       try {
         setLoading(true);
+        setIsError(false);
         // quiz_questions(count) feeds the listing card's question counter —
         // the row type has no questions field, so the card used to always
         // render "0 questions".
@@ -57,6 +62,7 @@ export function useQuizzesData(props: {
       } catch (err) {
         // surfaced via logger until an i18n key exists
         logger.error("Failed to load quizzes:", err);
+        setIsError(true);
       } finally {
         setLoading(false);
       }
@@ -343,6 +349,7 @@ export function useQuizzesData(props: {
     quizzes,
     setQuizzes,
     loading,
+    isError,
     loadQuizzes,
     summaries,
     setSummaries,

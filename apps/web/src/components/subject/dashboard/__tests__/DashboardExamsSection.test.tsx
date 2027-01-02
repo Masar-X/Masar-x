@@ -42,6 +42,8 @@ const t = (key: string): string => {
   const table: Record<string, string> = {
     exams: "Exams",
     noSubjectExams: "No exams available for this subject yet.",
+    loadingExams: "Loading exams...",
+    examsLoadError: "Could not load the exams. Try again in a moment.",
     questions: "Questions",
     startChallenge: "Start Challenge",
     addExam: "Add Exam",
@@ -58,6 +60,8 @@ const EXAMS: SubjectExamItem[] = [
 const base = (over: Record<string, unknown> = {}) => ({
   isAdmin: false,
   exams: EXAMS,
+  loading: false,
+  isError: false,
   tSubjectPage: t,
   onAddExam: vi.fn(),
   onPlayExam: vi.fn(),
@@ -96,6 +100,22 @@ describe("DashboardExamsSection", () => {
 
     expect(screen.getByText("No exams available for this subject yet.")).toBeVisible();
     expect(screen.queryByRole("button", { name: "Start Challenge" })).toBeNull();
+  });
+
+  it("shows a loading state instead of the empty state while the exams read is pending", () => {
+    render(<DashboardExamsSection {...base({ exams: [], loading: true })} />);
+
+    expect(screen.getByRole("status")).toHaveTextContent("Loading exams...");
+    expect(screen.queryByText("No exams available for this subject yet.")).toBeNull();
+  });
+
+  it("shows the error message instead of the empty state when the exams read failed", () => {
+    render(<DashboardExamsSection {...base({ exams: [], isError: true })} />);
+
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Could not load the exams. Try again in a moment.",
+    );
+    expect(screen.queryByText("No exams available for this subject yet.")).toBeNull();
   });
 
   it("offers the add-exam shortcut to admins only", () => {

@@ -26,6 +26,14 @@ const { chain, states } = await vi.hoisted(async () => {
       setNewLecture: undefined as unknown as Mock<(...args: unknown[]) => unknown>,
       setLectureFormData: undefined as unknown as Mock<(...args: unknown[]) => unknown>,
       setShowAddLectureForm: undefined as unknown as Mock<(...args: unknown[]) => unknown>,
+      lectureContent: {
+        summaries: [] as unknown[],
+        videos: [] as unknown[],
+        files: [] as unknown[],
+        quizzes: [] as unknown[],
+        loading: false,
+        isError: false,
+      },
       dashboardProps: { current: null as unknown },
       detailProps: { current: null as unknown },
       workspaceProps: { current: null as unknown },
@@ -83,7 +91,7 @@ vi.mock("@/hooks/useSubjectModals", () => ({
   }),
 }));
 vi.mock("@/hooks/useLectureContent", () => ({
-  useLectureContent: () => ({ summaries: [], videos: [], files: [], quizzes: [], loading: false }),
+  useLectureContent: () => states.lectureContent,
 }));
 vi.mock("@/hooks/useManageLectures", () => ({
   useManageLectures: () => ({
@@ -137,12 +145,17 @@ interface DashboardProps {
   normalizedSubjectName: string;
   dashboardData: { nextLecture: string; professor: string; progress: number };
   lectureIndex: Array<{ key: string; label: string; order: number }>;
+  exams: Array<{ id: string }>;
+  examsLoading?: boolean;
+  examsError?: boolean;
   onSelectLecture: (key: string) => void;
   onBackToSubjects: () => void;
 }
 interface DetailProps {
   selectedLecture: { key: string; label: string; order: number };
   completedContent: Set<string>;
+  contentLoading?: boolean;
+  contentError?: boolean;
   onToggleProgress: (contentId: string) => void;
   onBackToLectures: () => void;
 }
@@ -200,6 +213,14 @@ beforeEach(() => {
   states.setNewLecture = vi.fn();
   states.setLectureFormData = vi.fn();
   states.setShowAddLectureForm = vi.fn();
+  states.lectureContent = {
+    summaries: [],
+    videos: [],
+    files: [],
+    quizzes: [],
+    loading: false,
+    isError: false,
+  };
   states.dashboardProps.current = null;
   states.detailProps.current = null;
   states.workspaceProps.current = null;
@@ -389,5 +410,75 @@ describe("SubjectPage", () => {
     expect(props.lectures.map((l) => l.lectureKey)).toEqual(["lec-1", "lec-2"]);
     expect(props.lectures.map((l) => l.ordinal)).toEqual([1, 2]);
     expect(screen.queryByText("subject-dashboard")).toBeNull();
+  });
+
+  it("passes the lecture content read's loading and error state to the detail view", async () => {
+    seedSubjectData();
+    states.params = { locale: "en", subject: "calculus-1", lectureId: "lec-1" };
+    states.lectureContent = {
+      summaries: [],
+      videos: [],
+      files: [],
+      quizzes: [],
+      loading: true,
+      isError: false,
+    };
+    const first = render(<SubjectPage />);
+    await screen.findByText("lecture-detail");
+    expect((states.detailProps.current as DetailProps).contentLoading).toBe(true);
+    expect((states.detailProps.current as DetailProps).contentError).toBe(false);
+    first.unmount();
+
+    states.lectureContent = {
+      summaries: [],
+      videos: [],
+      files: [],
+      quizzes: [],
+      loading: false,
+      isError: true,
+    };
+    render(<SubjectPage />);
+    await screen.findByText("lecture-detail");
+    expect((states.detailProps.current as DetailProps).contentLoading).toBe(false);
+    expect((states.detailProps.current as DetailProps).contentError).toBe(true);
+  });
+
+  it("passes the subject exams read's error state to the dashboard", async () => {
+    seedSubjectData();
+    chain.respondWith(
+      { data: null, error: { message: "boom" } },
+      { table: "quizzes" },
+    );
+    render(<SubjectPage />);
+    await waitFor(() =>
+      expect((states.dashboardProps.current as DashboardProps).examsError).toBe(true),
+    );
+    expect((states.dashboardProps.current as DashboardProps).examsLoading).toBe(false);
+  });
+
+  it("keeps the dashboard exams section pending until its read settles", async () => {
+    let releaseExams!: (value: unknown) => void;
+    chain.respondWith(
+      new Promise((resolve) => {
+        releaseExams = resolve;
+      }) as never,
+      { table: "quizzes" },
+    );
+    render(
+      <SubjectPage
+        initialSubject={SUBJECT_ROW}
+        initialLectures={LECTURE_ROWS}
+      />,
+    );
+    expect(await screen.findByText("subject-dashboard")).toBeInTheDocument();
+    expect((states.dashboardProps.current as DashboardProps).examsLoading).toBe(true);
+
+    await act(async () => {
+      releaseExams({ data: [], error: null });
+    });
+    await waitFor(() =>
+      expect((states.dashboardProps.current as DashboardProps).examsLoading).toBe(false),
+    );
+    expect((states.dashboardProps.current as DashboardProps).examsError).toBe(false);
   });
 });

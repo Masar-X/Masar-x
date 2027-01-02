@@ -83,7 +83,11 @@ function QuizDashboardInternal() {
   const t = useTranslations("quizzes");
   const router = useRouter();
   const { user, isAdmin } = useAuth();
-  const { subjects: allSubjects, loading: subjectsLoading } = useSubjects();
+  const {
+    subjects: allSubjects,
+    loading: subjectsLoading,
+    isError: subjectsError,
+  } = useSubjects();
   const { levels: academicLevels, getDepartmentsForLevelName } =
     useAcademicOptions();
   const {
@@ -123,6 +127,7 @@ function QuizDashboardInternal() {
   const {
     quizzes,
     loading,
+    isError: quizzesError,
     loadQuizzes,
     summaries,
     lectures,
@@ -256,7 +261,11 @@ function QuizDashboardInternal() {
     [router],
   );
 
-  if (loading) {
+  const listError = quizzesError || subjectsError;
+
+  // #574: the empty state waits for both reads behind the list (quizzes and
+  // the subjects used by the filters), and a failed read gets its own message.
+  if (loading || subjectsLoading) {
     return <QuizzesLoading />;
   }
 
@@ -337,18 +346,29 @@ function QuizDashboardInternal() {
         />
       )}
 
-      <QuizzesList
-        quizzes={filteredQuizzes}
-        quizzesWithMeta={quizzesWithMeta}
-        isAdmin={isAdmin}
-        t={t}
-        onPlay={handlePlayQuiz}
-        onEdit={handleEditQuiz}
-        onDelete={handleDeleteQuiz}
-        onViewSummary={handleViewSummary}
-      />
+      {listError ? (
+        <div
+          role="alert"
+          className="rounded-2xl border border-rose-200 bg-rose-50 px-6 py-10 text-center text-sm font-bold text-rose-700 dark:border-rose-900/40 dark:bg-rose-900/10 dark:text-rose-300"
+        >
+          {t("loadError")}
+        </div>
+      ) : (
+        <>
+          <QuizzesList
+            quizzes={filteredQuizzes}
+            quizzesWithMeta={quizzesWithMeta}
+            isAdmin={isAdmin}
+            t={t}
+            onPlay={handlePlayQuiz}
+            onEdit={handleEditQuiz}
+            onDelete={handleDeleteQuiz}
+            onViewSummary={handleViewSummary}
+          />
 
-      {filteredQuizzes.length === 0 && <QuizzesEmptyState t={t} />}
+          {filteredQuizzes.length === 0 && <QuizzesEmptyState t={t} />}
+        </>
+      )}
 
       <QuizDeleteDialog
         open={deleteDialogOpen}

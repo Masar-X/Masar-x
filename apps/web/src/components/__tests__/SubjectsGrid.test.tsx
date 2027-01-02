@@ -5,11 +5,14 @@ const { subjectsState } = vi.hoisted(() => ({
   subjectsState: {
     subjects: [] as Array<{ id: string; name: string; name_en?: string | null; show_on_home: boolean; isOptimistic?: boolean }>,
     loading: true,
+    isError: false,
+    calls: 0,
   },
 }));
 
 vi.mock("@/hooks/useSubjects", () => ({
   useSubjects: (params?: Record<string, unknown>) => {
+    subjectsState.calls += 1;
     (subjectsState as { lastParams?: unknown }).lastParams = params;
     return subjectsState;
   },
@@ -34,6 +37,8 @@ import { SubjectsGrid } from "../SubjectsGrid";
 beforeEach(() => {
   subjectsState.subjects = [];
   subjectsState.loading = true;
+  subjectsState.isError = false;
+  subjectsState.calls = 0;
 });
 
 describe("SubjectsGrid", () => {
@@ -76,5 +81,34 @@ describe("SubjectsGrid", () => {
     render(<SubjectsGrid onSubjectClick={onClick} />);
     const btn = await screen.findByRole("button");
     expect(btn.className).toContain("cursor-not-allowed");
+  });
+
+  it("uses the given list's loading state instead of starting a second read", () => {
+    // The /subjects page passes its own list and state; the grid must not
+    // issue a second read whose settled result contradicts the page's read.
+    render(<SubjectsGrid subjects={[]} loading isError={false} />);
+    expect(subjectsState.calls).toBe(0);
+    expect(screen.queryByText("subjects.emptyAcademicTitle")).not.toBeInTheDocument();
+    expect(document.querySelectorAll(".modern-card").length).toBe(8);
+  });
+
+  it("shows its own error message instead of the empty state when the read failed", () => {
+    render(<SubjectsGrid subjects={[]} loading={false} isError />);
+    expect(screen.getByRole("alert")).toHaveTextContent("subjects.loadError");
+    expect(screen.queryByText("subjects.emptyAcademicTitle")).not.toBeInTheDocument();
+  });
+
+  it("shows the empty state only after a settled, empty success", () => {
+    render(<SubjectsGrid subjects={[]} loading={false} isError={false} />);
+    expect(screen.getByText("subjects.emptyAcademicTitle")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("reports a failed own read as an error instead of an empty catalog", () => {
+    subjectsState.loading = false;
+    subjectsState.isError = true;
+    render(<SubjectsGrid />);
+    expect(screen.getByRole("alert")).toHaveTextContent("subjects.loadError");
+    expect(screen.queryByText("subjects.emptyAcademicTitle")).not.toBeInTheDocument();
   });
 });

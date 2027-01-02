@@ -8,6 +8,8 @@ import type { ContentItem } from "./types";
 export function LectureExplanationSection(props: {
   explanationItems: ContentItem[];
   isLoading: boolean;
+  /** #574: the content read failed — show its own message, never the empty copy. */
+  isError: boolean;
   completedContent: Set<string>;
   locale: string;
   user: unknown;
@@ -21,6 +23,7 @@ export function LectureExplanationSection(props: {
   fileLabel: string;
   noContentLabel: string;
   loadingLabel: string;
+  errorLabel: string;
   viewContentLabel: string;
   contentTypeVideoLabel: string;
   contentTypeSummaryLabel: string;
@@ -33,6 +36,7 @@ export function LectureExplanationSection(props: {
   const {
     explanationItems,
     isLoading,
+    isError,
     completedContent,
     locale,
     user,
@@ -46,6 +50,7 @@ export function LectureExplanationSection(props: {
     fileLabel,
     noContentLabel,
     loadingLabel,
+    errorLabel,
     viewContentLabel,
     contentTypeVideoLabel,
     contentTypeSummaryLabel,
@@ -112,6 +117,15 @@ export function LectureExplanationSection(props: {
                 aria-hidden="true"
               />
               <div className="text-slate-400 font-bold">{loadingLabel}</div>
+            </div>
+          </div>
+        ) : isError ? (
+          <div
+            role="alert"
+            className="p-12 text-center rounded-[2.5rem] bg-rose-50 dark:bg-rose-900/10 border-2 border-dashed border-rose-200 dark:border-rose-900/40"
+          >
+            <div className="text-rose-600 dark:text-rose-300 font-black italic">
+              {errorLabel}
             </div>
           </div>
         ) : explanationItems.length === 0 ? (

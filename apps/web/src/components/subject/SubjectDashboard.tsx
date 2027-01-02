@@ -37,6 +37,9 @@ export function SubjectDashboard(props: {
   lectureIndex: LectureIndexItem[];
   /** Spec 068 (#437): subject-level exams, incl. lecture-less midterms/finals. */
   exams: SubjectExamItem[];
+  /** #574: the exams read is pending / failed. */
+  examsLoading?: boolean;
+  examsError?: boolean;
   tSubjectPage: (key: string) => string;
   onBackToSubjects: () => void;
   onEditSubject: () => void;
@@ -52,6 +55,8 @@ export function SubjectDashboard(props: {
     dashboardData,
     lectureIndex,
     exams,
+    examsLoading,
+    examsError,
     tSubjectPage,
     onBackToSubjects,
     onEditSubject,
@@ -106,6 +111,8 @@ export function SubjectDashboard(props: {
       <DashboardExamsSection
         isAdmin={isAdmin}
         exams={exams}
+        loading={examsLoading}
+        isError={examsError}
         tSubjectPage={tSubjectPage}
         onAddExam={onAddExam}
         onPlayExam={onPlayExam}
