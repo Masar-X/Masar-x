@@ -83,6 +83,38 @@ platform provides the roles). The exact harness used for verification,
 including the auth-schema prelude and seed fixtures, lives in
 `specs/031-migration-consolidation/tools/`.
 
+## Verifying production sync (#554)
+
+`20261231000100_schema_migrations_tracking.sql` adds `public.schema_migrations`
+and a `service_role`-only RPC `public.get_latest_applied_migration()` that reads
+the highest recorded version across both `public.schema_migrations` and
+Supabase's native `supabase_migrations.schema_migrations` ledger.
+
+At build time, `apps/web/next.config.mjs` bakes the highest `YYYYMMDDHHMMSS_*.sql`
+filename from this directory into the web build. `GET /api/health/db` (gated by
+`HEALTH_CHECK_SECRET`) compares that expected migration against
+`public.get_latest_applied_migration()` and returns a `migrations` object
+(`inSync`, `status`, `expected`, `applied`), flipping the top-level `status`
+from `"healthy"` to `"degraded"` whenever the deployed database is behind or
+untracked.
+
+Owner verification commands:
+
+```bash
+# Print the repo's expected latest migration and the SQL to record a hand-applied SQL Editor deploy:
+node scripts/check-migration-sync.mjs
+
+# Probe a deployed environment (exits 0 only when migrations.inSync === true):
+HEALTH_CHECK_SECRET=... node scripts/check-migration-sync.mjs --url https://masarx.vercel.app
+```
+
+When migrations are applied through Supabase MCP `apply_migration` or
+`supabase db push`, Supabase records them in
+`supabase_migrations.schema_migrations` automatically and no extra `INSERT` is
+needed. When a migration is applied manually via the SQL Editor, run the
+idempotent `INSERT INTO public.schema_migrations` statement printed by
+`node scripts/check-migration-sync.mjs`.
+
 ## Regenerating types
 
 The `Database` type in `packages/shared/src/types/database.ts` is generated

@@ -23,19 +23,41 @@ const req = (headers: Record<string, string> = {}) =>
 const devReq = (headers: Record<string, string> = {}) =>
   new Request('http://127.0.0.1:3000/api/health/db', { headers });
 
-/** PostgREST head-probe builder: `from().select(id, {head}).limit(1)`. */
-const mockAdminProbe = (result: { data: unknown; error: unknown }) => {
+const EXPECTED_VERSION = '20261231000100';
+const EXPECTED_NAME = 'schema_migrations_tracking';
+const EXPECTED_FILE = `${EXPECTED_VERSION}_${EXPECTED_NAME}.sql`;
+
+const IN_SYNC_RPC_RESULT = {
+  data: [
+    {
+      version: EXPECTED_VERSION,
+      name: EXPECTED_NAME,
+      source: 'public.schema_migrations',
+    },
+  ],
+  error: null,
+};
+
+/** PostgREST head-probe + migration-tracking RPC builder. */
+const mockAdminProbe = (
+  result: { data: unknown; error: unknown },
+  rpcResult: { data: unknown; error: unknown } = IN_SYNC_RPC_RESULT,
+) => {
   const limit = vi.fn(async () => result);
   const select = vi.fn(() => ({ limit }));
   const from = vi.fn(() => ({ select }));
-  getSupabaseAdminMock.mockReturnValue({ from } as never);
-  return { from, select, limit };
+  const rpc = vi.fn(async () => rpcResult);
+  getSupabaseAdminMock.mockReturnValue({ from, rpc } as never);
+  return { from, select, limit, rpc };
 };
 
 beforeEach(() => {
   vi.clearAllMocks();
   vi.stubEnv('NODE_ENV', 'test');
   vi.stubEnv('HEALTH_CHECK_SECRET', '');
+  vi.stubEnv('MASARX_EXPECTED_MIGRATION_VERSION', EXPECTED_VERSION);
+  vi.stubEnv('MASARX_EXPECTED_MIGRATION_NAME', EXPECTED_NAME);
+  vi.stubEnv('MASARX_EXPECTED_MIGRATION_FILE', EXPECTED_FILE);
 });
 
 afterEach(() => {
@@ -114,7 +136,7 @@ describe('GET — probe contract', () => {
     expect(getSupabaseAdminMock).not.toHaveBeenCalled();
   });
 
-  it('reports healthy with probe=supabase-rest on a clean round-trip', async () => {
+  it('reports healthy with probe=supabase-rest and in_sync migrations on a clean round-trip', async () => {
     mockAdminProbe({ data: null, error: null });
 
     const res = await GET(devReq());
@@ -127,10 +149,162 @@ describe('GET — probe contract', () => {
     expect(typeof body.latency).toBe('string');
     expect(body.latency).toMatch(/ms$/);
     expect(typeof body.timestamp).toBe('string');
+    expect(body.migrations).toEqual({
+      inSync: true,
+      status: 'in_sync',
+      expected: {
+        version: EXPECTED_VERSION,
+        name: EXPECTED_NAME,
+        file: EXPECTED_FILE,
+      },
+      applied: {
+        version: EXPECTED_VERSION,
+        name: EXPECTED_NAME,
+        source: 'public.schema_migrations',
+      },
+    });
   });
 
-  it('reports unhealthy with the PostgREST error fields on probe failure', async () => {
-    mockAdminProbe({ data: null, error: { message: 'relation missing', code: '42P01' } });
+  it('reports degraded with behind mismatch when the database lags behind repo migrations', async () => {
+    mockAdminProbe(
+      { data: null, error: null },
+      {
+        data: [
+          {
+            version: '20261227120000',
+            name: 'student_subject_overrides',
+            source: 'supabase_migrations.schema_migrations',
+          },
+        ],
+        error: null,
+      },
+    );
+
+    const res = await GET(devReq());
+    expect(res.status).toBe(200);
+
+    const body = await res.json();
+    expect(body.status).toBe('degraded');
+    expect(body.database).toBe('connected');
+    expect(body.migrations).toEqual({
+      inSync: false,
+      status: 'behind',
+      reason: 'database_behind_repo',
+      expected: {
+        version: EXPECTED_VERSION,
+        name: EXPECTED_NAME,
+        file: EXPECTED_FILE,
+      },
+      applied: {
+        version: '20261227120000',
+        name: 'student_subject_overrides',
+        source: 'supabase_migrations.schema_migrations',
+      },
+    });
+  });
+
+  it('reports healthy when MCP apply_migration recorded a later UTC version with the same migration name', async () => {
+    mockAdminProbe(
+      { data: null, error: null },
+      {
+        data: [
+          {
+            version: '20261231184500',
+            name: EXPECTED_NAME,
+            source: 'supabase_migrations.schema_migrations',
+          },
+        ],
+        error: null,
+      },
+    );
+
+    const res = await GET(devReq());
+    expect(res.status).toBe(200);
+
+    const body = await res.json();
+    expect(body.status).toBe('healthy');
+    expect(body.migrations.inSync).toBe(true);
+    expect(body.migrations.status).toBe('in_sync');
+  });
+
+  it('reports degraded/untracked when the tracking RPC has not been installed in the database yet', async () => {
+    mockAdminProbe(
+      { data: null, error: null },
+      {
+        data: null,
+        error: {
+          code: 'PGRST202',
+          message:
+            'Could not find the function public.get_latest_applied_migration in the schema cache',
+        },
+      },
+    );
+
+    const res = await GET(devReq());
+    expect(res.status).toBe(200);
+
+    const body = await res.json();
+    expect(body.status).toBe('degraded');
+    expect(body.database).toBe('connected');
+    expect(body.migrations).toEqual({
+      inSync: false,
+      status: 'untracked',
+      reason: 'tracking_not_installed',
+      expected: {
+        version: EXPECTED_VERSION,
+        name: EXPECTED_NAME,
+        file: EXPECTED_FILE,
+      },
+      applied: null,
+    });
+  });
+
+  it('reports degraded/untracked when the tracking RPC returns zero rows', async () => {
+    mockAdminProbe({ data: null, error: null }, { data: [], error: null });
+
+    const res = await GET(devReq());
+    expect(res.status).toBe(200);
+
+    const body = await res.json();
+    expect(body.status).toBe('degraded');
+    expect(body.migrations.inSync).toBe(false);
+    expect(body.migrations.status).toBe('untracked');
+    expect(body.migrations.reason).toBe('no_migrations_recorded');
+  });
+
+  it('reports degraded/error when the tracking RPC fails unexpectedly while keeping database=connected', async () => {
+    mockAdminProbe(
+      { data: null, error: null },
+      {
+        data: null,
+        error: { code: '42501', message: 'permission denied for function' },
+      },
+    );
+
+    const res = await GET(devReq());
+    expect(res.status).toBe(200);
+
+    const body = await res.json();
+    expect(body.status).toBe('degraded');
+    expect(body.database).toBe('connected');
+    expect(body.migrations).toEqual({
+      inSync: false,
+      status: 'error',
+      expected: {
+        version: EXPECTED_VERSION,
+        name: EXPECTED_NAME,
+        file: EXPECTED_FILE,
+      },
+      applied: null,
+      error: 'permission denied for function',
+    });
+  });
+
+  it('reports unhealthy with the PostgREST error fields on probe failure without querying migration RPC', async () => {
+    const { rpc } = mockAdminProbe({
+      data: null,
+      error: { message: 'relation missing', code: '42P01' },
+    });
 
     const res = await GET(devReq());
     expect(res.status).toBe(500);
@@ -141,15 +315,20 @@ describe('GET — probe contract', () => {
     expect(body.error).toBe('relation missing');
     expect(body.code).toBe('42P01');
     expect(body.probe).toBe('supabase-rest');
+    expect(rpc).not.toHaveBeenCalled();
   });
 
-  it('issues exactly one head probe against profiles', async () => {
-    const { from, select, limit } = mockAdminProbe({ data: null, error: null });
+  it('issues one head probe against profiles and one get_latest_applied_migration RPC', async () => {
+    const { from, select, limit, rpc } = mockAdminProbe({
+      data: null,
+      error: null,
+    });
 
     await GET(devReq());
     expect(from).toHaveBeenCalledWith('profiles');
     expect(select).toHaveBeenCalledWith('id', { head: true });
     expect(limit).toHaveBeenCalledWith(1);
+    expect(rpc).toHaveBeenCalledWith('get_latest_applied_migration');
   });
 
   it('maps a thrown admin-client construction to the unhealthy 500', async () => {

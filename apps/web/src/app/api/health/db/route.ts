@@ -3,6 +3,13 @@ import { getSupabaseAdmin } from "@/lib/supabase/admin";
 import { logger } from "@/lib/logger";
 import { timingSafeBearerMatches } from "@/lib/timing-safe-bearer";
 import { isLocalHost } from "@/lib/desktop-host";
+import {
+  compareMigrationState,
+  getExpectedLatestMigration,
+  isMissingTrackingRpcError,
+  normalizeAppliedMigrationRow,
+  type MigrationHealthReport,
+} from "@/lib/migrations/tracking";
 
 export const dynamic = "force-dynamic";
 
@@ -63,9 +70,8 @@ export async function GET(request: Request) {
       .select("id", { head: true })
       .limit(1);
 
-    const duration = Date.now() - start;
-
     if (error) {
+      const duration = Date.now() - start;
       return NextResponse.json(
         {
           status: "unhealthy",
@@ -80,11 +86,50 @@ export async function GET(request: Request) {
       );
     }
 
+    // Spec 078 (#554): compare the build's expected latest migration against
+    // the database's highest recorded migration (public.schema_migrations +
+    // supabase_migrations.schema_migrations via service_role-only RPC).
+    const expected = getExpectedLatestMigration();
+    let migrations: MigrationHealthReport;
+    const { data: migrationData, error: migrationError } = await admin.rpc(
+      "get_latest_applied_migration",
+    );
+
+    if (migrationError) {
+      if (isMissingTrackingRpcError(migrationError)) {
+        migrations = {
+          inSync: false,
+          status: "untracked",
+          expected,
+          applied: null,
+          reason: "tracking_not_installed",
+        };
+      } else {
+        logger.warn("[health/db] Failed to query applied migration status", {
+          code: migrationError.code,
+          message: migrationError.message,
+        });
+        migrations = {
+          inSync: false,
+          status: "error",
+          expected,
+          applied: null,
+          error: migrationError.message,
+        };
+      }
+    } else {
+      const applied = normalizeAppliedMigrationRow(migrationData);
+      migrations = compareMigrationState(expected, applied);
+    }
+
+    const duration = Date.now() - start;
+
     return NextResponse.json({
-      status: "healthy",
+      status: migrations.inSync ? "healthy" : "degraded",
       database: "connected",
       latency: `${duration}ms`,
       probe: "supabase-rest",
+      migrations,
       timestamp: new Date().toISOString(),
     });
   } catch (error: unknown) {

@@ -18,6 +18,7 @@ Installers, portable builds, and update manifests for each tagged version are pu
 - DB: `student_subject_overrides` — one row per student, subject and term for a subject added outside the cohort catalog (tagged summer, elective or retake) or a cohort subject hidden for that term only (#528)
 - Web: one derived definition of a student's effective subject list — `student_effective_subjects()` (cohort defaults + term adds - term hides) now feeds the home feed and the profile "My numbers" subjects tile (#529)
 - Web: subjects page gains this term's overrides — add a catalog subject tagged summer, elective or retake, hide a default subject for the term with a way back, and every state stated in both locales (#530)
+- DB & Web: schema migration tracking (`public.schema_migrations` + `service_role`-only `get_latest_applied_migration()` RPC) and `/api/health/db` drift reporting (`migrations.inSync`, `status: "degraded"` on mismatch) with `scripts/check-migration-sync.mjs` (#554)
 
 ### Changed
 
