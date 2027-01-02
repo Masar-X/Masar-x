@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Sparkles, X } from "lucide-react";
 
 import MathDisplay from "@/components/MathDisplay";
@@ -19,6 +19,65 @@ import { mistakeService, type StudentMistake } from "@/lib/supabase/mistakes";
 const storageKey = (id: string) => `mx:mistake-explain:${id}`;
 
 type PanelStatus = "loading" | "done" | "error";
+
+/**
+ * Why the request failed. The panel used to collapse every failure into one
+ * "try again" state, which is untrue for a deployment without an AI key
+ * (503 ai_chat_disabled) and for the service worker's offline fallback: in
+ * both cases retrying repeats the same answer, and the cause stays invisible.
+ */
+type FailureKind = "unavailable" | "offline" | "auth" | "retryable" | "failed";
+
+interface PanelFailure {
+  kind: FailureKind;
+  status: number | null;
+  code: string | null;
+}
+
+/** Set by `apps/web/public/sw.template.js` on its offline fallback response. */
+const SW_OFFLINE_HEADER = "x-masarx-sw";
+const SW_OFFLINE_VALUE = "offline-fallback";
+/** Returned by /api/ai/chat when the deployment has no gateway key. */
+const AI_DISABLED_CODE = "ai_chat_disabled";
+
+const FAILURE_MESSAGE_KEY: Record<FailureKind, string> = {
+  unavailable: "unavailable",
+  offline: "offline",
+  auth: "auth",
+  retryable: "error",
+  failed: "error",
+};
+
+function canRetry(kind: FailureKind): boolean {
+  return kind === "offline" || kind === "retryable";
+}
+
+async function readErrorCode(response: Response): Promise<string | null> {
+  try {
+    const body = (await response.json()) as { error?: unknown } | null;
+    return typeof body?.error === "string" ? body.error : null;
+  } catch {
+    return null;
+  }
+}
+
+async function classifyFailure(response: Response): Promise<PanelFailure> {
+  const swHeader = response.headers.get(SW_OFFLINE_HEADER);
+  if (swHeader === SW_OFFLINE_VALUE) {
+    return { kind: "offline", status: response.status, code: swHeader };
+  }
+  const code = await readErrorCode(response);
+  if (code === AI_DISABLED_CODE) {
+    return { kind: "unavailable", status: response.status, code };
+  }
+  if (response.status === 401) {
+    return { kind: "auth", status: response.status, code };
+  }
+  if (response.status === 429 || response.status >= 500) {
+    return { kind: "retryable", status: response.status, code };
+  }
+  return { kind: "failed", status: response.status, code };
+}
 
 function readLocalCache(id: string): string | null {
   try {
@@ -67,9 +126,11 @@ export function MistakeExplainPanel({
 }: MistakeExplainPanelProps) {
   const t = useTranslations("mistakes.explain");
   const commonT = useTranslations("common");
+  const locale = useLocale();
 
   const [text, setText] = useState("");
   const [status, setStatus] = useState<PanelStatus>("loading");
+  const [failure, setFailure] = useState<PanelFailure | null>(null);
   const [fromCache, setFromCache] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   // Guards against a stale stream writing into a panel that already moved
@@ -84,6 +145,7 @@ export function MistakeExplainPanel({
 
     setText("");
     setFromCache(false);
+    setFailure(null);
     setStatus("loading");
 
     try {
@@ -97,8 +159,31 @@ export function MistakeExplainPanel({
         signal: controller.signal,
       });
 
-      if (!response.ok || !response.body) {
-        throw new Error(`AI chat failed: ${response.status}`);
+      if (!response.ok) {
+        const failure = await classifyFailure(response);
+        if (requestIdRef.current !== requestId) return;
+        logger.warn("Mistake explanation request failed", {
+          status: failure.status,
+          code: failure.code,
+        });
+        setFailure(failure);
+        setStatus("error");
+        return;
+      }
+
+      if (!response.body) {
+        if (requestIdRef.current !== requestId) return;
+        logger.warn("Mistake explanation request failed", {
+          status: response.status,
+          code: "empty_body",
+        });
+        setFailure({
+          kind: "retryable",
+          status: response.status,
+          code: "empty_body",
+        });
+        setStatus("error");
+        return;
       }
 
       const full = await consumeTextStream(response, (soFar) => {
@@ -122,9 +207,16 @@ export function MistakeExplainPanel({
     } catch (error) {
       if (controller.signal.aborted) return;
       if (requestIdRef.current !== requestId) return;
+      // A thrown fetch or a stream that died mid-way is a network failure,
+      // not a classified response: retryable, but not "you are offline" —
+      // only the service worker's fallback response says that.
+      const code = error instanceof Error ? error.name : "unknown";
       logger.warn("Mistake explanation request failed", {
+        status: null,
+        code,
         error: error instanceof Error ? error.message : String(error),
       });
+      setFailure({ kind: "retryable", status: null, code });
       setStatus("error");
     }
   }, []);
@@ -234,15 +326,25 @@ export function MistakeExplainPanel({
           {status === "error" && (
             <div className="text-center py-8">
               <p className="text-sm text-gray-600 dark:text-gray-300 mb-4">
-                {t("error")}
+                {t(FAILURE_MESSAGE_KEY[failure?.kind ?? "failed"])}
               </p>
-              <button
-                type="button"
-                onClick={() => void fetchExplanation(mistake)}
-                className="px-4 py-2 bg-brand-blue hover:bg-blue-600 text-white rounded-lg text-sm font-bold transition-colors"
-              >
-                {t("retry")}
-              </button>
+              {failure?.kind === "auth" && (
+                <a
+                  href={`/${locale}/login`}
+                  className="inline-block px-4 py-2 bg-brand-blue hover:bg-blue-600 text-white rounded-lg text-sm font-bold transition-colors"
+                >
+                  {t("signIn")}
+                </a>
+              )}
+              {canRetry(failure?.kind ?? "failed") && (
+                <button
+                  type="button"
+                  onClick={() => void fetchExplanation(mistake)}
+                  className="px-4 py-2 bg-brand-blue hover:bg-blue-600 text-white rounded-lg text-sm font-bold transition-colors"
+                >
+                  {t("retry")}
+                </button>
+              )}
             </div>
           )}
 
